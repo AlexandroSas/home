@@ -18,10 +18,19 @@
           <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
         </div>
         <div class="mt-3">
-          <select id="theme-select" class="select select-sm w-full" aria-label="Theme">
-              <option value="violet" data-i18n="theme.violet">Violet &amp; gold</option>
-              <option value="slate" data-i18n="theme.slate">Slate &amp; sky</option>
-            </select>
+          <select data-setting="theme" class="select select-sm w-full" aria-label="Theme">
+                <option value="violet" data-i18n="theme.violet">Violet &amp; gold</option>
+                <option value="slate" data-i18n="theme.slate">Slate &amp; sky</option>
+                <option value="forest" data-i18n="theme.forest">Forest &amp; mint</option>
+                <option value="contrast" data-i18n="theme.contrast">High contrast</option>
+              </select>
+              <select data-setting="cvd" style="margin-top:0.5rem" class="select select-sm w-full" aria-label="Colour vision">
+                <option value="none" data-i18n="cvd.none">Colour vision: normal</option>
+                <option value="protanopia" data-i18n="cvd.protan">Protanopia (red-blind)</option>
+                <option value="deuteranopia" data-i18n="cvd.deutan">Deuteranopia (green-blind)</option>
+                <option value="tritanopia" data-i18n="cvd.tritan">Tritanopia (blue-blind)</option>
+                <option value="achromatopsia" data-i18n="cvd.achro">Greyscale</option>
+              </select>
         </div>
         <p data-i18n="nav.contents" class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
         <nav class="mt-3 flex flex-col gap-1 text-sm">

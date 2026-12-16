@@ -4,6 +4,7 @@
 :root,
 [data-theme="violet"] {
   --bg: #070a12;
+  --sat: 0.72;
   --select-bg: #111827;
   --accent: #c9b6dc;   --accent-rgb: 201, 182, 220;
   --accent2: #f5d0a9;  --accent2-rgb: 245, 208, 169;
@@ -17,6 +18,7 @@
 }
 [data-theme="slate"] {
   --bg: #0d1117;
+  --sat: 0.72;
   --select-bg: #161b22;
   --accent: #79c0ff;   --accent-rgb: 121, 192, 255;
   --accent2: #e3b341;  --accent2-rgb: 227, 179, 65;
@@ -27,6 +29,67 @@
   --hue-base: 190;     --hue-span: 50;
   --hl-kw: #ff7b72;    --hl-str: #a5d6ff;   --hl-num: #79c0ff;
   --hl-title: #d2a8ff; --hl-type: #ffa657;  --hl-prop: #79c0ff; --hl-comment: #8b949e;
+}
+
+[data-theme="forest"] {
+  --bg: #0e1a14;
+  --select-bg: #14241b;
+  --sat: 0.6;
+  --accent: #8fd3a6;   --accent-rgb: 143, 211, 166;
+  --accent2: #e9c46a;  --accent2-rgb: 233, 196, 106;
+  --shade-rgb: 22, 42, 31;
+  --link: #7fb8ff;     --link-rgb: 127, 184, 255;
+  --alt-rgb: 244, 162, 97;
+  --muted-rgb: 150, 170, 158;
+  --hue-base: 110;     --hue-span: 80;
+  --hl-kw: #7ee0a3;    --hl-str: #e9c46a;   --hl-num: #f4a261;
+  --hl-title: #9ecbff; --hl-type: #c3e88d;  --hl-prop: #7fb8ff; --hl-comment: #7b8f83;
+}
+[data-theme="contrast"] {
+  --bg: #000000;
+  --select-bg: #111111;
+  --sat: 0.9;
+  --accent: #ffffff;   --accent-rgb: 255, 255, 255;
+  --accent2: #ffd60a;  --accent2-rgb: 255, 214, 10;
+  --shade-rgb: 60, 60, 60;
+  --link: #4cc9ff;     --link-rgb: 76, 201, 255;
+  --alt-rgb: 255, 159, 28;
+  --muted-rgb: 200, 200, 200;
+  --hue-base: 0;       --hue-span: 360;
+  --hl-kw: #4cc9ff;    --hl-str: #ffd60a;   --hl-num: #ff9f1c;
+  --hl-title: #ffffff; --hl-type: #7bed9f;  --hl-prop: #4cc9ff; --hl-comment: #bbbbbb;
+}
+
+/* ---------- Colour-vision modes (override the theme accents) ---------- */
+/* Okabe-Ito palette: safe for common deficiencies. */
+[data-cvd="protanopia"],
+[data-cvd="deuteranopia"] {
+  --accent: #56b4e9;   --accent-rgb: 86, 180, 233;
+  --accent2: #f0e442;  --accent2-rgb: 240, 228, 66;
+  --link: #e69f00;     --link-rgb: 230, 159, 0;
+  --alt-rgb: 204, 121, 167;
+  --hue-base: 200;     --hue-span: 80;
+  --hl-kw: #56b4e9;    --hl-str: #f0e442;   --hl-num: #e69f00;
+  --hl-title: #cc79a7; --hl-type: #f0e442;  --hl-prop: #56b4e9; --hl-comment: #9aa0a6;
+}
+[data-cvd="tritanopia"] {
+  --accent: #e69f00;   --accent-rgb: 230, 159, 0;
+  --accent2: #56b4e9;  --accent2-rgb: 86, 180, 233;
+  --link: #cc79a7;     --link-rgb: 204, 121, 167;
+  --alt-rgb: 213, 94, 0;
+  --hue-base: 330;     --hue-span: 120;
+  --hl-kw: #e69f00;    --hl-str: #56b4e9;   --hl-num: #cc79a7;
+  --hl-title: #e69f00; --hl-type: #56b4e9;  --hl-prop: #cc79a7; --hl-comment: #9aa0a6;
+}
+[data-cvd="achromatopsia"] {
+  --sat: 0;
+  --accent: #ffffff;   --accent-rgb: 255, 255, 255;
+  --accent2: #bdbdbd;  --accent2-rgb: 189, 189, 189;
+  --link: #d0d0d0;     --link-rgb: 208, 208, 208;
+  --alt-rgb: 150, 150, 150;
+  --hue-base: 0;       --hue-span: 0;
+  --hl-kw: #ffffff;    --hl-str: #d0d0d0;   --hl-num: #bdbdbd;
+  --hl-title: #ffffff; --hl-type: #a0a0a0;  --hl-prop: #d0d0d0; --hl-comment: #808080;
 }
 
 

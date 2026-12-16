@@ -16,10 +16,19 @@
         <p class="text-xs tracking-[0.3em] uppercase text-gray-400">Portfolio</p>
         <div class="flex items-center gap-4">
           <p class="text-xs tracking-[0.3em] uppercase text-gray-400">φ ≈ 1.618</p>
-          <select id="theme-select" class="select select-sm pointer-events-auto" aria-label="Theme">
-              <option value="violet" data-i18n="theme.violet">Violet &amp; gold</option>
-              <option value="slate" data-i18n="theme.slate">Slate &amp; sky</option>
-            </select>
+          <select data-setting="theme" class="select select-sm pointer-events-auto" aria-label="Theme">
+                <option value="violet" data-i18n="theme.violet">Violet &amp; gold</option>
+                <option value="slate" data-i18n="theme.slate">Slate &amp; sky</option>
+                <option value="forest" data-i18n="theme.forest">Forest &amp; mint</option>
+                <option value="contrast" data-i18n="theme.contrast">High contrast</option>
+              </select>
+              <select data-setting="cvd" class="select select-sm pointer-events-auto" aria-label="Colour vision">
+                <option value="none" data-i18n="cvd.none">Colour vision: normal</option>
+                <option value="protanopia" data-i18n="cvd.protan">Protanopia (red-blind)</option>
+                <option value="deuteranopia" data-i18n="cvd.deutan">Deuteranopia (green-blind)</option>
+                <option value="tritanopia" data-i18n="cvd.tritan">Tritanopia (blue-blind)</option>
+                <option value="achromatopsia" data-i18n="cvd.achro">Greyscale</option>
+              </select>
           <button id="lang-toggle" type="button" class="lang-btn pointer-events-auto">ITA</button>
         </div>
       </header>

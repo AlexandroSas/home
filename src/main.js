@@ -29,6 +29,7 @@ const readPalette = () => {
   palette.link = cssVar('--link')
   palette.hueBase = parseFloat(cssVar('--hue-base'))
   palette.hueSpan = parseFloat(cssVar('--hue-span'))
+  palette.sat = parseFloat(cssVar('--sat'))
 }
 readPalette()
 
@@ -59,7 +60,7 @@ for (let i = 0; i < COUNT; i++) {
   home[i * 3] = Math.cos(a) * r * RADIUS
   home[i * 3 + 1] = y * RADIUS
   home[i * 3 + 2] = Math.sin(a) * r * RADIUS
-  tmp.setHSL(((palette.hueBase + palette.hueSpan * ((i * GOLDEN_CONJ) % 1)) / 360) % 1, 0.75, 0.62)
+  tmp.setHSL(((palette.hueBase + palette.hueSpan * ((i * GOLDEN_CONJ) % 1)) / 360) % 1, palette.sat, 0.62)
   aColor[i * 3] = tmp.r
   aColor[i * 3 + 1] = tmp.g
   aColor[i * 3 + 2] = tmp.b
@@ -252,7 +253,7 @@ window.addEventListener('themechange', () => {
   renderer.setClearColor(palette.bg)
   lineMat.color.set(palette.link)
   for (let i = 0; i < COUNT; i++) {
-    tmp.setHSL(((palette.hueBase + palette.hueSpan * ((i * GOLDEN_CONJ) % 1)) / 360) % 1, 0.75, 0.62)
+    tmp.setHSL(((palette.hueBase + palette.hueSpan * ((i * GOLDEN_CONJ) % 1)) / 360) % 1, palette.sat, 0.62)
     aColor[i * 3] = tmp.r
     aColor[i * 3 + 1] = tmp.g
     aColor[i * 3 + 2] = tmp.b

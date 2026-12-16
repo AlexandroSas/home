@@ -37,6 +37,7 @@ function readPalette() {
   COL.text = `rgb(${v('--muted-rgb')})`
   COL.grid = 'rgba(255,255,255,0.08)'
   COL.hue = { base: parseFloat(v('--hue-base')), span: parseFloat(v('--hue-span')) }
+  COL.sat = Math.round(parseFloat(v('--sat')) * 100)
 }
 const RGB = (key, a) => `rgba(${COL.rgb[key]},${a})`
 readPalette()
@@ -186,7 +187,7 @@ demo('c-phyllo', (d) => {
   for (let i = 0; i < N; i++) {
     const r = c * Math.sqrt(i)
     const th = i * angle
-    ctx.fillStyle = `hsl(${COL.hue.base + ((i * 0.618034) % 1) * COL.hue.span}, 70%, 68%)`
+    ctx.fillStyle = `hsl(${COL.hue.base + ((i * 0.618034) % 1) * COL.hue.span}, ${COL.sat}%, 68%)`
     ctx.beginPath()
     ctx.arc(cx + r * Math.cos(th), cy + r * Math.sin(th), 2.2, 0, Math.PI * 2)
     ctx.fill()
@@ -264,7 +265,7 @@ demo('c-sphere', (d) => {
 
   for (let i = 0; i < n; i++) {
     const a = 0.25 + (0.75 * (Z[i] + 1)) / 2
-    ctx.fillStyle = `hsla(${COL.hue.base + ((i * 0.618034) % 1) * COL.hue.span}, 70%, 70%, ${a})`
+    ctx.fillStyle = `hsla(${COL.hue.base + ((i * 0.618034) % 1) * COL.hue.span}, ${COL.sat}%, 70%, ${a})`
     ctx.beginPath()
     ctx.arc(P[i * 2], P[i * 2 + 1], 1.6, 0, Math.PI * 2)
     ctx.fill()

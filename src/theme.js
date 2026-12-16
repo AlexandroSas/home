@@ -1,32 +1,45 @@
+// Site appearance: colour theme and colour-vision mode.
+// Sets <html data-theme="..."> and <html data-cvd="...">. Saved in localStorage.
+// Dispatches 'themechange' on any change so canvases and dropdown labels refresh.
 import './dropdown.js'
-// Site theme: switches CSS variables on <html data-theme="...">.
-// Choice saved in localStorage. Dispatches 'themechange' so canvases can re-colour.
 
-const KEY = 'site-theme'
-const NAMES = ['violet', 'slate']
 const root = document.documentElement
 
-const saved = localStorage.getItem(KEY)
-if (NAMES.includes(saved)) root.dataset.theme = saved
-
-export const theme = {
-  names: NAMES,
-  get name() {
-    return root.dataset.theme || 'violet'
-  },
-  set(name) {
-    if (!NAMES.includes(name)) return
-    root.dataset.theme = name
-    localStorage.setItem(KEY, name)
-    document.querySelectorAll('#theme-select').forEach((s) => { s.value = name })
-    window.dispatchEvent(new Event('themechange'))
-  },
+const SETTINGS = {
+  theme: { attr: 'theme', key: 'site-theme', list: ['violet', 'slate', 'forest', 'contrast'], def: 'violet' },
+  cvd: { attr: 'cvd', key: 'site-cvd', list: ['none', 'protanopia', 'deuteranopia', 'tritanopia', 'achromatopsia'], def: 'none' },
 }
 
-document.querySelectorAll('#theme-select').forEach((s) => {
-  s.value = theme.name
-  s.addEventListener('change', (e) => theme.set(e.target.value))
+// Restore saved choices before first paint.
+for (const [name, s] of Object.entries(SETTINGS)) {
+  const saved = localStorage.getItem(s.key)
+  root.dataset[s.attr] = s.list.includes(saved) ? saved : s.def
+  void name
+}
+
+export const settings = {
+  get(name) {
+    return root.dataset[SETTINGS[name].attr] || SETTINGS[name].def
+  },
+  set(name, value) {
+    const s = SETTINGS[name]
+    if (!s || !s.list.includes(value)) return
+    root.dataset[s.attr] = value
+    localStorage.setItem(s.key, value)
+    document.querySelectorAll(`select[data-setting="${name}"]`).forEach((sel) => { sel.value = value })
+    window.dispatchEvent(new Event('themechange'))
+  },
+  list(name) {
+    return SETTINGS[name].list
+  },
+}
+export const theme = settings
+
+document.querySelectorAll('select[data-setting]').forEach((sel) => {
+  const name = sel.dataset.setting
+  sel.value = settings.get(name)
+  sel.addEventListener('change', (e) => settings.set(name, e.target.value))
 })
 
-// Tell listeners (dropdown labels, canvases) the saved theme is in place.
+// Tell listeners (dropdown labels, canvases) the saved settings are in place.
 window.dispatchEvent(new Event('themechange'))
