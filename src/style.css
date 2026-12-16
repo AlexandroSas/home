@@ -164,28 +164,6 @@ pre code {
 .ctl { display: inline-flex; align-items: center; gap: 0.5rem; }
 .ctl input[type="range"] { accent-color: var(--accent); width: 9rem; }
 .ctl input[type="checkbox"] { accent-color: var(--accent); }
-.select {
-  appearance: none;
-  -webkit-appearance: none;
-  min-width: 9.5rem;
-  padding: 0.4rem 2.2rem 0.4rem 0.8rem;
-  border-radius: 0.5rem;
-  border: 1px solid rgb(var(--link-rgb) / 0.35);
-  background-color: var(--select-bg);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238b949e' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.8rem center;
-  background-size: 0.7rem;
-  color: #e5e7eb;
-  font-size: 0.8rem;
-  line-height: 1.2;
-  cursor: pointer;
-  color-scheme: dark;
-}
-.select:hover { border-color: rgb(var(--link-rgb) / 0.7); }
-.select:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-.select option { background: var(--select-bg); color: #e5e7eb; }
-.select-sm { font-size: 0.7rem; min-width: 0; padding: 0.25rem 1.9rem 0.25rem 0.6rem; background-size: 0.55rem; background-position: right 0.55rem center; }
 .btn {
   border-radius: 9999px;
   border: 1px solid rgb(var(--accent2-rgb) / 0.4);
@@ -274,4 +252,95 @@ pre code {
   letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--accent);
+}
+
+/* ---------- No focus outlines anywhere ---------- */
+*:focus,
+*:focus-visible {
+  outline: none;
+}
+
+/* ---------- Custom dropdown ---------- */
+.dd-native { display: none; }
+.dd {
+  position: relative;
+  display: inline-block;
+  min-width: 10rem;
+  font-size: 0.8rem;
+  color: #e6edf3;
+}
+.dd-full { display: block; width: 100%; }
+.dd-sm { font-size: 0.7rem; min-width: 8.5rem; }
+.dd-btn {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(var(--link-rgb) / 0.22);
+  background: var(--select-bg);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.dd-btn:hover,
+.dd-open .dd-btn {
+  border-color: rgb(var(--link-rgb) / 0.6);
+  background-color: rgb(var(--link-rgb) / 0.08);
+}
+.dd-chev {
+  width: 0.6rem;
+  height: 0.4rem;
+  flex: none;
+  color: var(--muted, #8b949e);
+  transition: transform 0.2s ease;
+}
+.dd-open .dd-chev { transform: rotate(180deg); }
+.dd-menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  border-radius: 0.6rem;
+  border: 1px solid rgb(var(--link-rgb) / 0.22);
+  background: var(--select-bg);
+  box-shadow: 0 16px 32px -16px rgba(0, 0, 0, 0.7);
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.dd-open .dd-menu {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.dd-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.4rem;
+  color: #c9d1d9;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dd-opt.is-active { background: rgb(var(--link-rgb) / 0.14); color: #fff; }
+.dd-opt[aria-selected="true"] { color: var(--accent); }
+.dd-opt[aria-selected="true"]::after {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  flex: none;
+  border-radius: 9999px;
+  background: var(--accent);
 }

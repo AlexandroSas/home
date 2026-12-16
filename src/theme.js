@@ -1,3 +1,4 @@
+import './dropdown.js'
 // Site theme: switches CSS variables on <html data-theme="...">.
 // Choice saved in localStorage. Dispatches 'themechange' so canvases can re-colour.
 
@@ -26,3 +27,6 @@ document.querySelectorAll('#theme-select').forEach((s) => {
   s.value = theme.name
   s.addEventListener('change', (e) => theme.set(e.target.value))
 })
+
+// Tell listeners (dropdown labels, canvases) the saved theme is in place.
+window.dispatchEvent(new Event('themechange'))
