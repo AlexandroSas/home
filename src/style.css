@@ -183,15 +183,13 @@ pre code {
 .arrow { color: #6b7280; }
 
 /* ---------- 3D hover tilt ---------- */
+/* Transform is driven by requestAnimationFrame in docs.js, not CSS transitions. */
 .tilt {
   position: relative;
-  transform-style: preserve-3d;
-  transform: perspective(900px) rotateX(0deg) rotateY(0deg);
-  transition: transform 0.45s ease, box-shadow 0.45s ease;
+  transition: box-shadow 0.35s ease;
   will-change: transform;
 }
 .tilt.is-hover {
-  transition: transform 0.08s linear, box-shadow 0.3s ease;
   box-shadow: 0 14px 28px -20px rgba(94, 75, 113, 0.4);
 }
 .tilt::after {
@@ -202,9 +200,6 @@ pre code {
   pointer-events: none;
   background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.05), transparent 60%);
   opacity: 0;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.35s ease;
 }
 .tilt.is-hover::after { opacity: 1; }
-@media (prefers-reduced-motion: reduce) {
-  .tilt, .tilt.is-hover { transition: none; }
-}

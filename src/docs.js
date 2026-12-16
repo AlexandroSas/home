@@ -452,26 +452,58 @@ demo('c-ripple', (d) => {
   ctx.fillText(live ? `shell radius ρ = ${Rr.toFixed(0)} px` : 'click the canvas to fire a ripple', 12, h - 12)
 }, { animate: true, click: true })
 
-// ---------- 3D hover tilt: cards lean toward the cursor ----------
+// ---------- 3D hover tilt: eased lean toward the cursor ----------
 const TILT_DEG = 4
-if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  document.querySelectorAll('.card, .demo, .tex').forEach((el) => {
-    el.classList.add('tilt')
-    el.addEventListener('pointermove', (e) => {
-      const r = el.getBoundingClientRect()
-      const px = (e.clientX - r.left) / r.width  // 0 at left, 1 at right
-      const py = (e.clientY - r.top) / r.height  // 0 at top, 1 at bottom
-      // Side under the cursor comes toward the viewer (negative z).
-      const rx = (py - 0.5) * 2 * TILT_DEG
-      const ry = (0.5 - px) * 2 * TILT_DEG
-      el.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(3px)`
-      el.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`)
-      el.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`)
-      el.classList.add('is-hover')
+const EASE = 0.12
+if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  document.querySelectorAll(".card, .demo, .tex").forEach((el) => {
+    el.classList.add("tilt")
+    // Bounds are cached on enter so the element's own tilt does not feed back into the maths.
+    let rect = null
+    let hovering = false
+    let raf = 0
+    const target = { x: 0, y: 0 }
+    const cur = { x: 0, y: 0 }
+
+    const step = () => {
+      cur.x += (target.x - cur.x) * EASE
+      cur.y += (target.y - cur.y) * EASE
+      const settled = Math.abs(target.x - cur.x) < 0.01 && Math.abs(target.y - cur.y) < 0.01
+      if (settled && !hovering) {
+        cur.x = 0
+        cur.y = 0
+        el.style.transform = ""
+        raf = 0
+        return
+      }
+      el.style.transform = `perspective(900px) rotateX(${cur.x.toFixed(3)}deg) rotateY(${cur.y.toFixed(3)}deg)`
+      raf = requestAnimationFrame(step)
+    }
+    const kick = () => { if (!raf) raf = requestAnimationFrame(step) }
+
+    el.addEventListener("pointerenter", () => {
+      rect = el.getBoundingClientRect()
+      hovering = true
+      el.classList.add("is-hover")
+      kick()
     })
-    el.addEventListener('pointerleave', () => {
-      el.style.transform = ''
-      el.classList.remove('is-hover')
+    el.addEventListener("pointermove", (e) => {
+      if (!rect) return
+      const px = (e.clientX - rect.left) / rect.width
+      const py = (e.clientY - rect.top) / rect.height
+      target.x = (py - 0.5) * 2 * TILT_DEG
+      target.y = (0.5 - px) * 2 * TILT_DEG
+      el.style.setProperty("--gx", `${(px * 100).toFixed(1)}%`)
+      el.style.setProperty("--gy", `${(py * 100).toFixed(1)}%`)
+      kick()
+    })
+    el.addEventListener("pointerleave", () => {
+      hovering = false
+      rect = null
+      target.x = 0
+      target.y = 0
+      el.classList.remove("is-hover")
+      kick()
     })
   })
 }
