@@ -3,12 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Alexandro Sas - personal portfolio." />
+    <meta name="description" content="Alexandro Sas - personal portfolio, and how it was built." />
     <title>Alexandro Sas</title>
   </head>
-  <body class="bg-gray-900 text-gray-100 font-sans overflow-hidden">
+  <body class="bg-[#070a12] text-gray-100 font-sans antialiased">
     <canvas id="scene"></canvas>
 
+    <!-- HERO -->
     <main class="pointer-events-none relative z-10 flex h-dvh flex-col justify-between p-6 md:p-10">
       <header class="flex items-start justify-between">
         <p class="text-xs tracking-[0.3em] uppercase text-gray-400">Portfolio</p>
@@ -19,6 +20,9 @@
         <h1 class="text-4xl md:text-6xl font-bold tracking-tight">Alexandro Sas</h1>
         <p class="mt-3 text-base md:text-lg text-gray-300">Creative work, built in 3D.</p>
         <p class="mt-1 text-sm text-gray-500">Move to steer the field. Click to send a ripple.</p>
+        <a href="#docs" class="pointer-events-auto mt-6 inline-block text-xs tracking-[0.25em] uppercase text-[#f5d0a9] hover:text-white">
+          How it's built ↓
+        </a>
       </section>
 
       <footer class="pointer-events-auto flex flex-wrap gap-3">
@@ -35,6 +39,251 @@
       </footer>
     </main>
 
+    <!-- DOCS -->
+    <article id="docs" class="relative z-10 bg-[#070a12]/85 backdrop-blur-sm border-t border-white/10">
+      <div class="mx-auto max-w-3xl space-y-24 px-6 py-24 md:px-10">
+
+        <!-- Intro -->
+        <header class="space-y-4">
+          <p class="text-xs tracking-[0.3em] uppercase text-[#c9b6dc]">Build log</p>
+          <h2 class="text-3xl md:text-5xl font-bold tracking-tight">How this page works</h2>
+          <p class="text-gray-300 leading-relaxed">
+            This page is one HTML file, one JavaScript module, and one CSS entry point. It runs on
+            GitHub Pages with no server. Below: what it had to do, how each part is built, and the
+            maths behind the motion. Every step has a snippet from the real source.
+          </p>
+          <nav class="flex flex-wrap gap-2 pt-2 text-xs">
+            <a href="#s1" class="rounded-full border border-white/15 px-3 py-1 hover:border-[#f5d0a9]">01 Requirements</a>
+            <a href="#s2" class="rounded-full border border-white/15 px-3 py-1 hover:border-[#f5d0a9]">02 Stack</a>
+            <a href="#s3" class="rounded-full border border-white/15 px-3 py-1 hover:border-[#f5d0a9]">03 Layout</a>
+            <a href="#s4" class="rounded-full border border-white/15 px-3 py-1 hover:border-[#f5d0a9]">04 Golden ratio</a>
+            <a href="#s5" class="rounded-full border border-white/15 px-3 py-1 hover:border-[#f5d0a9]">05 Geometry</a>
+            <a href="#s6" class="rounded-full border border-white/15 px-3 py-1 hover:border-[#f5d0a9]">06 Look</a>
+            <a href="#s7" class="rounded-full border border-white/15 px-3 py-1 hover:border-[#f5d0a9]">07 Physics</a>
+            <a href="#s8" class="rounded-full border border-white/15 px-3 py-1 hover:border-[#f5d0a9]">08 Mouse</a>
+            <a href="#s9" class="rounded-full border border-white/15 px-3 py-1 hover:border-[#f5d0a9]">09 Deploy</a>
+          </nav>
+        </header>
+
+        <!-- 01 Requirements -->
+        <section id="s1" class="space-y-6">
+          <div>
+            <p class="text-xs tracking-[0.3em] uppercase text-[#c9b6dc]">Step 01</p>
+            <h3 class="mt-2 text-2xl md:text-3xl font-semibold">Requirements</h3>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="rounded-md border border-white/10 bg-white/5 p-4"><span class="block text-sm font-semibold">Personal page</span><span class="text-sm text-gray-400">Name, one line, and links to my profiles.</span></li>
+            <li class="rounded-md border border-white/10 bg-white/5 p-4"><span class="block text-sm font-semibold">Runs on GitHub Pages</span><span class="text-sm text-gray-400">Static files only. Built by a workflow on push.</span></li>
+            <li class="rounded-md border border-white/10 bg-white/5 p-4"><span class="block text-sm font-semibold">Three.js visual</span><span class="text-sm text-gray-400">A 3D scene that responds to the mouse.</span></li>
+            <li class="rounded-md border border-white/10 bg-white/5 p-4"><span class="block text-sm font-semibold">Calm motion</span><span class="text-sm text-gray-400">Interactive, but never chaotic. Readable on top.</span></li>
+            <li class="rounded-md border border-white/10 bg-white/5 p-4"><span class="block text-sm font-semibold">No 3D model files</span><span class="text-sm text-gray-400">Everything is generated in code. Nothing to download.</span></li>
+            <li class="rounded-md border border-white/10 bg-white/5 p-4"><span class="block text-sm font-semibold">Readable on phones</span><span class="text-sm text-gray-400">Layout scales from 320 px up. Motion is pointer-driven.</span></li>
+          </ul>
+        </section>
+
+        <!-- 02 Stack -->
+        <section id="s2" class="space-y-6">
+          <div>
+            <p class="text-xs tracking-[0.3em] uppercase text-[#c9b6dc]">Step 02</p>
+            <h3 class="mt-2 text-2xl md:text-3xl font-semibold">Stack and setup</h3>
+            <p class="mt-3 text-gray-300 leading-relaxed">Four tools. Each has one job.</p>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div class="rounded-md border border-white/10 p-4"><p class="text-sm font-semibold text-[#f5d0a9]">Vite</p><p class="text-sm text-gray-400">Dev server and bundler. Hot reload on save.</p></div>
+            <div class="rounded-md border border-white/10 p-4"><p class="text-sm font-semibold text-[#f5d0a9]">Three.js</p><p class="text-sm text-gray-400">WebGL scene, points, lines, raycasting.</p></div>
+            <div class="rounded-md border border-white/10 p-4"><p class="text-sm font-semibold text-[#f5d0a9]">Tailwind CSS v4</p><p class="text-sm text-gray-400">Utility classes in the HTML. No stylesheet to maintain.</p></div>
+            <div class="rounded-md border border-white/10 p-4"><p class="text-sm font-semibold text-[#f5d0a9]">GitHub Actions</p><p class="text-sm text-gray-400">Builds <code>dist/</code> and deploys to Pages on push.</p></div>
+          </div>
+          <pre class="codeblock"><code>npm install
+npm run dev      # local, http://localhost:5173
+npm run build    # production files in dist/</code></pre>
+        </section>
+
+        <!-- 03 Layout -->
+        <section id="s3" class="space-y-6">
+          <div>
+            <p class="text-xs tracking-[0.3em] uppercase text-[#c9b6dc]">Step 03</p>
+            <h3 class="mt-2 text-2xl md:text-3xl font-semibold">Layout: canvas behind, text on top</h3>
+            <p class="mt-3 text-gray-300 leading-relaxed">
+              The canvas is <code>position: fixed</code> and fills the window. The hero and this
+              article sit above it with <code>z-10</code>. The hero ignores pointer events so the
+              mouse reaches the canvas. Only the links re-enable them.
+            </p>
+          </div>
+          <pre class="codeblock"><code>&lt;canvas id="scene"&gt;&lt;/canvas&gt;          &lt;!-- fixed, full window, z: 0 --&gt;
+&lt;main class="pointer-events-none relative z-10 h-dvh"&gt;
+  ...hero...
+  &lt;a class="pointer-events-auto"&gt;...&lt;/a&gt;   &lt;!-- links stay clickable --&gt;
+&lt;/main&gt;
+&lt;article id="docs" class="relative z-10 bg-[#070a12]/85"&gt;...&lt;/article&gt;</code></pre>
+        </section>
+
+        <!-- 04 Golden ratio -->
+        <section id="s4" class="space-y-6">
+          <div>
+            <p class="text-xs tracking-[0.3em] uppercase text-[#c9b6dc]">Step 04</p>
+            <h3 class="mt-2 text-2xl md:text-3xl font-semibold">The golden ratio</h3>
+            <p class="mt-3 text-gray-300 leading-relaxed">
+              The whole visual is built on one number. φ is the positive root of x² = x + 1.
+              Its reciprocal is φ − 1. Fibonacci ratios converge to it. Watch the ratio of
+              consecutive Fibonacci numbers settle:
+            </p>
+          </div>
+          <pre class="mathblock"><code>φ = (1 + √5) / 2  ≈ 1.6180339887
+φ² = φ + 1         1/φ = φ − 1  ≈ 0.6180339887
+F(n+1) / F(n)  →  φ            (1, 1, 2, 3, 5, 8, 13, 21, ...)</code></pre>
+          <ol id="phi-series" class="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5"></ol>
+          <pre class="codeblock"><code>const PHI = (1 + Math.sqrt(5)) / 2
+const GOLDEN_ANGLE = 2 * Math.PI * (1 - 1 / PHI)   // ≈ 2.39996 rad
+const GOLDEN_CONJ = 1 / PHI                         // ≈ 0.618</code></pre>
+        </section>
+
+        <!-- 05 Geometry -->
+        <section id="s5" class="space-y-6">
+          <div>
+            <p class="text-xs tracking-[0.3em] uppercase text-[#c9b6dc]">Step 05</p>
+            <h3 class="mt-2 text-2xl md:text-3xl font-semibold">Geometry: a Fibonacci sphere</h3>
+            <p class="mt-3 text-gray-300 leading-relaxed">
+              Points on a sphere should be evenly spread. Use equal-height bands in y, and step
+              around the axis by the golden angle. Each point lands in a new gap. No clumps, no
+              visible rows. The same spiral shows up in sunflower heads and pinecones.
+            </p>
+          </div>
+          <pre class="mathblock"><code>for i = 0 … N−1:
+    y_i = 1 − (2i + 1) / N           equal-area bands, y ∈ (−1, 1)
+    r_i = √(1 − y_i²)                radius of that band's circle
+    θ_i = i · φ_g                    golden angle step
+    p_i = R · (r_i cos θ_i,  y_i,  r_i sin θ_i)</code></pre>
+          <pre class="codeblock"><code>for (let i = 0; i &lt; COUNT; i++) {
+  const y = 1 - (2 * i + 1) / COUNT
+  const r = Math.sqrt(1 - y * y)
+  const a = GOLDEN_ANGLE * i
+  home[i * 3]     = Math.cos(a) * r * RADIUS
+  home[i * 3 + 1] = y * RADIUS
+  home[i * 3 + 2] = Math.sin(a) * r * RADIUS
+}</code></pre>
+          <p class="text-sm text-gray-400">
+            <code>COUNT = 1597</code>, a Fibonacci number. It fits the theme and gives a dense but
+            readable shell.
+          </p>
+        </section>
+
+        <!-- 06 Look -->
+        <section id="s6" class="space-y-6">
+          <div>
+            <p class="text-xs tracking-[0.3em] uppercase text-[#c9b6dc]">Step 06</p>
+            <h3 class="mt-2 text-2xl md:text-3xl font-semibold">The look: glow, hue, size</h3>
+            <p class="mt-3 text-gray-300 leading-relaxed">
+              Each point is drawn as a soft, additive sprite in a custom shader, so overlapping
+              points brighten. Colour and size come from the golden ratio too, so neighbours never
+              match.
+            </p>
+          </div>
+          <pre class="mathblock"><code>hue_i  = frac(i / φ)            golden-conjugate spacing, evenly spread
+size_i = 0.6 + 0.8 · frac(i · φ)
+glow(d) = smoothstep(0.5, 0, d)  with d = |gl_PointCoord − 0.5|</code></pre>
+          <pre class="codeblock"><code>float d = length(gl_PointCoord - 0.5);
+float a = smoothstep(0.5, 0.0, d);
+gl_FragColor = vec4(vColor * (0.6 + a), a * a);   // additive blend</code></pre>
+          <p class="text-sm text-gray-400">
+            Links use the same idea. Each point connects to the neighbours at Fibonacci offsets
+            8 and 13, so the network follows the same pattern as the spiral.
+          </p>
+          <pre class="mathblock"><code>E = { (i, i + F)  |  F ∈ {8, 13},  i + F &lt; N }
+(no wrap-around: links across the index seam would cut the sphere)</code></pre>
+        </section>
+
+        <!-- 07 Physics -->
+        <section id="s7" class="space-y-6">
+          <div>
+            <p class="text-xs tracking-[0.3em] uppercase text-[#c9b6dc]">Step 07</p>
+            <h3 class="mt-2 text-2xl md:text-3xl font-semibold">Physics: springs and damping</h3>
+            <p class="mt-3 text-gray-300 leading-relaxed">
+              Each point has a position <code>x</code> and velocity <code>v</code>. Forces change
+              <code>v</code>, and <code>v</code> changes <code>x</code>. A spring pulls every point back
+              to its home. Damping stops it from ringing forever. Calm motion comes from low
+              stiffness and high damping.
+            </p>
+          </div>
+          <pre class="mathblock"><code>spring:   v ← v + k · (h_i · b(t) − x) · s
+damping:  v ← v · δ^s                 δ = 0.85, per frame
+step:     x ← x + v · s               semi-implicit Euler
+breathe:  b(t, i) = 1 + 0.02 · sin(1.3 t + 0.07 i)
+s = 60 · Δt                           frame-rate independent, Δt ≤ 0.05</code></pre>
+          <pre class="codeblock"><code>const dt = Math.min(clock.getDelta(), 0.05)
+const s = dt * 60                       // steps per 60 fps frame
+const damp = Math.pow(DAMPING, s)
+
+vx += (home[k] * br - px) * SPRING * s  // spring to home
+vx *= damp                              // damping
+pos[k] = px + vx * s                    // integrate</code></pre>
+        </section>
+
+        <!-- 08 Mouse -->
+        <section id="s8" class="space-y-6">
+          <div>
+            <p class="text-xs tracking-[0.3em] uppercase text-[#c9b6dc]">Step 08</p>
+            <h3 class="mt-2 text-2xl md:text-3xl font-semibold">Mouse: ray, plane, force</h3>
+            <p class="mt-3 text-gray-300 leading-relaxed">
+              Three things happen on the mouse. The cursor becomes a point in 3D. Points near it
+              get a pull plus a swirl. A click starts a ripple: a shell that grows out from the
+              click and kicks points as it passes.
+            </p>
+          </div>
+          <pre class="mathblock"><code>ray:      p(t) = o + t · d
+plane:    z = 0,  n = (0, 0, 1)
+hit:      t = −(n · o) / (n · d),   c = o + t · d
+
+pull:     f = (1 − |c − x|² / R²)²           for |c − x| &lt; R
+swirl:    v += (PULL · d − SWIRL · rot90(d)) · f · s
+ripple:   shell radius  ρ(t) = u · (t − t₀)
+          kick if |dist − ρ| &lt; w:  v += κ · cos(π/2 · (dist − ρ)/w) · n̂ · s</code></pre>
+          <pre class="codeblock"><code>raycaster.setFromCamera(pointer, camera)
+if (raycaster.ray.intersectPlane(plane, hit)) cursor.copy(hit)
+field.worldToLocal(cursor)   // into the rotating field's space</code></pre>
+          <p class="text-sm text-gray-400">
+            The field rotates and tilts, so the cursor is converted into the field's local space
+            before the forces use it.
+          </p>
+        </section>
+
+        <!-- 09 Deploy -->
+        <section id="s9" class="space-y-6">
+          <div>
+            <p class="text-xs tracking-[0.3em] uppercase text-[#c9b6dc]">Step 09</p>
+            <h3 class="mt-2 text-2xl md:text-3xl font-semibold">Deploy to GitHub Pages</h3>
+            <p class="mt-3 text-gray-300 leading-relaxed">
+              Vite uses a relative base, so the same build works at <code>user.github.io/&lt;repo&gt;/</code>
+              and on a custom domain. A workflow builds and deploys on push.
+            </p>
+          </div>
+          <pre class="codeblock"><code>// vite.config.js
+export default defineConfig({
+  base: './',
+  plugins: [tailwindcss()],
+})</code></pre>
+          <p class="text-sm text-gray-400">
+            Source: <a class="underline decoration-[#f5d0a9]/60 hover:text-white" href="https://github.com/AlexandroSas/home" target="_blank" rel="noopener">github.com/AlexandroSas/home</a>
+          </p>
+        </section>
+
+        <footer class="border-t border-white/10 pt-8 text-xs tracking-[0.25em] uppercase text-gray-500">
+          Alexandro Sas · φ ≈ 1.618
+        </footer>
+      </div>
+    </article>
+
     <script type="module" src="./src/main.js"></script>
+    <script type="module">
+      // Live Fibonacci ratio table for Step 04.
+      const list = document.querySelector('#phi-series')
+      let a = 1, b = 1
+      for (let n = 0; n < 10; n++) {
+        const ratio = b / a
+        list.insertAdjacentHTML('beforeend',
+          `<li class="rounded-md border border-white/10 p-2"><span class="block text-gray-400">F = ${b}</span><span class="font-semibold text-[#f5d0a9]">${ratio.toFixed(6)}</span></li>`)
+        ;[a, b] = [b, a + b]
+      }
+    </script>
   </body>
 </html>
