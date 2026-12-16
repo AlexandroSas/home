@@ -7,7 +7,7 @@ const dict = {
     'hero.tagline': 'Creative work, built in 3D.',
     'hero.hint': 'Move to steer the field. Click to send a ripple.',
     'hero.link': "How it's built ↓",
-    'theme.violet': 'Violet & gold', 'theme.slate': 'Slate & sky', 'theme.forest': 'Forest & mint', 'theme.contrast': 'High contrast',
+    'theme.violet': 'Violet & gold', 'theme.ocean': 'Ocean & coral', 'theme.forest': 'Forest & mint', 'theme.contrast': 'High contrast',
     'cvd.none': 'Colour vision: normal', 'cvd.protan': 'Protanopia (red-blind)', 'cvd.deutan': 'Deuteranopia (green-blind)', 'cvd.tritan': 'Tritanopia (blue-blind)', 'cvd.achro': 'Greyscale',
 
     // docs: nav and header
@@ -52,7 +52,7 @@ const dict = {
 
     // 04 golden ratio
     's4.title': 'The golden ratio',
-    's4.p': 'φ is the positive root of x² = x + 1. Its reciprocal is φ − 1. The ratio of consecutive Fibonacci numbers settles on it. Raise the number of terms and watch the orange ratio line close in on the dashed φ line.',
+    's4.p': 'φ is the positive root of x² = x + 1. Its reciprocal is φ − 1. The ratio of consecutive Fibonacci numbers settles on it. Raise the number of terms and watch the accent ratio line close in on the dashed φ line.',
     'dm.fib.h1': 'Interactive · Fibonacci ratio', 'dm.fib.h2': 'drag to change the terms',
     'dm.terms': 'Terms',
 
@@ -108,7 +108,7 @@ const dict = {
     'hero.tagline': 'Lavori creativi, costruiti in 3D.',
     'hero.hint': 'Muovi per guidare il campo. Clicca per inviare un’onda.',
     'hero.link': 'Come è costruito ↓',
-    'theme.violet': 'Viola e oro', 'theme.slate': 'Ardesia e cielo', 'theme.forest': 'Foresta e menta', 'theme.contrast': 'Alto contrasto',
+    'theme.violet': 'Viola e oro', 'theme.ocean': 'Oceano e corallo', 'theme.forest': 'Foresta e menta', 'theme.contrast': 'Alto contrasto',
     'cvd.none': 'Vista colori: normale', 'cvd.protan': 'Protanopia (cieco al rosso)', 'cvd.deutan': 'Deuteranopia (cieco al verde)', 'cvd.tritan': 'Tritanopia (cieco al blu)', 'cvd.achro': 'Scala di grigi',
 
     'nav.home': '← Home',

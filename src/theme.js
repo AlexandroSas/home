@@ -6,7 +6,7 @@ import './dropdown.js'
 const root = document.documentElement
 
 const SETTINGS = {
-  theme: { attr: 'theme', key: 'site-theme', list: ['violet', 'slate', 'forest', 'contrast'], def: 'violet' },
+  theme: { attr: 'theme', key: 'site-theme', list: ['violet', 'ocean', 'forest', 'contrast'], def: 'violet' },
   cvd: { attr: 'cvd', key: 'site-cvd', list: ['none', 'protanopia', 'deuteranopia', 'tritanopia', 'achromatopsia'], def: 'none' },
 }
 
