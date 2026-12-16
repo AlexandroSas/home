@@ -9,14 +9,14 @@ const GOLDEN_CONJ = 1 / PHI
 const COUNT = 1597                 // Fibonacci number
 const RADIUS = 3
 const LINKS = [8, 13]              // Fibonacci offsets for neighbour links
-const REACH = 2.0                  // cursor influence radius
-const PULL = 0.06                  // pull toward cursor
-const SWIRL = 0.09                 // vortex around cursor
-const SPRING = 0.03                // return to home shape
-const DAMPING = 0.93
-const RIPPLE_SPEED = 6
+const REACH = 1.4                  // cursor influence radius
+const PULL = 0.02                  // pull toward cursor
+const SWIRL = 0.02                 // vortex around cursor
+const SPRING = 0.05                // return to home shape
+const DAMPING = 0.85
+const RIPPLE_SPEED = 4
 const RIPPLE_WIDTH = 0.6
-const RIPPLE_KICK = 0.5
+const RIPPLE_KICK = 0.12
 const RIPPLE_LIFE = 3.5            // seconds
 
 const canvas = document.querySelector('#scene')
@@ -152,7 +152,7 @@ const tick = () => {
   const damp = Math.pow(DAMPING, s)
 
   // Slow spin, pointer tilts the whole field.
-  tiltTarget.set(-pointer.y * 0.35, pointer.x * 0.35)
+  tiltTarget.set(-pointer.y * 0.15, pointer.x * 0.15)
   field.rotation.y += (t * 0.05 + tiltTarget.y - field.rotation.y) * 0.05
   field.rotation.x += (tiltTarget.x - field.rotation.x) * 0.05
 
@@ -172,7 +172,7 @@ const tick = () => {
     let vx = vel[k], vy = vel[k + 1], vz = vel[k + 2]
 
     // Breathing home shape, offset per point.
-    const br = 1 + 0.05 * Math.sin(t * 1.3 + i * 0.07)
+    const br = 1 + 0.02 * Math.sin(t * 1.3 + i * 0.07)
     vx += (home[k] * br - px) * SPRING * s
     vy += (home[k + 1] * br - py) * SPRING * s
     vz += (home[k + 2] * br - pz) * SPRING * s
