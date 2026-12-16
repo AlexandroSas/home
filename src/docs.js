@@ -451,3 +451,27 @@ demo('c-ripple', (d) => {
   ctx.fillStyle = COL.text
   ctx.fillText(live ? `shell radius ρ = ${Rr.toFixed(0)} px` : 'click the canvas to fire a ripple', 12, h - 12)
 }, { animate: true, click: true })
+
+// ---------- 3D hover tilt: cards lean toward the cursor ----------
+const TILT_DEG = 12
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.querySelectorAll('.card, .demo, .tex').forEach((el) => {
+    el.classList.add('tilt')
+    el.addEventListener('pointermove', (e) => {
+      const r = el.getBoundingClientRect()
+      const px = (e.clientX - r.left) / r.width  // 0 at left, 1 at right
+      const py = (e.clientY - r.top) / r.height  // 0 at top, 1 at bottom
+      // Side under the cursor comes toward the viewer (negative z).
+      const rx = (py - 0.5) * 2 * TILT_DEG
+      const ry = (0.5 - px) * 2 * TILT_DEG
+      el.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(10px)`
+      el.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`)
+      el.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`)
+      el.classList.add('is-hover')
+    })
+    el.addEventListener('pointerleave', () => {
+      el.style.transform = ''
+      el.classList.remove('is-hover')
+    })
+  })
+}
