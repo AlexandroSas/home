@@ -461,3 +461,12 @@ pre code {
   color: #b8c0cc;
 }
 .tex-key sub { font-size: 0.7em; }
+
+/* Short phrase under each formula. */
+.tex-say {
+  margin: -0.25rem 0 1.1rem;
+  text-align: center;
+  font-size: 0.8rem;
+  font-style: italic;
+  color: #9aa4b2;
+}
