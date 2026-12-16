@@ -213,15 +213,19 @@ const tick = () => {
   posAttr.needsUpdate = true
 
   // Rebuild link segments from current positions.
+  // No wrap-around: links across the index seam would cut through the sphere.
   let o = 0
   for (let i = 0; i < COUNT; i++) {
     for (const step of LINKS) {
+      const j = i + step
+      if (j >= COUNT) continue
       const a = i * 3
-      const b = ((i + step) % COUNT) * 3
+      const b = j * 3
       linePos[o++] = pos[a]; linePos[o++] = pos[a + 1]; linePos[o++] = pos[a + 2]
       linePos[o++] = pos[b]; linePos[o++] = pos[b + 1]; linePos[o++] = pos[b + 2]
     }
   }
+  lineGeo.setDrawRange(0, o / 3)
   linePosAttr.needsUpdate = true
 
   renderer.render(scene, camera)
