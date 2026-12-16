@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="How the Alexandro Sas homepage is built: requirements, code and the math behind it, with interactive demos." />
+    <title>How it's built · Alexandro Sas</title>
+  </head>
+  <body class="bg-[#070a12] text-gray-100 font-sans antialiased">
+
+    <div class="mx-auto grid max-w-6xl gap-10 px-6 py-10 md:grid-cols-[200px_1fr] md:px-10">
+
+      <!-- SIDEBAR -->
+      <aside class="md:sticky md:top-10 md:self-start">
+        <a href="index.html" class="text-xs tracking-[0.25em] uppercase text-[#f5d0a9] hover:text-white">← Home</a>
+        <p class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <nav class="mt-3 flex flex-col gap-1 text-sm">
+          <a href="#s1" class="rounded px-2 py-1 text-gray-400 hover:bg-white/5 hover:text-white">01 Requirements</a>
+          <a href="#s2" class="rounded px-2 py-1 text-gray-400 hover:bg-white/5 hover:text-white">02 Stack</a>
+          <a href="#s3" class="rounded px-2 py-1 text-gray-400 hover:bg-white/5 hover:text-white">03 Layout</a>
+          <a href="#s4" class="rounded px-2 py-1 text-gray-400 hover:bg-white/5 hover:text-white">04 Golden ratio</a>
+          <a href="#s5" class="rounded px-2 py-1 text-gray-400 hover:bg-white/5 hover:text-white">05 Geometry</a>
+          <a href="#s6" class="rounded px-2 py-1 text-gray-400 hover:bg-white/5 hover:text-white">06 Look</a>
+          <a href="#s7" class="rounded px-2 py-1 text-gray-400 hover:bg-white/5 hover:text-white">07 Physics</a>
+          <a href="#s8" class="rounded px-2 py-1 text-gray-400 hover:bg-white/5 hover:text-white">08 Mouse</a>
+          <a href="#s9" class="rounded px-2 py-1 text-gray-400 hover:bg-white/5 hover:text-white">09 Deploy</a>
+        </nav>
+      </aside>
+
+      <!-- CONTENT -->
+      <article class="min-w-0 space-y-28">
+
+        <header class="space-y-4">
+          <p class="text-xs tracking-[0.3em] uppercase text-[#c9b6dc]">Build log</p>
+          <h1 class="text-4xl md:text-6xl font-bold tracking-tight">How it's built</h1>
+          <p class="max-w-2xl leading-relaxed text-gray-300">
+            One page, one scene, one idea: the golden ratio drives the geometry, the colour, the
+            motion and the spacing. Each step below has the requirement, the code from the real
+            source, the maths, and a small demo you can play with. Demos run only while on screen.
+          </p>
+        </header>
+
+        <!-- 01 REQUIREMENTS -->
+        <section id="s1" class="space-y-6">
+          <div>
+            <p class="text-xs tracking-[0.3em] uppercase text-[#c9b6dc]">Step 01</p>
+            <h2 class="mt-2 text-3xl font-semibold">Requirements</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">Six goals. Each one shaped a decision below.</p>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span class="card-title">Personal page</span><span class="card-text">Name, one line, links to my profiles.</span></li>
+            <li class="card"><span class="card-title">Static hosting</span><span class="card-text">Runs on GitHub Pages. No server. Built by a workflow on push.</span></li>
+            <li class="card"><span class="card-title">Three.js visual</span><span class="card-text">A 3D scene that answers the mouse.</span></li>
+            <li class="card"><span class="card-title">Calm motion</span><span class="card-text">Interactive, never chaotic. Text stays readable on top.</span></li>
+            <li class="card"><span class="card-title">No model files</span><span class="card-text">Everything is generated in code. Nothing to download.</span></li>
+            <li class="card"><span class="card-title">Phone friendly</span><span class="card-text">Layout works from 320 px up. Motion is pointer-driven.</span></li>
+          </ul>
+        </section>
+
+        <!-- 02 STACK -->
+        <section id="s2" class="space-y-6">
+          <div>
+            <p class="text-xs tracking-[0.3em] uppercase text-[#c9b6dc]">Step 02</p>
+            <h2 class="mt-2 text-3xl font-semibold">Stack and setup</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">Each tool has one job.</p>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div class="card"><span class="card-title text-[#f5d0a9]">Vite</span><span class="card-text">Dev server and bundler. Builds two pages: <code>index.html</code> and <code>docs.html</code>.</span></div>
+            <div class="card"><span class="card-title text-[#f5d0a9]">Three.js</span><span class="card-text">WebGL: points, lines, raycasting, the render loop.</span></div>
+            <div class="card"><span class="card-title text-[#f5d0a9]">Tailwind CSS v4</span><span class="card-text">Utility classes in the HTML. Plain CSS only for code blocks.</span></div>
+            <div class="card"><span class="card-title text-[#f5d0a9]">KaTeX + highlight.js</span><span class="card-text">Formulas typeset in the browser. Snippets coloured on this page.</span></div>
+          </div>
+          <pre><code class="language-bash">npm install
+npm run dev      # local dev server, http://localhost:5173
+npm run build    # production files in dist/</code></pre>
+        </section>
+
+        <!-- 03 LAYOUT -->
+        <section id="s3" class="space-y-6">
+          <div>
+            <p class="text-xs tracking-[0.3em] uppercase text-[#c9b6dc]">Step 03</p>
+            <h2 class="mt-2 text-3xl font-semibold">Layout: canvas behind, text on top</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              The canvas is fixed and fills the window. Text layers sit above it. The hero ignores
+              pointer events so the mouse reaches the canvas; only the links turn them back on.
+            </p>
+          </div>
+          <div class="layers" aria-label="Layer stack diagram">
+            <div class="layer layer-top"><span>z-10 · hero text and links</span><span class="layer-hint">pointer-events-none, links auto</span></div>
+            <div class="layer layer-mid"><span>z-0 · canvas#scene</span><span class="layer-hint">position: fixed; inset: 0</span></div>
+            <div class="layer layer-bot"><span>body · #070a12</span><span class="layer-hint">background</span></div>
+          </div>
+          <pre><code class="language-html">&lt;canvas id="scene"&gt;&lt;/canvas&gt;               &lt;!-- fixed, full window --&gt;
+&lt;main class="pointer-events-none relative z-10 h-dvh"&gt;
+  &lt;a class="pointer-events-auto"&gt;...&lt;/a&gt;      &lt;!-- links stay clickable --&gt;
+&lt;/main&gt;</code></pre>
+        </section>
+
+        <!-- 04 GOLDEN RATIO -->
+        <section id="s4" class="space-y-6">
+          <div>
+            <p class="text-xs tracking-[0.3em] uppercase text-[#c9b6dc]">Step 04</p>
+            <h2 class="mt-2 text-3xl font-semibold">The golden ratio</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              φ is the positive root of x² = x + 1. Its reciprocal is φ − 1. The ratio of
+              consecutive Fibonacci numbers settles on it. Raise the number of terms and watch the
+              orange ratio line close in on the dashed φ line.
+            </p>
+          </div>
+          <div class="tex">\varphi = \frac{1+\sqrt{5}}{2} \approx 1.6180339887 \qquad \varphi^2 = \varphi + 1 \qquad \frac{1}{\varphi} = \varphi - 1 \approx 0.6180339887</div>
+          <div class="tex">\lim_{n \to \infty} \frac{F_{n+1}}{F_n} = \varphi \qquad F_{n+2} = F_{n+1} + F_n</div>
+          <figure class="demo">
+            <div class="demo-head"><span>Interactive · Fibonacci ratio</span><span>slide the terms</span></div>
+            <canvas id="c-fib" class="demo-canvas"></canvas>
+            <div class="demo-controls">
+              <label class="ctl">Terms <input type="range" min="3" max="14" value="10" id="fib-n" data-redraw="c-fib" /></label>
+            </div>
+          </figure>
+          <pre><code class="language-javascript">const PHI = (1 + Math.sqrt(5)) / 2
+const GOLDEN_ANGLE = 2 * Math.PI * (1 - 1 / PHI)   // ≈ 2.39996 rad ≈ 137.508°
+const GOLDEN_CONJ = 1 / PHI                         // ≈ 0.618</code></pre>
+        </section>
+
+        <!-- 05 GEOMETRY -->
+        <section id="s5" class="space-y-6">
+          <div>
+            <p class="text-xs tracking-[0.3em] uppercase text-[#c9b6dc]">Step 05</p>
+            <h2 class="mt-2 text-3xl font-semibold">Geometry: spirals and a sphere</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Rotating by the golden angle is the most irrational turn there is, so no two steps
+              line up. Plants use the same trick for seeds. Start with the flat version:
+              radius grows with √i, angle steps by a fixed θ.
+            </p>
+          </div>
+          <div class="tex">r_i = c\sqrt{i} \qquad \theta_i = i\,\theta_{\text{step}}</div>
+          <figure class="demo">
+            <div class="demo-head"><span>Interactive · phyllotaxis</span><span>change the step angle</span></div>
+            <canvas id="c-phyllo" class="demo-canvas"></canvas>
+            <div class="demo-controls">
+              <label class="ctl">Step <input type="range" min="90" max="180" step="0.001" value="137.508" id="phyl-angle" data-redraw="c-phyllo" /></label>
+              <button class="btn" data-preset="137.508">golden 137.508°</button>
+              <button class="btn" data-preset="120">120° · 3 arms</button>
+              <button class="btn" data-preset="90">90° · 4 arms</button>
+            </div>
+          </figure>
+
+          <h3 class="pt-6 text-xl font-semibold">Sphere: equal bands, golden steps</h3>
+          <p class="leading-relaxed text-gray-300">
+            To spread N points over a sphere, split the height into N equal slices. Each slice has
+            the same area, so the points do not bunch at the poles. Then step around the axis by
+            the golden angle.
+          </p>
+          <div class="tex">y_i = 1 - \frac{2i+1}{N} \qquad r_i = \sqrt{1 - y_i^2} \qquad \theta_i = i\,\varphi_g</div>
+          <div class="tex">\vec p_i = R\,(r_i\cos\theta_i,\; y_i,\; r_i\sin\theta_i)</div>
+          <pre><code class="language-javascript">for (let i = 0; i &lt; COUNT; i++) {
+  const y = 1 - (2 * i + 1) / COUNT
+  const r = Math.sqrt(1 - y * y)
+  const a = GOLDEN_ANGLE * i
+  home[i * 3]     = Math.cos(a) * r * RADIUS
+  home[i * 3 + 1] = y * RADIUS
+  home[i * 3 + 2] = Math.sin(a) * r * RADIUS
+}</code></pre>
+          <figure class="demo">
+            <div class="demo-head"><span>Interactive · sphere</span><span>golden vs random, N, links</span></div>
+            <canvas id="c-sphere" class="demo-canvas demo-tall"></canvas>
+            <div class="demo-controls">
+              <label class="ctl">Points N <input type="range" min="100" max="1597" step="1" value="600" id="sph-n" /></label>
+              <label class="ctl">Layout
+                <select id="sph-mode" class="select">
+                  <option value="golden">golden angle</option>
+                  <option value="random">random</option>
+                </select>
+              </label>
+              <label class="ctl"><input type="checkbox" id="sph-links" /> links F = 8, 13</label>
+            </div>
+          </figure>
+        </section>
+
+        <!-- 06 LOOK -->
+        <section id="s6" class="space-y-6">
+          <div>
+            <p class="text-xs tracking-[0.3em] uppercase text-[#c9b6dc]">Step 06</p>
+            <h2 class="mt-2 text-3xl font-semibold">The look: glow, colour, links</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Each point is a soft sprite drawn with additive blending, so overlap makes it
+              brighter. The falloff is a smoothstep, squared for alpha. Colour hue is spaced by the
+              golden conjugate, so neighbours never match. Links join points at Fibonacci offsets
+              8 and 13, with no wrap-around across the index seam.
+            </p>
+          </div>
+          <div class="tex">a(d) = \operatorname{smoothstep}(0.5,\,0,\,d) \qquad \alpha = a^2 \qquad \text{hue}_i = \operatorname{frac}\!\left(\frac{i}{\varphi}\right)</div>
+          <div class="tex">E = \{\,(i,\, i+F) \;:\; F \in \{8, 13\},\; i+F &lt; N\,\}</div>
+          <figure class="demo">
+            <div class="demo-head"><span>Interactive · glow and falloff</span><span>overlap the sprites</span></div>
+            <canvas id="c-glow" class="demo-canvas"></canvas>
+            <div class="demo-controls">
+              <label class="ctl">Spacing <input type="range" min="0" max="1" step="0.01" value="0.6" id="glow-gap" data-redraw="c-glow" /></label>
+            </div>
+          </figure>
+          <pre><code class="language-glsl">varying vec3 vColor;
+void main() {
+  float d = length(gl_PointCoord - 0.5);
+  float a = smoothstep(0.5, 0.0, d);
+  gl_FragColor = vec4(vColor * (0.6 + a), a * a);   // additive blend
+}</code></pre>
+        </section>
+
+        <!-- 07 PHYSICS -->
+        <section id="s7" class="space-y-6">
+          <div>
+            <p class="text-xs tracking-[0.3em] uppercase text-[#c9b6dc]">Step 07</p>
+            <h2 class="mt-2 text-3xl font-semibold">Physics: spring and damping</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Every point keeps a position <code>x</code> and a velocity <code>v</code>. A spring
+              pulls <code>x</code> home. Damping removes energy each frame so the motion settles.
+              The integrator is semi-implicit Euler: update velocity first, then position with the
+              new velocity. Drag the sliders and watch one point ring down.
+            </p>
+          </div>
+          <div class="tex">v_{t+1} = \delta\,\bigl(v_t + k\,(h - x_t)\bigr) \qquad x_{t+1} = x_t + v_{t+1}</div>
+          <div class="tex">s = 60\,\Delta t \qquad \text{per-frame factor } \delta^{\,s}\qquad \Delta t \le 0.05</div>
+          <figure class="demo">
+            <div class="demo-head"><span>Interactive · one particle</span><span>stiffness k, damping δ</span></div>
+            <canvas id="c-spring" class="demo-canvas"></canvas>
+            <div class="demo-controls">
+              <label class="ctl">Stiffness k <input type="range" min="0.01" max="0.2" step="0.005" value="0.05" id="spr-k" data-redraw="c-spring" /></label>
+              <label class="ctl">Damping δ <input type="range" min="0.7" max="0.99" step="0.005" value="0.85" id="spr-d" data-redraw="c-spring" /></label>
+            </div>
+          </figure>
+          <pre><code class="language-javascript">const dt = Math.min(clock.getDelta(), 0.05)
+const s = dt * 60                        // 1.0 at 60 fps
+const damp = Math.pow(DAMPING, s)
+
+vx += (home[k] * br - px) * SPRING * s   // spring toward home
+vx *= damp                               // damping
+pos[k] = px + vx * s                     // integrate</code></pre>
+          <div class="tex">b(t, i) = 1 + 0.02\,\sin(1.3\,t + 0.07\,i)</div>
+          <p class="text-sm text-gray-400">
+            The breathing term gives each point its own slow pulse, so the sphere never looks
+            frozen.
+          </p>
+        </section>
+
+        <!-- 08 MOUSE -->
+        <section id="s8" class="space-y-6">
+          <div>
+            <p class="text-xs tracking-[0.3em] uppercase text-[#c9b6dc]">Step 08</p>
+            <h2 class="mt-2 text-3xl font-semibold">Mouse: ray, plane, force</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              The cursor becomes a point in 3D by casting a ray from the camera and intersecting
+              the plane <code>z = 0</code>, the field's equator. Points within reach get pulled and
+              swirled. Hover the first demo to see the hit point and its force field.
+            </p>
+          </div>
+          <div class="tex">\vec p(t) = \vec o + t\,\vec d \qquad t^* = -\frac{\vec n \cdot \vec o}{\vec n \cdot \vec d} \qquad \vec n = (0,0,1)</div>
+          <div class="tex">f(\vec c) = \left(1 - \frac{|\vec c - \vec x|^2}{R^2}\right)^{2} \quad \text{for } |\vec c - \vec x| &lt; R</div>
+          <figure class="demo">
+            <div class="demo-head"><span>Interactive · cursor on the plane</span><span>hover</span></div>
+            <canvas id="c-ray" class="demo-canvas demo-tall"></canvas>
+          </figure>
+          <pre><code class="language-javascript">raycaster.setFromCamera(pointer, camera)
+if (raycaster.ray.intersectPlane(plane, hit)) cursor.copy(hit)
+field.worldToLocal(cursor)               // into the rotating field's space</code></pre>
+          <div class="tex">\Delta\vec v = f\,\bigl(P\,\vec d + W\,(-d_y,\; d_x)\bigr) \qquad \vec d = \vec c - \vec x</div>
+          <p class="text-sm text-gray-400">
+            The first term pulls toward the cursor. The second, perpendicular to <code>d</code>,
+            makes the swirl. Both fade to zero at the edge of reach.
+          </p>
+
+          <h3 class="pt-6 text-xl font-semibold">Click ripple</h3>
+          <p class="leading-relaxed text-gray-300">
+            A click starts a shell that grows at speed <code>u</code>. Points the shell passes get a
+            kick along their radial direction. The kick follows a cosine bump, so it rises and falls
+            smoothly as the shell passes.
+          </p>
+          <div class="tex">\rho(t) = u\,(t - t_0) \qquad \text{kick if } |\text{dist} - \rho| &lt; w: \quad K\cos\!\left(\frac{\pi}{2}\cdot\frac{\text{dist} - \rho}{w}\right)</div>
+          <figure class="demo">
+            <div class="demo-head"><span>Interactive · ripple</span><span>click to fire</span></div>
+            <canvas id="c-ripple" class="demo-canvas demo-tall"></canvas>
+          </figure>
+          <pre><code class="language-javascript">const rippleR = (t - rippleT) * RIPPLE_SPEED
+const diff = (dist - rippleR) / RIPPLE_WIDTH
+if (Math.abs(diff) &lt; 1) {
+  const w = Math.cos(diff * Math.PI * 0.5) * RIPPLE_KICK * s / dist
+  vx += rx * w   // rx = px - ripple.x, pushes outward
+}</code></pre>
+        </section>
+
+        <!-- 09 DEPLOY -->
+        <section id="s9" class="space-y-6">
+          <div>
+            <p class="text-xs tracking-[0.3em] uppercase text-[#c9b6dc]">Step 09</p>
+            <h2 class="mt-2 text-3xl font-semibold">Deploy to GitHub Pages</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Push to the branch and the workflow does the rest. Vite uses a relative base, so the
+              same build works at <code>user.github.io/&lt;repo&gt;/</code> and on a custom domain.
+            </p>
+          </div>
+          <div class="pipeline">
+            <div class="stage">push</div><span class="arrow">→</span>
+            <div class="stage">npm ci</div><span class="arrow">→</span>
+            <div class="stage">npm run build</div><span class="arrow">→</span>
+            <div class="stage">upload dist/</div><span class="arrow">→</span>
+            <div class="stage stage-end">Pages live</div>
+          </div>
+          <pre><code class="language-javascript">// vite.config.js
+export default defineConfig({
+  base: './',
+  plugins: [tailwindcss()],
+  build: { rollupOptions: { input: { main: 'index.html', docs: 'docs.html' } } },
+})</code></pre>
+          <pre><code class="language-yaml">on:
+  push:
+    branches: [gh-pages]
+steps:
+  - run: npm ci
+  - run: npm run build
+  - uses: actions/upload-pages-artifact@v3
+    with:
+      path: dist</code></pre>
+          <p class="text-sm text-gray-400">
+            Source on
+            <a class="underline decoration-[#f5d0a9]/60 hover:text-white" href="https://github.com/AlexandroSas/home" target="_blank" rel="noopener">GitHub</a>.
+          </p>
+        </section>
+
+        <footer class="border-t border-white/10 pt-8 text-xs tracking-[0.25em] uppercase text-gray-500">
+          Alexandro Sas · φ ≈ 1.618 · <a href="index.html" class="hover:text-white">back to home</a>
+        </footer>
+      </article>
+    </div>
+
+    <script type="module" src="./src/docs.js"></script>
+  </body>
+</html>

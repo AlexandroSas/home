@@ -1,8 +1,19 @@
 import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
+import { fileURLToPath } from 'node:url'
+
+const page = (name) => fileURLToPath(new URL(name, import.meta.url))
 
 export default defineConfig({
   // Relative base so the build works at user.github.io/<repo>/ and at a custom domain.
   base: './',
   plugins: [tailwindcss()],
+  build: {
+    rollupOptions: {
+      input: {
+        main: page('./index.html'),
+        docs: page('./docs.html'),
+      },
+    },
+  },
 })

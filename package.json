@@ -9,11 +9,13 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "highlight.js": "^11.13.0",
+    "katex": "^0.19.1",
     "three": "^0.183.2"
   },
   "devDependencies": {
-    "tailwindcss": "^4.2.2",
     "@tailwindcss/vite": "^4.2.2",
+    "tailwindcss": "^4.2.2",
     "vite": "^8.0.3"
   }
 }
