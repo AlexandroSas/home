@@ -1,33 +1,42 @@
 import './style.css'
 import * as THREE from 'three'
 
-// Golden ratio and golden angle (about 137.508 deg, in radians).
+// Golden ratio, golden angle (rad) and golden conjugate.
 const PHI = (1 + Math.sqrt(5)) / 2
 const GOLDEN_ANGLE = 2 * Math.PI * (1 - 1 / PHI)
+const GOLDEN_CONJ = 1 / PHI
 
-const COUNT = 2584 // Fibonacci number
+const COUNT = 1597                 // Fibonacci number
 const RADIUS = 3
-const REACH = 1.6    // cursor influence radius, world units
-const PUSH = 0.12    // repulsion strength (per frame at 60 fps)
-const SPRING = 0.04  // pull back to home position (per frame)
-const DAMPING = 0.9  // velocity kept per frame
+const LINKS = [8, 13]              // Fibonacci offsets for neighbour links
+const REACH = 2.0                  // cursor influence radius
+const PULL = 0.06                  // pull toward cursor
+const SWIRL = 0.09                 // vortex around cursor
+const SPRING = 0.03                // return to home shape
+const DAMPING = 0.93
+const RIPPLE_SPEED = 6
+const RIPPLE_WIDTH = 0.6
+const RIPPLE_KICK = 0.5
+const RIPPLE_LIFE = 3.5            // seconds
 
 const canvas = document.querySelector('#scene')
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-renderer.setClearColor(0x0b0f1a)
+renderer.setClearColor(0x070a12)
 
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100)
 camera.position.z = 9
 
-// Fibonacci sphere: each point sits one golden angle after the previous one.
+const field = new THREE.Group()
+scene.add(field)
+
+// Home positions: Fibonacci sphere, one golden angle per step.
 const home = new Float32Array(COUNT * 3)
 const pos = new Float32Array(COUNT * 3)
 const vel = new Float32Array(COUNT * 3)
-const colors = new Float32Array(COUNT * 3)
-const cA = new THREE.Color(0x5e4b71)
-const cB = new THREE.Color(0xf5d0a9)
+const aColor = new Float32Array(COUNT * 3)
+const aSize = new Float32Array(COUNT)
 const tmp = new THREE.Color()
 
 for (let i = 0; i < COUNT; i++) {
@@ -37,40 +46,89 @@ for (let i = 0; i < COUNT; i++) {
   home[i * 3] = Math.cos(a) * r * RADIUS
   home[i * 3 + 1] = y * RADIUS
   home[i * 3 + 2] = Math.sin(a) * r * RADIUS
-  tmp.copy(cA).lerp(cB, i / COUNT)
-  colors[i * 3] = tmp.r
-  colors[i * 3 + 1] = tmp.g
-  colors[i * 3 + 2] = tmp.b
+  tmp.setHSL((i * GOLDEN_CONJ) % 1, 0.75, 0.62)
+  aColor[i * 3] = tmp.r
+  aColor[i * 3 + 1] = tmp.g
+  aColor[i * 3 + 2] = tmp.b
+  aSize[i] = 0.6 + 0.8 * ((i * PHI) % 1)
 }
 pos.set(home)
 
-const geometry = new THREE.BufferGeometry()
-const posAttr = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)
-geometry.setAttribute('position', posAttr)
-geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-
-const material = new THREE.PointsMaterial({
-  size: 0.07,
-  vertexColors: true,
+// Glowing points: soft radial falloff, additive blending, size by depth.
+const pointMat = new THREE.ShaderMaterial({
+  uniforms: { uPixelRatio: { value: renderer.getPixelRatio() } },
+  vertexShader: `
+    attribute float aSize;
+    attribute vec3 aColor;
+    uniform float uPixelRatio;
+    varying vec3 vColor;
+    void main() {
+      vColor = aColor;
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_PointSize = aSize * uPixelRatio * (38.0 / -mv.z);
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `
+    varying vec3 vColor;
+    void main() {
+      float d = length(gl_PointCoord - 0.5);
+      float a = smoothstep(0.5, 0.0, d);
+      gl_FragColor = vec4(vColor * (0.6 + a), a * a);
+    }`,
   transparent: true,
-  opacity: 0.95,
-  blending: THREE.AdditiveBlending,
   depthWrite: false,
+  blending: THREE.AdditiveBlending,
 })
-const points = new THREE.Points(geometry, material)
-scene.add(points)
 
-// Cursor -> point on the z=0 plane (the field's equator), in points' local space.
+const pointGeo = new THREE.BufferGeometry()
+const posAttr = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)
+pointGeo.setAttribute('position', posAttr)
+pointGeo.setAttribute('aColor', new THREE.BufferAttribute(aColor, 3))
+pointGeo.setAttribute('aSize', new THREE.BufferAttribute(aSize, 1))
+field.add(new THREE.Points(pointGeo, pointMat))
+
+// Network: each point linked to Fibonacci-offset neighbours.
+const linkCount = COUNT * LINKS.length
+const linePos = new Float32Array(linkCount * 6)
+const lineGeo = new THREE.BufferGeometry()
+const linePosAttr = new THREE.BufferAttribute(linePos, 3).setUsage(THREE.DynamicDrawUsage)
+lineGeo.setAttribute('position', linePosAttr)
+const lineMat = new THREE.LineBasicMaterial({
+  color: 0x8fa8ff,
+  transparent: true,
+  opacity: 0.07,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+})
+field.add(new THREE.LineSegments(lineGeo, lineMat))
+
+// Pointer state. Cursor is projected to the z=0 plane (field equator).
 const pointer = new THREE.Vector2()
 const raycaster = new THREE.Raycaster()
 const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)
 const hit = new THREE.Vector3()
-const cursor = new THREE.Vector3()
+const cursor = new THREE.Vector3(1e6, 1e6, 1e6)
+const ripple = new THREE.Vector3()
 let hasPointer = false
+let rippleT = -1e3
+
+const toPlane = () => {
+  raycaster.setFromCamera(pointer, camera)
+  return raycaster.ray.intersectPlane(plane, hit)
+}
 
 window.addEventListener('pointermove', (e) => {
   pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1)
   hasPointer = true
+})
+
+window.addEventListener('pointerdown', (e) => {
+  pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1)
+  if (toPlane()) {
+    ripple.copy(hit)
+    field.worldToLocal(ripple)
+    rippleT = clock.elapsedTime
+  }
 })
 
 const resize = () => {
@@ -84,43 +142,66 @@ window.addEventListener('resize', resize)
 resize()
 
 const clock = new THREE.Clock()
+const R2 = REACH * REACH
+const tiltTarget = new THREE.Vector2()
+
 const tick = () => {
   const dt = Math.min(clock.getDelta(), 0.05)
   const s = dt * 60 // frame-rate independent step
   const t = clock.elapsedTime
+  const damp = Math.pow(DAMPING, s)
 
-  points.rotation.y = t * 0.08
-  points.rotation.x = Math.sin(t * 0.05) * 0.2
+  // Slow spin, pointer tilts the whole field.
+  tiltTarget.set(-pointer.y * 0.35, pointer.x * 0.35)
+  field.rotation.y += (t * 0.05 + tiltTarget.y - field.rotation.y) * 0.05
+  field.rotation.x += (tiltTarget.x - field.rotation.x) * 0.05
 
-  if (hasPointer) {
-    raycaster.setFromCamera(pointer, camera)
-    if (raycaster.ray.intersectPlane(plane, hit)) cursor.copy(hit)
-    points.worldToLocal(cursor)
+  if (hasPointer && toPlane()) {
+    cursor.copy(hit)
+    field.worldToLocal(cursor)
   } else {
-    cursor.set(1e6, 1e6, 1e6) // no cursor yet: no push
+    cursor.set(1e6, 1e6, 1e6)
   }
 
-  const R2 = REACH * REACH
-  const damp = Math.pow(DAMPING, s)
+  const rippleR = (t - rippleT) * RIPPLE_SPEED
+  const rippleOn = t - rippleT < RIPPLE_LIFE
+
   for (let k = 0; k < COUNT * 3; k += 3) {
-    let px = pos[k], py = pos[k + 1], pz = pos[k + 2]
+    const i = k / 3
+    const px = pos[k], py = pos[k + 1], pz = pos[k + 2]
     let vx = vel[k], vy = vel[k + 1], vz = vel[k + 2]
 
-    // spring home
-    vx += (home[k] - px) * SPRING * s
-    vy += (home[k + 1] - py) * SPRING * s
-    vz += (home[k + 2] - pz) * SPRING * s
+    // Breathing home shape, offset per point.
+    const br = 1 + 0.05 * Math.sin(t * 1.3 + i * 0.07)
+    vx += (home[k] * br - px) * SPRING * s
+    vy += (home[k + 1] * br - py) * SPRING * s
+    vz += (home[k + 2] * br - pz) * SPRING * s
 
-    // cursor repulsion with smooth falloff
-    const dx = px - cursor.x
-    const dy = py - cursor.y
-    const dz = pz - cursor.z
+    // Cursor: pull plus vortex swirl.
+    const dx = cursor.x - px
+    const dy = cursor.y - py
+    const dz = cursor.z - pz
     const d2 = dx * dx + dy * dy + dz * dz
     if (d2 < R2) {
-      const f = (1 - d2 / R2) ** 2 * PUSH * s
-      vx += dx * f
-      vy += dy * f
-      vz += dz * f
+      const f = (1 - d2 / R2) ** 2
+      vx += (dx * PULL - dy * SWIRL) * f * s
+      vy += (dy * PULL + dx * SWIRL) * f * s
+      vz += dz * PULL * f * s
+    }
+
+    // Click ripple: travelling shell pushes points outward.
+    if (rippleOn) {
+      const rx = px - ripple.x
+      const ry = py - ripple.y
+      const rz = pz - ripple.z
+      const dist = Math.sqrt(rx * rx + ry * ry + rz * rz) + 1e-6
+      const diff = (dist - rippleR) / RIPPLE_WIDTH
+      if (Math.abs(diff) < 1) {
+        const w = Math.cos(diff * Math.PI * 0.5) * RIPPLE_KICK * s / dist
+        vx += rx * w
+        vy += ry * w
+        vz += rz * w
+      }
     }
 
     vx *= damp; vy *= damp; vz *= damp
@@ -130,6 +211,18 @@ const tick = () => {
     vel[k] = vx; vel[k + 1] = vy; vel[k + 2] = vz
   }
   posAttr.needsUpdate = true
+
+  // Rebuild link segments from current positions.
+  let o = 0
+  for (let i = 0; i < COUNT; i++) {
+    for (const step of LINKS) {
+      const a = i * 3
+      const b = ((i + step) % COUNT) * 3
+      linePos[o++] = pos[a]; linePos[o++] = pos[a + 1]; linePos[o++] = pos[a + 2]
+      linePos[o++] = pos[b]; linePos[o++] = pos[b + 1]; linePos[o++] = pos[b + 2]
+    }
+  }
+  linePosAttr.needsUpdate = true
 
   renderer.render(scene, camera)
   requestAnimationFrame(tick)
