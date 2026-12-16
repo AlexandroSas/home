@@ -6,6 +6,7 @@ import cppLang from 'highlight.js/lib/languages/cpp'
 import yamlLang from 'highlight.js/lib/languages/yaml'
 import katex from 'katex'
 import { tilt } from './tilt.js'
+import { i18n } from './i18n.js'
 import 'katex/dist/katex.min.css'
 
 // ---------- Syntax highlighting + math ----------
@@ -161,7 +162,7 @@ demo('c-fib', (d) => {
   ctx.setLineDash([])
   ctx.fillStyle = COL.warm
   ctx.fillText('φ ≈ 1.618', w - pad - 62, yR(PHI) - 6)
-  ctx.fillText(`ratio F(${n})/F(${n - 1}) = ${(F[n - 1] / F[n - 2]).toFixed(5)}`, pad, 14)
+  ctx.fillText(`${i18n.t('cv.ratio')} F(${n})/F(${n - 1}) = ${(F[n - 1] / F[n - 2]).toFixed(5)}`, pad, 14)
 }, {})
 
 // ---------- 05: Phyllotaxis (flat golden spiral) ----------
@@ -183,7 +184,7 @@ demo('c-phyllo', (d) => {
   }
   ctx.font = FONT
   ctx.fillStyle = COL.text
-  ctx.fillText(`θ step = ${angleDeg.toFixed(3)}°`, 12, h - 12)
+  ctx.fillText(`${i18n.t('cv.step')} ${angleDeg.toFixed(3)}°`, 12, h - 12)
 }, {})
 
 // ---------- 05/06: Fibonacci sphere, projected ----------
@@ -318,7 +319,7 @@ demo('c-glow', (d) => {
   ctx.fillStyle = COL.warm
   ctx.fillText('alpha = a²', right - 80, bot - 6)
   ctx.fillStyle = COL.text
-  ctx.fillText('d: 0 → 0.5 (point radius)', left, h - 8)
+  ctx.fillText(i18n.t('cv.radius'), left, h - 8)
 }, {})
 
 // ---------- 07: Spring + damping, one particle ----------
@@ -359,9 +360,9 @@ demo('c-spring', (d) => {
 
   ctx.font = FONT
   ctx.fillStyle = COL.text
-  ctx.fillText('x(t), 0 → 6 s at 60 fps', pad, 14)
+  ctx.fillText(i18n.t('cv.time'), pad, 14)
   ctx.fillStyle = COL.warm
-  ctx.fillText(`settles ≈ ${(lastBig / 60).toFixed(2)} s`, w - pad - 130, 14)
+  ctx.fillText(`${i18n.t('cv.settle')} ${(lastBig / 60).toFixed(2)} s`, w - pad - 130, 14)
 }, {})
 
 // ---------- 08: Cursor on the z = 0 plane ----------
@@ -406,7 +407,7 @@ demo('c-ray', (d) => {
 
   ctx.font = FONT
   ctx.fillStyle = COL.text
-  ctx.fillText(`hit = (${hx.toFixed(2)}, ${hy.toFixed(2)}, 0)   move the cursor here`, 12, h - 12)
+  ctx.fillText(`${i18n.t('cv.hit')} (${hx.toFixed(2)}, ${hy.toFixed(2)}, 0)   ${i18n.t('cv.move')}`, 12, h - 12)
 }, { pointer: true })
 
 // ---------- 08: Click ripple shell ----------
@@ -450,8 +451,11 @@ demo('c-ripple', (d) => {
 
   ctx.font = FONT
   ctx.fillStyle = COL.text
-  ctx.fillText(live ? `shell radius ρ = ${Rr.toFixed(0)} px` : 'click the canvas to fire a ripple', 12, h - 12)
+  ctx.fillText(live ? `${i18n.t('cv.shell')} ${Rr.toFixed(0)} px` : i18n.t('cv.fire'), 12, h - 12)
 }, { animate: true, click: true })
 
 // Tilt is off by default. Turn on with tilt.attach() in the console.
 window.tilt = tilt
+
+// Re-draw static canvases in the new language.
+window.addEventListener('langchange', () => list.forEach((d) => { if (!d.animate) d.draw() }))

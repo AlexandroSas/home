@@ -13,15 +13,18 @@
     <main class="pointer-events-none relative z-10 flex h-dvh flex-col justify-between p-6 md:p-10">
       <header class="flex items-start justify-between">
         <p class="text-xs tracking-[0.3em] uppercase text-gray-400">Portfolio</p>
-        <p class="text-xs tracking-[0.3em] uppercase text-gray-400">φ ≈ 1.618</p>
+        <div class="flex items-center gap-4">
+          <p class="text-xs tracking-[0.3em] uppercase text-gray-400">φ ≈ 1.618</p>
+          <button id="lang-toggle" type="button" class="lang-btn pointer-events-auto">ITA</button>
+        </div>
       </header>
 
       <section class="max-w-md">
         <h1 class="text-4xl md:text-6xl font-bold tracking-tight">Alexandro Sas</h1>
-        <p class="mt-3 text-base md:text-lg text-gray-300">Creative work, built in 3D.</p>
-        <p class="mt-1 text-sm text-gray-500">Move to steer the field. Click to send a ripple.</p>
+        <p class="mt-3 text-base md:text-lg text-gray-300" data-i18n="hero.tagline">Creative work, built in 3D.</p>
+        <p class="mt-1 text-sm text-gray-500" data-i18n="hero.hint">Move to steer the field. Click to send a ripple.</p>
         <a href="docs.html" class="pointer-events-auto mt-6 inline-block text-xs tracking-[0.25em] uppercase text-[#f5d0a9] hover:text-white">
-          How it's built ↓
+          <span data-i18n="hero.link">How it's built ↓</span>
         </a>
       </section>
 

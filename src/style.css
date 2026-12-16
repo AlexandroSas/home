@@ -203,3 +203,30 @@ pre code {
   transition: opacity 0.35s ease;
 }
 .tilt.is-hover::after { opacity: 1; }
+
+/* ---------- Language toggle ---------- */
+.lang-btn {
+  border-radius: 9999px;
+  border: 1px solid rgba(245, 208, 169, 0.45);
+  padding: 0.25rem 0.75rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  color: #f5d0a9;
+  background: rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+.lang-btn:hover { background: rgba(245, 208, 169, 0.14); color: #fff; }
+
+/* ---------- Docs nav + labels ---------- */
+.navlink {
+  border-radius: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  color: #9ca3af;
+}
+.navlink:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+.step-label {
+  font-size: 0.75rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #c9b6dc;
+}

@@ -1,5 +1,6 @@
 import './style.css'
 import * as THREE from 'three'
+import { i18n } from './i18n.js'
 
 // Golden ratio, golden angle (rad) and golden conjugate.
 const PHI = (1 + Math.sqrt(5)) / 2

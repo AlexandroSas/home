@@ -1,0 +1,227 @@
+// EN / IT switch. Elements with data-i18n="key" get their text (HTML allowed) replaced.
+// Toggle button: <button id="lang-toggle">. Choice is saved in localStorage.
+
+const dict = {
+  en: {
+    // index
+    'hero.tagline': 'Creative work, built in 3D.',
+    'hero.hint': 'Move to steer the field. Click to send a ripple.',
+    'hero.link': "How it's built ↓",
+
+    // docs: nav and header
+    'nav.home': '← Home',
+    'nav.contents': 'Contents',
+    'nav.1': '01 Requirements', 'nav.2': '02 Stack', 'nav.3': '03 Layout',
+    'nav.4': '04 Golden ratio', 'nav.5': '05 Geometry', 'nav.6': '06 Look',
+    'nav.7': '07 Physics', 'nav.8': '08 Mouse', 'nav.9': '09 Deploy',
+    'hdr.kicker': 'Build log',
+    'hdr.title': "How it's built",
+    'hdr.intro': 'One page, one scene, one idea: the golden ratio drives the geometry, the colour, the motion and the spacing. Each step below has the requirement, the code from the real source, the maths, and a small demo you can play with. Demos run only while on screen.',
+    'label.1': 'Step 01', 'label.2': 'Step 02', 'label.3': 'Step 03', 'label.4': 'Step 04', 'label.5': 'Step 05',
+    'label.6': 'Step 06', 'label.7': 'Step 07', 'label.8': 'Step 08', 'label.9': 'Step 09',
+
+    // 01 requirements
+    's1.title': 'Requirements',
+    's1.sub': 'Six goals. Each one shaped a decision below.',
+    'r.t.1': 'Personal page', 'r.x.1': 'Name, one line, links to my profiles.',
+    'r.t.2': 'Static hosting', 'r.x.2': 'Runs on GitHub Pages. No server. Built by a workflow on push.',
+    'r.t.3': 'Three.js visual', 'r.x.3': 'A 3D scene that answers the mouse.',
+    'r.t.4': 'Calm motion', 'r.x.4': 'Interactive, never chaotic. Text stays readable on top.',
+    'r.t.5': 'No model files', 'r.x.5': 'Everything is generated in code. Nothing to download.',
+    'r.t.6': 'Phone friendly', 'r.x.6': 'Layout works from 320 px up. Motion is pointer-driven.',
+
+    // 02 stack
+    's2.title': 'Stack and setup',
+    's2.sub': 'Each tool has one job.',
+    'st.t.1': 'Vite', 'st.x.1': 'Dev server and bundler. Builds two pages: <code>index.html</code> and <code>docs.html</code>.',
+    'st.t.2': 'Three.js', 'st.x.2': 'WebGL: points, lines, raycasting, the render loop.',
+    'st.t.3': 'Tailwind CSS v4', 'st.x.3': 'Utility classes in the HTML. Plain CSS only for code blocks.',
+    'st.t.4': 'KaTeX + highlight.js', 'st.x.4': 'Formulas typeset in the browser. Snippets coloured on this page.',
+
+    // 03 layout
+    's3.title': 'Layout: canvas behind, text on top',
+    's3.p': 'The canvas is fixed and fills the window. Text layers sit above it. The hero ignores pointer events so the mouse reaches the canvas; only the links turn them back on.',
+    's3.l1': 'z-10 · hero text and links',
+    's3.l2': 'z-0 · canvas#scene',
+    's3.l3': 'body · #070a12',
+    's3.h1': 'pointer-events-none, links auto',
+    's3.h2': 'position: fixed; inset: 0',
+    's3.h3': 'background',
+
+    // 04 golden ratio
+    's4.title': 'The golden ratio',
+    's4.p': 'φ is the positive root of x² = x + 1. Its reciprocal is φ − 1. The ratio of consecutive Fibonacci numbers settles on it. Raise the number of terms and watch the orange ratio line close in on the dashed φ line.',
+    'dm.fib.h1': 'Interactive · Fibonacci ratio', 'dm.fib.h2': 'drag to change the terms',
+    'dm.terms': 'Terms',
+
+    // 05 geometry
+    's5.title': 'Geometry: spirals and a sphere',
+    's5.p': 'Rotating by the golden angle is the most irrational turn there is, so no two steps line up. Plants use the same trick for seeds. Start with the flat version: radius grows with √i, angle steps by a fixed θ.',
+    'dm.phy.h1': 'Interactive · phyllotaxis', 'dm.phy.h2': 'change the step angle',
+    'dm.step': 'Step',
+    'dm.btn.gold': 'golden 137.508°', 'dm.btn.3': '120° · 3 arms', 'dm.btn.4': '90° · 4 arms',
+    's5.h3': 'Sphere: equal bands, golden steps',
+    's5.p2': 'To spread N points over a sphere, split the height into N equal slices. Each slice has the same area, so the points do not bunch at the poles. Then step around the axis by the golden angle.',
+    'dm.sph.h1': 'Interactive · sphere', 'dm.sph.h2': 'golden vs random, N, links',
+    'dm.n': 'Points N', 'dm.layout': 'Layout',
+    'dm.opt.golden': 'golden angle', 'dm.opt.random': 'random', 'dm.links': 'links F = 8, 13',
+
+    // 06 look
+    's6.title': 'The look: glow, colour, links',
+    's6.p': 'Each point is a soft sprite drawn with additive blending, so overlap makes it brighter. The falloff is a smoothstep, squared for alpha. Colour hue is spaced by the golden conjugate, so neighbours never match. Links join points at Fibonacci offsets 8 and 13, with no wrap-around across the index seam.',
+    'dm.glow.h1': 'Interactive · glow and falloff', 'dm.glow.h2': 'overlap the sprites',
+    'dm.spacing': 'Spacing',
+
+    // 07 physics
+    's7.title': 'Physics: spring and damping',
+    's7.p': 'Every point keeps a position x and a velocity v. A spring pulls x home. Damping removes energy each frame so the motion settles. The integrator is semi-implicit Euler: update velocity first, then position with the new velocity. Drag the sliders and watch one point ring down.',
+    'dm.spr.h1': 'Interactive · one particle', 'dm.spr.h2': 'stiffness k, damping δ',
+    'dm.k': 'Stiffness k', 'dm.d': 'Damping δ',
+    's7.p2': 'The breathing term gives each point its own slow pulse, so the sphere never looks frozen.',
+
+    // 08 mouse
+    's8.title': 'Mouse: ray, plane, force',
+    's8.p': "The cursor becomes a point in 3D by casting a ray from the camera and intersecting the plane z = 0, the field's equator. Points within reach get pulled and swirled. Hover the first demo to see the hit point and its force field.",
+    'dm.ray.h1': 'Interactive · cursor on the plane', 'dm.ray.h2': 'hover',
+    's8.p2': 'The first term pulls toward the cursor. The second, perpendicular to d, makes the swirl. Both fade to zero at the edge of reach.',
+    's8.h3': 'Click ripple',
+    's8.p3': 'A click starts a shell that grows at speed u. Points the shell passes get a kick along their radial direction. The kick follows a cosine bump, so it rises and falls smoothly as the shell passes.',
+    'dm.rip.h1': 'Interactive · ripple', 'dm.rip.h2': 'click to fire',
+
+    // 09 deploy
+    's9.title': 'Deploy to GitHub Pages',
+    's9.p': 'Push to the branch and the workflow does the rest. Vite uses a relative base, so the same build works at <code>user.github.io/&lt;repo&gt;/</code> and on a custom domain.',
+    'pipe.push': 'push', 'pipe.install': 'npm ci', 'pipe.build': 'npm run build', 'pipe.upload': 'upload dist/', 'pipe.live': 'Pages live',
+    's9.src': 'Source on',
+    'footer.back': 'back to home',
+
+    // canvas labels
+    'cv.ratio': 'ratio', 'cv.step': 'θ step =', 'cv.radius': 'd: 0 → 0.5 (point radius)',
+    'cv.time': 'x(t), 0 → 6 s at 60 fps', 'cv.settle': 'settles ≈',
+    'cv.hit': 'hit =', 'cv.move': 'move the cursor here',
+    'cv.shell': 'shell radius ρ =', 'cv.fire': 'click the canvas to fire a ripple',
+  },
+
+  it: {
+    'hero.tagline': 'Lavori creativi, costruiti in 3D.',
+    'hero.hint': 'Muovi per guidare il campo. Clicca per inviare un’onda.',
+    'hero.link': 'Come è costruito ↓',
+
+    'nav.home': '← Home',
+    'nav.contents': 'Indice',
+    'nav.1': '01 Requisiti', 'nav.2': '02 Stack', 'nav.3': '03 Layout',
+    'nav.4': '04 Rapporto aureo', 'nav.5': '05 Geometria', 'nav.6': '06 Resa visiva',
+    'nav.7': '07 Fisica', 'nav.8': '08 Mouse', 'nav.9': '09 Deploy',
+    'hdr.kicker': 'Diario di build',
+    'hdr.title': 'Come è costruito',
+    'hdr.intro': 'Una pagina, una scena, un’idea: il rapporto aureo guida geometria, colore, movimento e spaziatura. Ogni passo qui sotto mostra il requisito, il codice reale, la matematica e una piccola demo da provare. Le demo girano solo quando sono visibili.',
+    'label.1': 'Passo 01', 'label.2': 'Passo 02', 'label.3': 'Passo 03', 'label.4': 'Passo 04', 'label.5': 'Passo 05',
+    'label.6': 'Passo 06', 'label.7': 'Passo 07', 'label.8': 'Passo 08', 'label.9': 'Passo 09',
+
+    's1.title': 'Requisiti',
+    's1.sub': 'Sei obiettivi. Ognuno ha guidato una decisione qui sotto.',
+    'r.t.1': 'Pagina personale', 'r.x.1': 'Nome, una riga e i link ai miei profili.',
+    'r.t.2': 'Hosting statico', 'r.x.2': 'Gira su GitHub Pages. Nessun server. Costruito da un workflow a ogni push.',
+    'r.t.3': 'Visuale Three.js', 'r.x.3': 'Una scena 3D che risponde al mouse.',
+    'r.t.4': 'Movimento calmo', 'r.x.4': 'Interattivo, mai caotico. Il testo resta leggibile sopra.',
+    'r.t.5': 'Nessun file modello', 'r.x.5': 'Tutto è generato dal codice. Niente da scaricare.',
+    'r.t.6': 'Ottimizzato per il telefono', 'r.x.6': 'Il layout funziona da 320 px in su. Il movimento segue il puntatore.',
+
+    's2.title': 'Stack e setup',
+    's2.sub': 'Ogni strumento ha un compito.',
+    'st.t.1': 'Vite', 'st.x.1': 'Dev server e bundler. Costruisce due pagine: <code>index.html</code> e <code>docs.html</code>.',
+    'st.t.2': 'Three.js', 'st.x.2': 'WebGL: punti, linee, raycasting, il ciclo di rendering.',
+    'st.t.3': 'Tailwind CSS v4', 'st.x.3': 'Classi utility nell’HTML. CSS semplice solo per i blocchi di codice.',
+    'st.t.4': 'KaTeX + highlight.js', 'st.x.4': 'Formule composte nel browser. Snippet colorati in questa pagina.',
+
+    's3.title': 'Layout: canvas dietro, testo sopra',
+    's3.p': 'Il canvas è fisso e riempie la finestra. I livelli di testo stanno sopra. L’hero ignora gli eventi del puntatore, così il mouse raggiunge il canvas; solo i link li riattivano.',
+    's3.l1': 'z-10 · testo e link dell’hero',
+    's3.l2': 'z-0 · canvas#scene',
+    's3.l3': 'body · #070a12',
+    's3.h1': 'pointer-events-none, link auto',
+    's3.h2': 'position: fixed; inset: 0',
+    's3.h3': 'sfondo',
+
+    's4.title': 'Il rapporto aureo',
+    's4.p': 'φ è la radice positiva di x² = x + 1. Il suo reciproco è φ − 1. Il rapporto tra numeri di Fibonacci consecutivi converge a φ. Aumenta il numero di termini e guarda la linea arancione avvicinarsi alla linea tratteggiata φ.',
+    'dm.fib.h1': 'Interattivo · rapporto di Fibonacci', 'dm.fib.h2': 'trascina per cambiare i termini',
+    'dm.terms': 'Termini',
+
+    's5.title': 'Geometria: spirali e una sfera',
+    's5.p': 'Ruotare dell’angolo aureo è la rotazione più irrazionale possibile, quindi due passi non si allineano mai. Le piante usano lo stesso trucco per i semi. Partiamo dalla versione piatta: il raggio cresce con √i, l’angolo avanza di un θ fisso.',
+    'dm.phy.h1': 'Interattivo · fillotassi', 'dm.phy.h2': 'cambia l’angolo del passo',
+    'dm.step': 'Passo',
+    'dm.btn.gold': 'aureo 137.508°', 'dm.btn.3': '120° · 3 bracci', 'dm.btn.4': '90° · 4 bracci',
+    's5.h3': 'Sfera: fasce uguali, passi aurei',
+    's5.p2': 'Per distribuire N punti su una sfera, dividi l’altezza in N fette uguali. Ogni fetta ha la stessa area, quindi i punti non si accumulano ai poli. Poi avanza attorno all’asse di un angolo aureo.',
+    'dm.sph.h1': 'Interattivo · sfera', 'dm.sph.h2': 'aureo o casuale, N, link',
+    'dm.n': 'Punti N', 'dm.layout': 'Disposizione',
+    'dm.opt.golden': 'angolo aureo', 'dm.opt.random': 'casuale', 'dm.links': 'link F = 8, 13',
+
+    's6.title': 'Resa visiva: bagliore, colore, link',
+    's6.p': 'Ogni punto è uno sprite morbido disegnato con blending additivo, quindi la sovrapposizione lo rende più luminoso. Il calo è uno smoothstep, elevato al quadrato per l’alpha. La tinta è spaziata dal coniugato aureo, quindi i vicini non coincidono mai. I link uniscono punti a offset di Fibonacci 8 e 13, senza avvolgimento attraverso la giunzione dell’indice.',
+    'dm.glow.h1': 'Interattivo · bagliore e calo', 'dm.glow.h2': 'sovrapponi gli sprite',
+    'dm.spacing': 'Distanza',
+
+    's7.title': 'Fisica: molla e smorzamento',
+    's7.p': 'Ogni punto mantiene una posizione x e una velocità v. Una molla riporta x a casa. Lo smorzamento toglie energia a ogni frame, così il moto si assesta. L’integratore è Eulero semi-implicito: prima si aggiorna la velocità, poi la posizione con la nuova velocità. Muovi i cursori e guarda un punto oscillare fino a fermarsi.',
+    'dm.spr.h1': 'Interattivo · una particella', 'dm.spr.h2': 'rigidità k, smorzamento δ',
+    'dm.k': 'Rigidità k', 'dm.d': 'Smorzamento δ',
+    's7.p2': 'Il termine di respiro dà a ogni punto un battito lento, così la sfera non sembra mai ferma.',
+
+    's8.title': 'Mouse: raggio, piano, forza',
+    's8.p': 'Il cursore diventa un punto 3D lanciando un raggio dalla camera e intersecandolo con il piano z = 0, l’equatore del campo. I punti nel raggio d’azione vengono attratti e ruotati. Passa sulla prima demo per vedere il punto di impatto e il suo campo di forza.',
+    'dm.ray.h1': 'Interattivo · cursore sul piano', 'dm.ray.h2': 'passa sopra',
+    's8.p2': 'Il primo termine attira verso il cursore. Il secondo, perpendicolare a d, crea la rotazione. Entrambi svaniscono a zero al bordo del raggio d’azione.',
+    's8.h3': 'Onda al clic',
+    's8.p3': 'Un clic avvia un’onda che cresce alla velocità u. I punti attraversati ricevono una spinta lungo la direzione radiale. La spinta segue una campana coseno, quindi sale e scende dolcemente al passaggio dell’onda.',
+    'dm.rip.h1': 'Interattivo · onda', 'dm.rip.h2': 'clicca per lanciare',
+
+    's9.title': 'Deploy su GitHub Pages',
+    's9.p': 'Fai push sul branch e il workflow fa il resto. Vite usa una base relativa, quindi la stessa build funziona su <code>user.github.io/&lt;repo&gt;/</code> e su un dominio personale.',
+    'pipe.push': 'push', 'pipe.install': 'npm ci', 'pipe.build': 'npm run build', 'pipe.upload': 'carica dist/', 'pipe.live': 'Pages online',
+    's9.src': 'Sorgente su',
+    'footer.back': 'torna alla home',
+
+    'cv.ratio': 'rapporto', 'cv.step': 'passo θ =', 'cv.radius': 'd: 0 → 0.5 (raggio del punto)',
+    'cv.time': 'x(t), 0 → 6 s a 60 fps', 'cv.settle': 'si assesta ≈',
+    'cv.hit': 'impatto =', 'cv.move': 'muovi qui il cursore',
+    'cv.shell': 'raggio dell’onda ρ =', 'cv.fire': 'clicca il canvas per lanciare un’onda',
+  },
+}
+
+const KEY = 'site-lang'
+let current = localStorage.getItem(KEY) === 'it' ? 'it' : 'en'
+
+export const i18n = {
+  get lang() {
+    return current
+  },
+  t(key) {
+    return dict[current][key] ?? dict.en[key] ?? key
+  },
+  apply() {
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      el.innerHTML = this.t(el.dataset.i18n)
+    })
+    document.documentElement.lang = current
+    const btn = document.querySelector('#lang-toggle')
+    if (btn) {
+      btn.textContent = current === 'en' ? 'ITA' : 'ENG'
+      btn.setAttribute('aria-label', current === 'en' ? 'Passa all’italiano' : 'Switch to English')
+    }
+  },
+  set(lang) {
+    current = lang
+    localStorage.setItem(KEY, lang)
+    this.apply()
+    window.dispatchEvent(new Event('langchange'))
+  },
+  toggle() {
+    this.set(current === 'en' ? 'it' : 'en')
+  },
+}
+
+document.querySelector('#lang-toggle')?.addEventListener('click', () => i18n.toggle())
+i18n.apply()
