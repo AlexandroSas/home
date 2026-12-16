@@ -1,13 +1,42 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <title>Three Test</title>
-  <style>
-    body { margin: 0; overflow: hidden; }
-  </style>
-</head>
-<body>
-  <script type="module" src="./main.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Alexandro Sas - personal portfolio." />
+    <title>Alexandro Sas</title>
+  </head>
+  <body class="bg-gray-900 text-gray-100 font-sans overflow-hidden">
+    <canvas id="scene"></canvas>
+
+    <main class="pointer-events-none relative z-10 flex h-dvh flex-col justify-between p-6 md:p-10">
+      <header class="flex items-start justify-between">
+        <p class="text-xs tracking-[0.3em] uppercase text-gray-400">Portfolio</p>
+        <p class="text-xs tracking-[0.3em] uppercase text-gray-400">2026</p>
+      </header>
+
+      <section class="max-w-md">
+        <h1 class="text-4xl md:text-6xl font-bold tracking-tight">Alexandro Sas</h1>
+        <p class="mt-3 text-base md:text-lg text-gray-300">Creative work, built in 3D.</p>
+        <p class="mt-1 text-sm text-gray-500">Drag to rotate the figure.</p>
+      </section>
+
+      <footer class="pointer-events-auto flex flex-wrap gap-3">
+        <a href="https://www.behance.net/anastasiasas" target="_blank" rel="noopener"
+           class="rounded-md bg-white/90 px-4 py-2 text-sm font-medium text-gray-900 hover:bg-white">
+          <img src="./img/behance-icon.svg" alt="" class="inline size-4 mr-2 align-[-2px]" />Portfolio
+        </a>
+        <a href="https://www.instagram.com/anastasiasas" target="_blank" rel="noopener"
+           class="rounded-md bg-white/90 px-4 py-2 text-sm font-medium text-gray-900 hover:bg-white">
+          <img src="./img/instagram-icon.svg" alt="" class="inline size-4 mr-2 align-[-2px]" />Instagram
+        </a>
+        <a href="https://www.tiktok.com/@anastasiasas" target="_blank" rel="noopener"
+           class="rounded-md bg-white/90 px-4 py-2 text-sm font-medium text-gray-900 hover:bg-white">
+          <img src="./img/tiktok-icon.svg" alt="" class="inline size-4 mr-2 align-[-2px]" />TikTok
+        </a>
+      </footer>
+    </main>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
 </html>

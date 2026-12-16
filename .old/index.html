@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alexandro Sas</title>
+</head>
+<body class="flex flex-col p-2 h-full bg-gray-800 text-xs">
+  <!-- <canvas class="webgl"></canvas> -->
+  <script type="module">
+      import "./style.css"
+      import {Container} from "./js/Container.js"
+      import {Link} from "./js/Link.js"
+
+      const body = document.querySelector('body')
+      const main = new Container('main', {classname: 'flex-1 flex flex-col p-2 gap-2'}).r(body)
+      const link_behance = new Link('behance', 'PORTFOLIO', 'https://www.behance.net/anastasiasas', '/img/behance-icon.svg', {}).r(main)
+      const link_instagram = new Link('instagram', 'INSTAGRAM', 'https://www.instagram.com/anastasiasas', '/img/instagram-icon.svg', {}).r(main)
+      const link_tiktok = new Link('tiktok', 'TIKTOK', 'https://www.tiktok.com/@anastasiasas', '/img/tiktok-icon.svg', {}).r(main)
+
+
+  </script>
+
+  <!-- <script type="module" src="./index.js"></script> -->
+</body>
+</html>
