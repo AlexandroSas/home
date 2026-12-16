@@ -7,7 +7,7 @@ const dict = {
     'hero.tagline': 'Creative work, built in 3D.',
     'hero.hint': 'Move to steer the field. Click to send a ripple.',
     'hero.link': "How it's built ↓",
-    'theme.violet': 'Violet & gold', 'theme.ocean': 'Ocean & coral', 'theme.forest': 'Forest & mint', 'theme.contrast': 'High contrast',
+    'theme.violet': 'Violet & gold', 'theme.ocean': 'Ocean & coral', 'theme.forest': 'Forest & mint', 'theme.contrast': 'High contrast', 'theme.crimson': 'Crimson & silver', 'theme.indigo': 'Indigo & rose',
     'cvd.none': 'Colour vision: normal', 'cvd.protan': 'Protanopia (red-blind)', 'cvd.deutan': 'Deuteranopia (green-blind)', 'cvd.tritan': 'Tritanopia (blue-blind)', 'cvd.achro': 'Greyscale',
 
     // docs: nav and header
@@ -108,7 +108,7 @@ const dict = {
     'hero.tagline': 'Lavori creativi, costruiti in 3D.',
     'hero.hint': 'Muovi per guidare il campo. Clicca per inviare un’onda.',
     'hero.link': 'Come è costruito ↓',
-    'theme.violet': 'Viola e oro', 'theme.ocean': 'Oceano e corallo', 'theme.forest': 'Foresta e menta', 'theme.contrast': 'Alto contrasto',
+    'theme.violet': 'Viola e oro', 'theme.ocean': 'Oceano e corallo', 'theme.forest': 'Foresta e menta', 'theme.contrast': 'Alto contrasto', 'theme.crimson': 'Cremisi e argento', 'theme.indigo': 'Indaco e rosa',
     'cvd.none': 'Vista colori: normale', 'cvd.protan': 'Protanopia (cieco al rosso)', 'cvd.deutan': 'Deuteranopia (cieco al verde)', 'cvd.tritan': 'Tritanopia (cieco al blu)', 'cvd.achro': 'Scala di grigi',
 
     'nav.home': '← Home',

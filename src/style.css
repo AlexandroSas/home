@@ -60,6 +60,35 @@
   --hl-title: #ffffff; --hl-type: #86efac;  --hl-prop: #38bdf8; --hl-comment: #bbbbbb;
 }
 
+[data-theme="crimson"] {
+  --bg: #130b0d;
+  --select-bg: #1f1417;
+  --sat: 0.65;
+  --accent: #f87171;   --accent-rgb: 248, 113, 113;
+  --accent2: #cbd5e1;  --accent2-rgb: 203, 213, 225;
+  --shade-rgb: 60, 22, 30;
+  --link: #94a3b8;     --link-rgb: 148, 163, 184;
+  --alt-rgb: 252, 165, 165;
+  --muted-rgb: 150, 140, 145;
+  --hue-base: 340;     --hue-span: 40;
+  --hl-kw: #f87171;    --hl-str: #cbd5e1;   --hl-num: #fca5a5;
+  --hl-title: #e2e8f0; --hl-type: #fca5a5;  --hl-prop: #94a3b8; --hl-comment: #6b6470;
+}
+[data-theme="indigo"] {
+  --bg: #0b0b1e;
+  --select-bg: #151530;
+  --sat: 0.6;
+  --accent: #a5b4fc;   --accent-rgb: 165, 180, 252;
+  --accent2: #f9a8d4;  --accent2-rgb: 249, 168, 212;
+  --shade-rgb: 30, 30, 70;
+  --link: #818cf8;     --link-rgb: 129, 140, 248;
+  --alt-rgb: 196, 181, 253;
+  --muted-rgb: 150, 150, 180;
+  --hue-base: 230;     --hue-span: 60;
+  --hl-kw: #a5b4fc;    --hl-str: #f9a8d4;   --hl-num: #c4b5fd;
+  --hl-title: #818cf8; --hl-type: #f9a8d4;  --hl-prop: #a5b4fc; --hl-comment: #6b6b8f;
+}
+
 /* Colour-vision modes: Okabe-Ito palette, no yellow. */
 [data-cvd="protanopia"],
 [data-cvd="deuteranopia"] {
@@ -203,7 +232,7 @@ pre code {
   border: 1px solid rgb(var(--accent-rgb) / 0.3);
   background: linear-gradient(135deg, rgb(var(--shade-rgb) / 0.28), rgba(0, 0, 0, 0.4));
   padding: 0.9rem 1rem;
-  color: var(--accent2);
+  color: #e6edf3;
 }
 
 .demo {
@@ -418,3 +447,9 @@ pre code {
   border-radius: 9999px;
   background: var(--accent);
 }
+
+/* Formula colour roles (KaTeX htmlClass). */
+.tex .hl-a { color: var(--accent); }
+.tex .hl-b { color: var(--accent2); }
+.tex .hl-c { color: var(--link); }
+.tex .hl-d { color: rgb(var(--alt-rgb)); }

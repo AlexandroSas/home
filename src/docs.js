@@ -18,7 +18,7 @@ hljs.registerLanguage('yaml', yamlLang)
 document.querySelectorAll('pre code[class*="language-"]').forEach((el) => hljs.highlightElement(el))
 
 document.querySelectorAll('.tex').forEach((el) => {
-  katex.render(el.textContent.trim(), el, { displayMode: true, throwOnError: false })
+  katex.render(el.textContent.trim(), el, { displayMode: true, throwOnError: false, trust: true })
 })
 
 // ---------- Shared constants (same values as src/main.js) ----------

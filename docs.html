@@ -23,6 +23,8 @@
                 <option value="ocean" data-i18n="theme.ocean">Ocean &amp; coral</option>
                 <option value="forest" data-i18n="theme.forest">Forest &amp; mint</option>
                 <option value="contrast" data-i18n="theme.contrast">High contrast</option>
+                <option value="crimson" data-i18n="theme.crimson">Crimson &amp; silver</option>
+                <option value="indigo" data-i18n="theme.indigo">Indigo &amp; rose</option>
               </select>
               <select data-setting="cvd" style="margin-top:0.5rem" class="select select-sm w-full" aria-label="Colour vision">
                 <option value="none" data-i18n="cvd.none">Colour vision: normal</option>
@@ -126,8 +128,11 @@ npm run build    # production files in dist/</code></pre>
               orange ratio line close in on the dashed φ line.
             </p>
           </div>
-          <div class="tex">\varphi = \frac{1+\sqrt{5}}{2} \approx 1.6180339887 \qquad \varphi^2 = \varphi + 1 \qquad \frac{1}{\varphi} = \varphi - 1 \approx 0.6180339887</div>
-          <div class="tex">\lim_{n \to \infty} \frac{F_{n+1}}{F_n} = \varphi \qquad F_{n+2} = F_{n+1} + F_n</div>
+          <div class="tex">\htmlClass{hl-b}{\varphi} = \dfrac{1+\sqrt{5}}{2} \approx 1.6180339887</div>
+          <div class="tex">\htmlClass{hl-b}{\varphi}^{2} = \htmlClass{hl-b}{\varphi} + 1</div>
+          <div class="tex">\dfrac{1}{\htmlClass{hl-b}{\varphi}} = \htmlClass{hl-b}{\varphi} - 1 \approx 0.6180339887</div>
+          <div class="tex">\lim_{\htmlClass{hl-c}{n} \to \infty} \dfrac{F_{\htmlClass{hl-c}{n}+1}}{F_{\htmlClass{hl-c}{n}}} = \htmlClass{hl-b}{\varphi}</div>
+          <div class="tex">F_{n+2} = F_{n+1} + F_n</div>
           <figure class="demo">
             <div class="demo-head"><span data-i18n="dm.fib.h1">Interactive · Fibonacci ratio</span><span data-i18n="dm.fib.h2">drag to change the terms</span></div>
             <canvas id="c-fib" class="demo-canvas"></canvas>
@@ -151,7 +156,8 @@ const GOLDEN_CONJ = 1 / PHI                         // ≈ 0.618</code></pre>
               grows with √i, angle steps by a fixed θ.
             </p>
           </div>
-          <div class="tex">r_i = c\sqrt{i} \qquad \theta_i = i\,\theta_{\text{step}}</div>
+          <div class="tex">\htmlClass{hl-a}{r_i} = \htmlClass{hl-a}{c}\sqrt{\htmlClass{hl-c}{i}}</div>
+          <div class="tex">\htmlClass{hl-d}{\theta_i} = \htmlClass{hl-c}{i}\,\htmlClass{hl-d}{\theta_{\text{step}}}</div>
           <figure class="demo">
             <div class="demo-head"><span data-i18n="dm.phy.h1">Interactive · phyllotaxis</span><span data-i18n="dm.phy.h2">change the step angle</span></div>
             <canvas id="c-phyllo" class="demo-canvas"></canvas>
@@ -169,8 +175,10 @@ const GOLDEN_CONJ = 1 / PHI                         // ≈ 0.618</code></pre>
             the same area, so the points do not bunch at the poles. Then step around the axis by
             the golden angle.
           </p>
-          <div class="tex">y_i = 1 - \frac{2i+1}{N} \qquad r_i = \sqrt{1 - y_i^2} \qquad \theta_i = i\,\varphi_g</div>
-          <div class="tex">\vec p_i = R\,(r_i\cos\theta_i,\; y_i,\; r_i\sin\theta_i)</div>
+          <div class="tex">y_i = 1 - \dfrac{2\htmlClass{hl-c}{i}+1}{\htmlClass{hl-c}{N}}</div>
+          <div class="tex">r_i = \sqrt{1 - y_i^{2}}</div>
+          <div class="tex">\htmlClass{hl-d}{\theta_i} = \htmlClass{hl-c}{i}\,\htmlClass{hl-b}{\varphi_g}</div>
+          <div class="tex">\vec p_i = \htmlClass{hl-a}{R}\,(r_i\cos\theta_i,\; y_i,\; r_i\sin\theta_i)</div>
           <pre><code class="language-javascript">for (let i = 0; i &lt; COUNT; i++) {
   const y = 1 - (2 * i + 1) / COUNT
   const r = Math.sqrt(1 - y * y)
@@ -207,8 +215,10 @@ const GOLDEN_CONJ = 1 / PHI                         // ≈ 0.618</code></pre>
               8 and 13, with no wrap-around across the index seam.
             </p>
           </div>
-          <div class="tex">a(d) = \operatorname{smoothstep}(0.5,\,0,\,d) \qquad \alpha = a^2 \qquad \text{hue}_i = \operatorname{frac}\!\left(\frac{i}{\varphi}\right)</div>
-          <div class="tex">E = \{\,(i,\, i+F) \;:\; F \in \{8, 13\},\; i+F &lt; N\,\}</div>
+          <div class="tex">a(d) = \operatorname{smoothstep}(0.5,\,0,\,d)</div>
+          <div class="tex">\alpha = a^{2}</div>
+          <div class="tex">\text{hue}_i = \operatorname{frac}\!\left(\dfrac{\htmlClass{hl-c}{i}}{\htmlClass{hl-b}{\varphi}}\right)</div>
+          <div class="tex">E = \{\,(\htmlClass{hl-c}{i},\; \htmlClass{hl-c}{i}+\htmlClass{hl-b}{F}) \;:\; \htmlClass{hl-b}{F} \in \{8, 13\},\; \htmlClass{hl-c}{i}+\htmlClass{hl-b}{F} &lt; \htmlClass{hl-c}{N}\,\}</div>
           <figure class="demo">
             <div class="demo-head"><span data-i18n="dm.glow.h1">Interactive · glow and falloff</span><span data-i18n="dm.glow.h2">overlap the sprites</span></div>
             <canvas id="c-glow" class="demo-canvas"></canvas>
@@ -236,8 +246,11 @@ void main() {
               new velocity. Drag the sliders and watch one point ring down.
             </p>
           </div>
-          <div class="tex">v_{t+1} = \delta\,\bigl(v_t + k\,(h - x_t)\bigr) \qquad x_{t+1} = x_t + v_{t+1}</div>
-          <div class="tex">s = 60\,\Delta t \qquad \text{per-frame factor } \delta^{\,s}\qquad \Delta t \le 0.05</div>
+          <div class="tex">v_{\htmlClass{hl-c}{t}+1} = \htmlClass{hl-a}{\delta}\,\bigl(v_t + \htmlClass{hl-a}{k}\,(h - x_t)\bigr)</div>
+          <div class="tex">x_{t+1} = x_t + v_{t+1}</div>
+          <div class="tex">s = 60\,\Delta t</div>
+          <div class="tex">\text{per-frame factor } \htmlClass{hl-a}{\delta}^{\,s}</div>
+          <div class="tex">\Delta t \le \htmlClass{hl-d}{0.05}</div>
           <figure class="demo">
             <div class="demo-head"><span data-i18n="dm.spr.h1">Interactive · one particle</span><span data-i18n="dm.spr.h2">stiffness k, damping δ</span></div>
             <canvas id="c-spring" class="demo-canvas"></canvas>
@@ -271,8 +284,11 @@ pos[k] = px + vx * s                     // integrate</code></pre>
               swirled. Hover the first demo to see the hit point and its force field.
             </p>
           </div>
-          <div class="tex">\vec p(t) = \vec o + t\,\vec d \qquad t^* = -\frac{\vec n \cdot \vec o}{\vec n \cdot \vec d} \qquad \vec n = (0,0,1)</div>
-          <div class="tex">f(\vec c) = \left(1 - \frac{|\vec c - \vec x|^2}{R^2}\right)^{2} \quad \text{for } |\vec c - \vec x| &lt; R</div>
+          <div class="tex">\vec p(\htmlClass{hl-c}{t}) = \vec o + \htmlClass{hl-c}{t}\,\vec d</div>
+          <div class="tex">t^{*} = -\dfrac{\vec n \cdot \vec o}{\vec n \cdot \vec d}</div>
+          <div class="tex">\vec n = (0,0,1)</div>
+          <div class="tex">f(\vec c) = \left(1 - \dfrac{|\vec c - \vec x|^{2}}{\htmlClass{hl-a}{R}^{2}}\right)^{2}</div>
+          <div class="tex">\text{for } |\vec c - \vec x| &lt; \htmlClass{hl-a}{R}</div>
           <figure class="demo">
             <div class="demo-head"><span data-i18n="dm.ray.h1">Interactive · cursor on the plane</span><span data-i18n="dm.ray.h2">hover</span></div>
             <canvas id="c-ray" class="demo-canvas demo-tall"></canvas>
@@ -280,7 +296,8 @@ pos[k] = px + vx * s                     // integrate</code></pre>
           <pre><code class="language-javascript">raycaster.setFromCamera(pointer, camera)
 if (raycaster.ray.intersectPlane(plane, hit)) cursor.copy(hit)
 field.worldToLocal(cursor)               // into the rotating field's space</code></pre>
-          <div class="tex">\Delta\vec v = f\,\bigl(P\,\vec d + W\,(-d_y,\; d_x)\bigr) \qquad \vec d = \vec c - \vec x</div>
+          <div class="tex">\Delta\vec v = f\,\bigl(\htmlClass{hl-a}{P}\,\vec d + \htmlClass{hl-a}{W}\,(-d_y,\; d_x)\bigr)</div>
+          <div class="tex">\vec d = \vec c - \vec x</div>
           <p data-i18n="s8.p2" class="text-sm text-gray-400">
             The first term pulls toward the cursor. The second, perpendicular to <code>d</code>,
             makes the swirl. Both fade to zero at the edge of reach.
@@ -292,7 +309,9 @@ field.worldToLocal(cursor)               // into the rotating field's space</cod
             a kick along their radial direction. The kick follows a cosine bump, so it rises and
             falls smoothly as the shell passes.
           </p>
-          <div class="tex">\rho(t) = u\,(t - t_0) \qquad \text{kick if } |\text{dist} - \rho| &lt; w: \quad K\cos\!\left(\frac{\pi}{2}\cdot\frac{\text{dist} - \rho}{w}\right)</div>
+          <div class="tex">\htmlClass{hl-d}{\rho}(\htmlClass{hl-c}{t}) = \htmlClass{hl-a}{u}\,(\htmlClass{hl-c}{t} - t_0)</div>
+          <div class="tex">\text{kick if } |\text{dist} - \rho| &lt; \htmlClass{hl-a}{w}</div>
+          <div class="tex">\htmlClass{hl-a}{K}\cos\!\left(\dfrac{\pi}{2}\cdot\dfrac{\text{dist} - \rho}{\htmlClass{hl-a}{w}}\right)</div>
           <figure class="demo">
             <div class="demo-head"><span data-i18n="dm.rip.h1">Interactive · ripple</span><span data-i18n="dm.rip.h2">click to fire</span></div>
             <canvas id="c-ripple" class="demo-canvas demo-tall"></canvas>
