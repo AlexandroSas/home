@@ -128,12 +128,15 @@ npm run build    # production files in dist/</code></pre>
               orange ratio line close in on the dashed φ line.
             </p>
           </div>
-          <div class="tex-row"><div class="tex">\htmlClass{hl-b}{\varphi} = \dfrac{1+\sqrt{5}}{2} \approx 1.6180339887</div><p class="tex-say" data-i18n="say.1"></p></div>
-          <div class="tex-row"><div class="tex">\htmlClass{hl-b}{\varphi}^{2} = \htmlClass{hl-b}{\varphi} + 1</div><p class="tex-say" data-i18n="say.2"></p></div>
-          <div class="tex-row"><div class="tex">\dfrac{1}{\htmlClass{hl-b}{\varphi}} = \htmlClass{hl-b}{\varphi} - 1 \approx 0.6180339887</div><p class="tex-say" data-i18n="say.3"></p></div>
-          <div class="tex-row"><div class="tex">\lim_{\htmlClass{hl-c}{n} \to \infty} \dfrac{F_{\htmlClass{hl-c}{n}+1}}{F_{\htmlClass{hl-c}{n}}} = \htmlClass{hl-b}{\varphi}</div><p class="tex-say" data-i18n="say.4"></p></div>
-          <div class="tex-row"><div class="tex">F_{n+2} = F_{n+1} + F_n</div><p class="tex-say" data-i18n="say.5"></p></div>
-          <p class="tex-key" data-i18n="key.1"></p>
+
+          <div class="tex-grid">
+  <div class="tex-row"><div class="tex">\htmlClass{hl-b}{\varphi} = \dfrac{1+\sqrt{5}}{2} \approx 1.6180339887</div><p class="tex-say" data-i18n="say.1"></p></div>
+  <div class="tex-row"><div class="tex">\htmlClass{hl-b}{\varphi}^{2} = \htmlClass{hl-b}{\varphi} + 1</div><p class="tex-say" data-i18n="say.2"></p></div>
+  <div class="tex-row"><div class="tex">\dfrac{1}{\htmlClass{hl-b}{\varphi}} = \htmlClass{hl-b}{\varphi} - 1 \approx 0.6180339887</div><p class="tex-say" data-i18n="say.3"></p></div>
+  <div class="tex-row"><div class="tex">\lim_{\htmlClass{hl-c}{n} \to \infty} \dfrac{F_{\htmlClass{hl-c}{n}+1}}{F_{\htmlClass{hl-c}{n}}} = \htmlClass{hl-b}{\varphi}</div><p class="tex-say" data-i18n="say.4"></p></div>
+  <div class="tex-row"><div class="tex">F_{n+2} = F_{n+1} + F_n</div><p class="tex-say" data-i18n="say.5"></p></div>
+          </div>
+<p class="tex-key" data-i18n="key.1"></p>
           <figure class="demo">
             <div class="demo-head"><span data-i18n="dm.fib.h1">Interactive · Fibonacci ratio</span><span data-i18n="dm.fib.h2">drag to change the terms</span></div>
             <canvas id="c-fib" class="demo-canvas"></canvas>
@@ -157,9 +160,12 @@ const GOLDEN_CONJ = 1 / PHI                         // ≈ 0.618</code></pre>
               grows with √i, angle steps by a fixed θ.
             </p>
           </div>
-          <div class="tex-row"><div class="tex">\htmlClass{hl-a}{r_i} = \htmlClass{hl-a}{c}\sqrt{\htmlClass{hl-c}{i}}</div><p class="tex-say" data-i18n="say.6"></p></div>
-          <div class="tex-row"><div class="tex">\htmlClass{hl-d}{\theta_i} = \htmlClass{hl-c}{i}\,\htmlClass{hl-d}{\theta_{\text{step}}}</div><p class="tex-say" data-i18n="say.7"></p></div>
-          <p class="tex-key" data-i18n="key.2"></p>
+
+          <div class="tex-grid">
+  <div class="tex-row"><div class="tex">\htmlClass{hl-a}{r_i} = \htmlClass{hl-a}{c}\sqrt{\htmlClass{hl-c}{i}}</div><p class="tex-say" data-i18n="say.6"></p></div>
+  <div class="tex-row"><div class="tex">\htmlClass{hl-d}{\theta_i} = \htmlClass{hl-c}{i}\,\htmlClass{hl-d}{\theta_{\text{step}}}</div><p class="tex-say" data-i18n="say.7"></p></div>
+          </div>
+<p class="tex-key" data-i18n="key.2"></p>
           <figure class="demo">
             <div class="demo-head"><span data-i18n="dm.phy.h1">Interactive · phyllotaxis</span><span data-i18n="dm.phy.h2">change the step angle</span></div>
             <canvas id="c-phyllo" class="demo-canvas"></canvas>
@@ -177,11 +183,14 @@ const GOLDEN_CONJ = 1 / PHI                         // ≈ 0.618</code></pre>
             the same area, so the points do not bunch at the poles. Then step around the axis by
             the golden angle.
           </p>
-          <div class="tex-row"><div class="tex">y_i = 1 - \dfrac{2\htmlClass{hl-c}{i}+1}{\htmlClass{hl-c}{N}}</div><p class="tex-say" data-i18n="say.8"></p></div>
-          <div class="tex-row"><div class="tex">r_i = \sqrt{1 - y_i^{2}}</div><p class="tex-say" data-i18n="say.9"></p></div>
-          <div class="tex-row"><div class="tex">\htmlClass{hl-d}{\theta_i} = \htmlClass{hl-c}{i}\,\htmlClass{hl-b}{\varphi_g}</div><p class="tex-say" data-i18n="say.10"></p></div>
-          <div class="tex-row"><div class="tex">\vec p_i = \htmlClass{hl-a}{R}\,(r_i\cos\theta_i,\; y_i,\; r_i\sin\theta_i)</div><p class="tex-say" data-i18n="say.11"></p></div>
-          <p class="tex-key" data-i18n="key.3"></p>
+
+          <div class="tex-grid">
+  <div class="tex-row"><div class="tex">y_i = 1 - \dfrac{2\htmlClass{hl-c}{i}+1}{\htmlClass{hl-c}{N}}</div><p class="tex-say" data-i18n="say.8"></p></div>
+  <div class="tex-row"><div class="tex">r_i = \sqrt{1 - y_i^{2}}</div><p class="tex-say" data-i18n="say.9"></p></div>
+  <div class="tex-row"><div class="tex">\htmlClass{hl-d}{\theta_i} = \htmlClass{hl-c}{i}\,\htmlClass{hl-b}{\varphi_g}</div><p class="tex-say" data-i18n="say.10"></p></div>
+  <div class="tex-row"><div class="tex">\vec p_i = \htmlClass{hl-a}{R}\,(r_i\cos\theta_i,\; y_i,\; r_i\sin\theta_i)</div><p class="tex-say" data-i18n="say.11"></p></div>
+          </div>
+<p class="tex-key" data-i18n="key.3"></p>
           <pre><code class="language-javascript">for (let i = 0; i &lt; COUNT; i++) {
   const y = 1 - (2 * i + 1) / COUNT
   const r = Math.sqrt(1 - y * y)
@@ -218,11 +227,14 @@ const GOLDEN_CONJ = 1 / PHI                         // ≈ 0.618</code></pre>
               8 and 13, with no wrap-around across the index seam.
             </p>
           </div>
-          <div class="tex-row"><div class="tex">a(d) = \operatorname{smoothstep}(0.5,\,0,\,d)</div><p class="tex-say" data-i18n="say.12"></p></div>
-          <div class="tex-row"><div class="tex">\alpha = a^{2}</div><p class="tex-say" data-i18n="say.13"></p></div>
-          <div class="tex-row"><div class="tex">\text{hue}_i = \operatorname{frac}\!\left(\dfrac{\htmlClass{hl-c}{i}}{\htmlClass{hl-b}{\varphi}}\right)</div><p class="tex-say" data-i18n="say.14"></p></div>
-          <div class="tex-row"><div class="tex">E = \{\,(\htmlClass{hl-c}{i},\; \htmlClass{hl-c}{i}+\htmlClass{hl-b}{F}) \;:\; \htmlClass{hl-b}{F} \in \{8, 13\},\; \htmlClass{hl-c}{i}+\htmlClass{hl-b}{F} &lt; \htmlClass{hl-c}{N}\,\}</div><p class="tex-say" data-i18n="say.15"></p></div>
-          <p class="tex-key" data-i18n="key.4"></p>
+
+          <div class="tex-grid">
+  <div class="tex-row"><div class="tex">a(d) = \operatorname{smoothstep}(0.5,\,0,\,d)</div><p class="tex-say" data-i18n="say.12"></p></div>
+  <div class="tex-row"><div class="tex">\alpha = a^{2}</div><p class="tex-say" data-i18n="say.13"></p></div>
+  <div class="tex-row"><div class="tex">\text{hue}_i = \operatorname{frac}\!\left(\dfrac{\htmlClass{hl-c}{i}}{\htmlClass{hl-b}{\varphi}}\right)</div><p class="tex-say" data-i18n="say.14"></p></div>
+  <div class="tex-row"><div class="tex">E = \{\,(\htmlClass{hl-c}{i},\; \htmlClass{hl-c}{i}+\htmlClass{hl-b}{F}) \;:\; \htmlClass{hl-b}{F} \in \{8, 13\},\; \htmlClass{hl-c}{i}+\htmlClass{hl-b}{F} &lt; \htmlClass{hl-c}{N}\,\}</div><p class="tex-say" data-i18n="say.15"></p></div>
+          </div>
+<p class="tex-key" data-i18n="key.4"></p>
           <figure class="demo">
             <div class="demo-head"><span data-i18n="dm.glow.h1">Interactive · glow and falloff</span><span data-i18n="dm.glow.h2">overlap the sprites</span></div>
             <canvas id="c-glow" class="demo-canvas"></canvas>
@@ -250,12 +262,15 @@ void main() {
               new velocity. Drag the sliders and watch one point ring down.
             </p>
           </div>
-          <div class="tex-row"><div class="tex">v_{\htmlClass{hl-c}{t}+1} = \htmlClass{hl-a}{\delta}\,\bigl(v_t + \htmlClass{hl-a}{k}\,(h - x_t)\bigr)</div><p class="tex-say" data-i18n="say.16"></p></div>
-          <div class="tex-row"><div class="tex">x_{t+1} = x_t + v_{t+1}</div><p class="tex-say" data-i18n="say.17"></p></div>
-          <div class="tex-row"><div class="tex">s = 60\,\Delta t</div><p class="tex-say" data-i18n="say.18"></p></div>
-          <div class="tex-row"><div class="tex">\text{per-frame factor } \htmlClass{hl-a}{\delta}^{\,s}</div><p class="tex-say" data-i18n="say.19"></p></div>
-          <div class="tex-row"><div class="tex">\Delta t \le \htmlClass{hl-d}{0.05}</div><p class="tex-say" data-i18n="say.20"></p></div>
-          <p class="tex-key" data-i18n="key.5"></p>
+
+          <div class="tex-grid">
+  <div class="tex-row"><div class="tex">v_{\htmlClass{hl-c}{t}+1} = \htmlClass{hl-a}{\delta}\,\bigl(v_t + \htmlClass{hl-a}{k}\,(h - x_t)\bigr)</div><p class="tex-say" data-i18n="say.16"></p></div>
+  <div class="tex-row"><div class="tex">x_{t+1} = x_t + v_{t+1}</div><p class="tex-say" data-i18n="say.17"></p></div>
+  <div class="tex-row"><div class="tex">s = 60\,\Delta t</div><p class="tex-say" data-i18n="say.18"></p></div>
+  <div class="tex-row"><div class="tex">\text{per-frame factor } \htmlClass{hl-a}{\delta}^{\,s}</div><p class="tex-say" data-i18n="say.19"></p></div>
+  <div class="tex-row"><div class="tex">\Delta t \le \htmlClass{hl-d}{0.05}</div><p class="tex-say" data-i18n="say.20"></p></div>
+          </div>
+<p class="tex-key" data-i18n="key.5"></p>
           <figure class="demo">
             <div class="demo-head"><span data-i18n="dm.spr.h1">Interactive · one particle</span><span data-i18n="dm.spr.h2">stiffness k, damping δ</span></div>
             <canvas id="c-spring" class="demo-canvas"></canvas>
@@ -271,8 +286,11 @@ const damp = Math.pow(DAMPING, s)
 vx += (home[k] * br - px) * SPRING * s   // spring toward home
 vx *= damp                               // damping
 pos[k] = px + vx * s                     // integrate</code></pre>
-          <div class="tex-row"><div class="tex">b(t, i) = 1 + 0.02\,\sin(1.3\,t + 0.07\,i)</div><p class="tex-say" data-i18n="say.21"></p></div>
-          <p class="tex-key" data-i18n="key.6"></p>
+
+          <div class="tex-grid">
+  <div class="tex-row"><div class="tex">b(t, i) = 1 + 0.02\,\sin(1.3\,t + 0.07\,i)</div><p class="tex-say" data-i18n="say.21"></p></div>
+          </div>
+<p class="tex-key" data-i18n="key.6"></p>
           <p data-i18n="s7.p2" class="text-sm text-gray-400">
             The breathing term gives each point its own slow pulse, so the sphere never looks
             frozen.
@@ -290,12 +308,15 @@ pos[k] = px + vx * s                     // integrate</code></pre>
               swirled. Hover the first demo to see the hit point and its force field.
             </p>
           </div>
-          <div class="tex-row"><div class="tex">\vec p(\htmlClass{hl-c}{t}) = \vec o + \htmlClass{hl-c}{t}\,\vec d</div><p class="tex-say" data-i18n="say.22"></p></div>
-          <div class="tex-row"><div class="tex">t^{*} = -\dfrac{\vec n \cdot \vec o}{\vec n \cdot \vec d}</div><p class="tex-say" data-i18n="say.23"></p></div>
-          <div class="tex-row"><div class="tex">\vec n = (0,0,1)</div><p class="tex-say" data-i18n="say.24"></p></div>
-          <div class="tex-row"><div class="tex">f(\vec c) = \left(1 - \dfrac{|\vec c - \vec x|^{2}}{\htmlClass{hl-a}{R}^{2}}\right)^{2}</div><p class="tex-say" data-i18n="say.25"></p></div>
-          <div class="tex-row"><div class="tex">\text{for } |\vec c - \vec x| &lt; \htmlClass{hl-a}{R}</div><p class="tex-say" data-i18n="say.26"></p></div>
-          <p class="tex-key" data-i18n="key.7"></p>
+
+          <div class="tex-grid">
+  <div class="tex-row"><div class="tex">\vec p(\htmlClass{hl-c}{t}) = \vec o + \htmlClass{hl-c}{t}\,\vec d</div><p class="tex-say" data-i18n="say.22"></p></div>
+  <div class="tex-row"><div class="tex">t^{*} = -\dfrac{\vec n \cdot \vec o}{\vec n \cdot \vec d}</div><p class="tex-say" data-i18n="say.23"></p></div>
+  <div class="tex-row"><div class="tex">\vec n = (0,0,1)</div><p class="tex-say" data-i18n="say.24"></p></div>
+  <div class="tex-row"><div class="tex">f(\vec c) = \left(1 - \dfrac{|\vec c - \vec x|^{2}}{\htmlClass{hl-a}{R}^{2}}\right)^{2}</div><p class="tex-say" data-i18n="say.25"></p></div>
+  <div class="tex-row"><div class="tex">\text{for } |\vec c - \vec x| &lt; \htmlClass{hl-a}{R}</div><p class="tex-say" data-i18n="say.26"></p></div>
+          </div>
+<p class="tex-key" data-i18n="key.7"></p>
           <figure class="demo">
             <div class="demo-head"><span data-i18n="dm.ray.h1">Interactive · cursor on the plane</span><span data-i18n="dm.ray.h2">hover</span></div>
             <canvas id="c-ray" class="demo-canvas demo-tall"></canvas>
@@ -303,9 +324,12 @@ pos[k] = px + vx * s                     // integrate</code></pre>
           <pre><code class="language-javascript">raycaster.setFromCamera(pointer, camera)
 if (raycaster.ray.intersectPlane(plane, hit)) cursor.copy(hit)
 field.worldToLocal(cursor)               // into the rotating field's space</code></pre>
-          <div class="tex-row"><div class="tex">\Delta\vec v = f\,\bigl(\htmlClass{hl-a}{P}\,\vec d + \htmlClass{hl-a}{W}\,(-d_y,\; d_x)\bigr)</div><p class="tex-say" data-i18n="say.27"></p></div>
-          <div class="tex-row"><div class="tex">\vec d = \vec c - \vec x</div><p class="tex-say" data-i18n="say.28"></p></div>
-          <p class="tex-key" data-i18n="key.8"></p>
+
+          <div class="tex-grid">
+  <div class="tex-row"><div class="tex">\Delta\vec v = f\,\bigl(\htmlClass{hl-a}{P}\,\vec d + \htmlClass{hl-a}{W}\,(-d_y,\; d_x)\bigr)</div><p class="tex-say" data-i18n="say.27"></p></div>
+  <div class="tex-row"><div class="tex">\vec d = \vec c - \vec x</div><p class="tex-say" data-i18n="say.28"></p></div>
+          </div>
+<p class="tex-key" data-i18n="key.8"></p>
           <p data-i18n="s8.p2" class="text-sm text-gray-400">
             The first term pulls toward the cursor. The second, perpendicular to <code>d</code>,
             makes the swirl. Both fade to zero at the edge of reach.
@@ -317,10 +341,13 @@ field.worldToLocal(cursor)               // into the rotating field's space</cod
             a kick along their radial direction. The kick follows a cosine bump, so it rises and
             falls smoothly as the shell passes.
           </p>
-          <div class="tex-row"><div class="tex">\htmlClass{hl-d}{\rho}(\htmlClass{hl-c}{t}) = \htmlClass{hl-a}{u}\,(\htmlClass{hl-c}{t} - t_0)</div><p class="tex-say" data-i18n="say.29"></p></div>
-          <div class="tex-row"><div class="tex">\text{kick if } |\text{dist} - \rho| &lt; \htmlClass{hl-a}{w}</div><p class="tex-say" data-i18n="say.30"></p></div>
-          <div class="tex-row"><div class="tex">\htmlClass{hl-a}{K}\cos\!\left(\dfrac{\pi}{2}\cdot\dfrac{\text{dist} - \rho}{\htmlClass{hl-a}{w}}\right)</div><p class="tex-say" data-i18n="say.31"></p></div>
-          <p class="tex-key" data-i18n="key.9"></p>
+
+          <div class="tex-grid">
+  <div class="tex-row"><div class="tex">\htmlClass{hl-d}{\rho}(\htmlClass{hl-c}{t}) = \htmlClass{hl-a}{u}\,(\htmlClass{hl-c}{t} - t_0)</div><p class="tex-say" data-i18n="say.29"></p></div>
+  <div class="tex-row"><div class="tex">\text{kick if } |\text{dist} - \rho| &lt; \htmlClass{hl-a}{w}</div><p class="tex-say" data-i18n="say.30"></p></div>
+  <div class="tex-row"><div class="tex">\htmlClass{hl-a}{K}\cos\!\left(\dfrac{\pi}{2}\cdot\dfrac{\text{dist} - \rho}{\htmlClass{hl-a}{w}}\right)</div><p class="tex-say" data-i18n="say.31"></p></div>
+          </div>
+<p class="tex-key" data-i18n="key.9"></p>
           <figure class="demo">
             <div class="demo-head"><span data-i18n="dm.rip.h1">Interactive · ripple</span><span data-i18n="dm.rip.h2">click to fire</span></div>
             <canvas id="c-ripple" class="demo-canvas demo-tall"></canvas>

@@ -470,3 +470,15 @@ pre code {
   font-style: italic;
   color: #9aa4b2;
 }
+
+/* Formula groups: left-aligned, two columns on desktop. */
+.tex-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  column-gap: 1.25rem;
+}
+@media (min-width: 768px) {
+  .tex-grid { grid-template-columns: 1fr 1fr; }
+}
+.tex .katex-display { margin: 0; text-align: left; }
+.tex-say { text-align: left; }
