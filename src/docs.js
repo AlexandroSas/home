@@ -453,7 +453,7 @@ demo('c-ripple', (d) => {
 }, { animate: true, click: true })
 
 // ---------- 3D hover tilt: cards lean toward the cursor ----------
-const TILT_DEG = 12
+const TILT_DEG = 4
 if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
   document.querySelectorAll('.card, .demo, .tex').forEach((el) => {
     el.classList.add('tilt')
@@ -464,7 +464,7 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       // Side under the cursor comes toward the viewer (negative z).
       const rx = (py - 0.5) * 2 * TILT_DEG
       const ry = (0.5 - px) * 2 * TILT_DEG
-      el.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(10px)`
+      el.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(3px)`
       el.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`)
       el.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`)
       el.classList.add('is-hover')

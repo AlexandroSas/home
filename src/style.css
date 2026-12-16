@@ -192,7 +192,7 @@ pre code {
 }
 .tilt.is-hover {
   transition: transform 0.08s linear, box-shadow 0.3s ease;
-  box-shadow: 0 24px 40px -24px rgba(94, 75, 113, 0.75);
+  box-shadow: 0 14px 28px -20px rgba(94, 75, 113, 0.4);
 }
 .tilt::after {
   content: "";
@@ -200,7 +200,7 @@ pre code {
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.16), transparent 60%);
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.05), transparent 60%);
   opacity: 0;
   transition: opacity 0.3s ease;
 }
