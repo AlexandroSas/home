@@ -7,6 +7,7 @@ import yamlLang from 'highlight.js/lib/languages/yaml'
 import katex from 'katex'
 import { tilt } from './tilt.js'
 import { i18n } from './i18n.js'
+import { theme } from './theme.js'
 import 'katex/dist/katex.min.css'
 
 // ---------- Syntax highlighting + math ----------
@@ -24,13 +25,21 @@ document.querySelectorAll('.tex').forEach((el) => {
 const PHI = (1 + Math.sqrt(5)) / 2
 const GA = 2 * Math.PI * (1 - 1 / PHI)
 const dpr = Math.min(window.devicePixelRatio || 1, 2)
-const COL = {
-  purple: '#c9b6dc',
-  warm: '#f5d0a9',
-  blue: '#8fa8ff',
-  grid: 'rgba(255,255,255,0.08)',
-  text: '#9ca3af',
+// Palette follows the active theme (CSS variables in style.css).
+const COL = { rgb: {}, hue: { base: 0, span: 360 } }
+function readPalette() {
+  const s = getComputedStyle(document.documentElement)
+  const v = (n) => s.getPropertyValue(n).trim()
+  COL.rgb = { accent: v('--accent-rgb'), accent2: v('--accent2-rgb'), link: v('--link-rgb'), alt: v('--alt-rgb') }
+  COL.purple = `rgb(${COL.rgb.accent})`
+  COL.warm = `rgb(${COL.rgb.accent2})`
+  COL.blue = `rgb(${COL.rgb.link})`
+  COL.text = `rgb(${v('--muted-rgb')})`
+  COL.grid = 'rgba(255,255,255,0.08)'
+  COL.hue = { base: parseFloat(v('--hue-base')), span: parseFloat(v('--hue-span')) }
 }
+const RGB = (key, a) => `rgba(${COL.rgb[key]},${a})`
+readPalette()
 const FONT = '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
 
 const $ = (id) => document.getElementById(id)
@@ -154,7 +163,7 @@ demo('c-fib', (d) => {
 
   // Dashed phi reference line.
   ctx.setLineDash([4, 4])
-  ctx.strokeStyle = 'rgba(245,208,169,0.5)'
+  ctx.strokeStyle = RGB('accent2', 0.5)
   ctx.beginPath()
   ctx.moveTo(pad, yR(PHI))
   ctx.lineTo(w - pad, yR(PHI))
@@ -177,7 +186,7 @@ demo('c-phyllo', (d) => {
   for (let i = 0; i < N; i++) {
     const r = c * Math.sqrt(i)
     const th = i * angle
-    ctx.fillStyle = `hsl(${(i * 137.508) % 360}, 70%, 68%)`
+    ctx.fillStyle = `hsl(${COL.hue.base + ((i * 0.618034) % 1) * COL.hue.span}, 70%, 68%)`
     ctx.beginPath()
     ctx.arc(cx + r * Math.cos(th), cy + r * Math.sin(th), 2.2, 0, Math.PI * 2)
     ctx.fill()
@@ -243,7 +252,7 @@ demo('c-sphere', (d) => {
   if (links) {
     ctx.lineWidth = 1
     for (const step of [8, 13]) {
-      ctx.strokeStyle = step === 8 ? 'rgba(201,182,220,0.22)' : 'rgba(245,208,169,0.16)'
+      ctx.strokeStyle = step === 8 ? RGB('accent', 0.22) : RGB('accent2', 0.16)
       for (let i = 0; i + step < n; i++) {
         ctx.beginPath()
         ctx.moveTo(P[i * 2], P[i * 2 + 1])
@@ -255,7 +264,7 @@ demo('c-sphere', (d) => {
 
   for (let i = 0; i < n; i++) {
     const a = 0.25 + (0.75 * (Z[i] + 1)) / 2
-    ctx.fillStyle = `hsla(${((i * 0.618034) % 1) * 360}, 70%, 70%, ${a})`
+    ctx.fillStyle = `hsla(${COL.hue.base + ((i * 0.618034) % 1) * COL.hue.span}, 70%, 70%, ${a})`
     ctx.beginPath()
     ctx.arc(P[i * 2], P[i * 2 + 1], 1.6, 0, Math.PI * 2)
     ctx.fill()
@@ -271,7 +280,7 @@ demo('c-glow', (d) => {
   const r = Math.min(w, h) * 0.13
 
   ctx.globalCompositeOperation = 'lighter'
-  for (const [dx, col] of [[-gap, '201,182,220'], [0, '245,208,169'], [gap, '143,168,255']]) {
+  for (const [dx, col] of [[-gap, COL.rgb.accent], [0, COL.rgb.accent2], [gap, COL.rgb.link]]) {
     const x = cx + dx * r * 1.6
     const g = ctx.createRadialGradient(x, cy, 0, x, cy, r)
     g.addColorStop(0, `rgba(${col},1)`)
@@ -387,7 +396,7 @@ demo('c-ray', (d) => {
     const Z = Math.sin(a) * r0 * 3
     const d2 = (X - hx) ** 2 + (Y - hy) ** 2 + Z * Z
     const f = d2 < R * R ? (1 - d2 / (R * R)) ** 2 : 0
-    ctx.fillStyle = f > 0 ? `rgba(245,208,169,${0.3 + 0.7 * f})` : 'rgba(201,182,220,0.25)'
+    ctx.fillStyle = f > 0 ? `rgba(${COL.rgb.accent2},${0.3 + 0.7 * f})` : RGB('accent', 0.25)
     ctx.beginPath()
     ctx.arc(cx + X * S, cy - Y * S, f > 0 ? 2.6 : 1.5, 0, Math.PI * 2)
     ctx.fill()
@@ -395,7 +404,7 @@ demo('c-ray', (d) => {
 
   // Reach circle and hit marker.
   ctx.setLineDash([4, 4])
-  ctx.strokeStyle = 'rgba(143,168,255,0.5)'
+  ctx.strokeStyle = RGB('link', 0.5)
   ctx.beginPath()
   ctx.arc(cx + hx * S, cy - hy * S, R * S, 0, Math.PI * 2)
   ctx.stroke()
@@ -424,7 +433,7 @@ demo('c-ripple', (d) => {
   const Rr = U * age
 
   if (live) {
-    ctx.strokeStyle = 'rgba(201,182,220,0.3)'
+    ctx.strokeStyle = RGB('accent', 0.3)
     ctx.beginPath()
     ctx.arc(cx, cy, Rr, 0, Math.PI * 2)
     ctx.stroke()
@@ -442,7 +451,7 @@ demo('c-ripple', (d) => {
       const diff = (dist - Rr) / WID
       let kick = 0
       if (live && Math.abs(diff) < 1) kick = Math.cos((diff * Math.PI) / 2) * K
-      ctx.fillStyle = kick > 0.5 ? COL.warm : 'rgba(201,182,220,0.45)'
+      ctx.fillStyle = kick > 0.5 ? COL.warm : RGB('accent', 0.45)
       ctx.beginPath()
       ctx.arc(x + (dx / dist) * kick, y + (dy / dist) * kick, 1.4 + Math.abs(kick) * 0.08, 0, Math.PI * 2)
       ctx.fill()
@@ -459,3 +468,5 @@ window.tilt = tilt
 
 // Re-draw static canvases in the new language.
 window.addEventListener('langchange', () => list.forEach((d) => { if (!d.animate) d.draw() }))
+
+window.addEventListener('themechange', () => { readPalette(); list.forEach((x) => x.draw()) })

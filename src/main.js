@@ -1,6 +1,7 @@
 import './style.css'
 import * as THREE from 'three'
 import { i18n } from './i18n.js'
+import { theme } from './theme.js'
 
 // Golden ratio, golden angle (rad) and golden conjugate.
 const PHI = (1 + Math.sqrt(5)) / 2
@@ -20,10 +21,21 @@ const RIPPLE_WIDTH = 0.6
 const RIPPLE_KICK = 0.12
 const RIPPLE_LIFE = 3.5            // seconds
 
+// Theme colours (CSS variables), re-read on theme change.
+const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim()
+const palette = {}
+const readPalette = () => {
+  palette.bg = cssVar('--bg')
+  palette.link = cssVar('--link')
+  palette.hueBase = parseFloat(cssVar('--hue-base'))
+  palette.hueSpan = parseFloat(cssVar('--hue-span'))
+}
+readPalette()
+
 const canvas = document.querySelector('#scene')
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-renderer.setClearColor(0x070a12)
+renderer.setClearColor(palette.bg)
 
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100)
@@ -47,7 +59,7 @@ for (let i = 0; i < COUNT; i++) {
   home[i * 3] = Math.cos(a) * r * RADIUS
   home[i * 3 + 1] = y * RADIUS
   home[i * 3 + 2] = Math.sin(a) * r * RADIUS
-  tmp.setHSL((i * GOLDEN_CONJ) % 1, 0.75, 0.62)
+  tmp.setHSL(((palette.hueBase + palette.hueSpan * ((i * GOLDEN_CONJ) % 1)) / 360) % 1, 0.75, 0.62)
   aColor[i * 3] = tmp.r
   aColor[i * 3 + 1] = tmp.g
   aColor[i * 3 + 2] = tmp.b
@@ -95,7 +107,7 @@ const lineGeo = new THREE.BufferGeometry()
 const linePosAttr = new THREE.BufferAttribute(linePos, 3).setUsage(THREE.DynamicDrawUsage)
 lineGeo.setAttribute('position', linePosAttr)
 const lineMat = new THREE.LineBasicMaterial({
-  color: 0x8fa8ff,
+  color: palette.link,
   transparent: true,
   opacity: 0.07,
   depthWrite: false,
@@ -233,3 +245,17 @@ const tick = () => {
   requestAnimationFrame(tick)
 }
 tick()
+
+// Re-colour the field when the theme changes.
+window.addEventListener('themechange', () => {
+  readPalette()
+  renderer.setClearColor(palette.bg)
+  lineMat.color.set(palette.link)
+  for (let i = 0; i < COUNT; i++) {
+    tmp.setHSL(((palette.hueBase + palette.hueSpan * ((i * GOLDEN_CONJ) % 1)) / 360) % 1, 0.75, 0.62)
+    aColor[i * 3] = tmp.r
+    aColor[i * 3 + 1] = tmp.g
+    aColor[i * 3 + 2] = tmp.b
+  }
+  pointGeo.attributes.aColor.needsUpdate = true
+})

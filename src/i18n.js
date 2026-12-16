@@ -7,6 +7,7 @@ const dict = {
     'hero.tagline': 'Creative work, built in 3D.',
     'hero.hint': 'Move to steer the field. Click to send a ripple.',
     'hero.link': "How it's built ↓",
+    'theme.violet': 'Violet & gold', 'theme.slate': 'Slate & sky',
 
     // docs: nav and header
     'nav.home': '← Home',
@@ -43,7 +44,7 @@ const dict = {
     's3.p': 'The canvas is fixed and fills the window. Text layers sit above it. The hero ignores pointer events so the mouse reaches the canvas; only the links turn them back on.',
     's3.l1': 'z-10 · hero text and links',
     's3.l2': 'z-0 · canvas#scene',
-    's3.l3': 'body · #070a12',
+    's3.l3': 'body · --bg',
     's3.h1': 'pointer-events-none, links auto',
     's3.h2': 'position: fixed; inset: 0',
     's3.h3': 'background',
@@ -106,6 +107,7 @@ const dict = {
     'hero.tagline': 'Lavori creativi, costruiti in 3D.',
     'hero.hint': 'Muovi per guidare il campo. Clicca per inviare un’onda.',
     'hero.link': 'Come è costruito ↓',
+    'theme.violet': 'Viola e oro', 'theme.slate': 'Ardesia e cielo',
 
     'nav.home': '← Home',
     'nav.contents': 'Indice',
@@ -138,7 +140,7 @@ const dict = {
     's3.p': 'Il canvas è fisso e riempie la finestra. I livelli di testo stanno sopra. L’hero ignora gli eventi del puntatore, così il mouse raggiunge il canvas; solo i link li riattivano.',
     's3.l1': 'z-10 · testo e link dell’hero',
     's3.l2': 'z-0 · canvas#scene',
-    's3.l3': 'body · #070a12',
+    's3.l3': 'body · --bg',
     's3.h1': 'pointer-events-none, link auto',
     's3.h2': 'position: fixed; inset: 0',
     's3.h3': 'sfondo',
