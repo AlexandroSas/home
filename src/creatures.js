@@ -6,7 +6,7 @@
 export const MAX = 15                  // creatures alive at once, at most
 export const G = 80                    // body points per creature
 export const MAXP = MAX * G            // 1600 body points in total
-export const FOOD_MAX = 60
+export const FOOD_MAX = 200
 export const N_IN = 4                  // senses: distance to closest, its hue, own speed, own health
 export const H1 = 4                    // hidden layer 1
 export const H2 = 4                    // hidden layer 2
@@ -103,7 +103,6 @@ export function createWorld() {
   const W = {
     t: 0,
     generation: 0,
-    foodT: 0,
     alive: new Uint8Array(MAX),
     carn: new Uint8Array(MAX),
     gen: new Int32Array(MAX),
@@ -136,8 +135,11 @@ export function createWorld() {
     repro: new Float32Array(MAX),
     carnUnlocks: 0,
   }
-  for (let k = 0; k < 10; k++) spawnFounder(W, k)
-  for (let f = 0; f < 10; f++) spawnFoodAt(W, (Math.random() * 2 - 1) * arena.h, (Math.random() * 2 - 1) * arena.h)
+  // Ten founders, ten food each, dropped around them.
+  for (let k = 0; k < 10; k++) {
+    spawnFounder(W, k)
+    for (let f = 0; f < 10; f++) spawnFoodAt(W, W.x[k] + gauss() * 0.3, W.y[k] + gauss() * 0.3)
+  }
   return W
 }
 
@@ -276,12 +278,6 @@ export function stepWorld(W, dt) {
   const damp = Math.pow(0.96, s)
   const slow = Math.pow(0.6, s)
 
-  // Food supply: a steady drip, capped by FOOD_MAX.
-  W.foodT += dt
-  if (W.foodT > 1) {
-    W.foodT = 0
-    spawnFoodAt(W, (Math.random() * 2 - 1) * arena.h, (Math.random() * 2 - 1) * arena.h)
-  }
 
   for (let k = 0; k < MAX; k++) {
     if (!W.alive[k]) continue
@@ -402,7 +398,10 @@ export function stepWorld(W, dt) {
     W.repro[k] = Math.max(0, W.repro[k] - dt)
     const max = statsOf(W.spread[k]).hpMax
     if (W.repro[k] > 0 || W.hp[k] <= REPRO_MIN * max) continue
-    if (spawnChildOf(W, k)) W.hp[k] -= REPRO_FRAC * max
+    if (spawnChildOf(W, k)) {
+      W.hp[k] -= REPRO_FRAC * max
+      for (let f = 0; f < 10; f++) spawnFoodAt(W, W.x[k] + gauss() * 0.3, W.y[k] + gauss() * 0.3)
+    }
   }
 
   // If everyone is gone, found new ones.
