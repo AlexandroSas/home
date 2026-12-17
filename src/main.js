@@ -275,6 +275,7 @@ const NS = SYN.length
 let wS = 1                             // weight of sphere
 let wT = 0                             // weight of torus
 let wC = 0                             // weight of creatures
+let wL = 0                             // weight of the game of life
 
 // Per-creature pose, written once per frame.
 const cX = new Float32Array(NC)
@@ -389,7 +390,7 @@ const blendHome = (t) => {
     aColor[k] = colA[k] * wS + colB[k] * wT + colC[g * 3] * cFade[g] * wCg
     aColor[k + 1] = colA[k + 1] * wS + colB[k + 1] * wT + colC[g * 3 + 1] * cFade[g] * wCg
     aColor[k + 2] = colA[k + 2] * wS + colB[k + 2] * wT + colC[g * 3 + 2] * cFade[g] * wCg
-    aSize[i] = (base * (1 - wC) + base * wCg * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wCg)
+    aSize[i] = (base * Math.max(0, 1 - wC - wL) + base * wCg * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wCg)
   }
 }
 
@@ -509,10 +510,10 @@ resize()
 
 // ---------- Scroll: project switch ----------
 const track = document.querySelector('#track')
-const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-3')]
+const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-3'), document.querySelector('#copy-4')]
 const dots = [...document.querySelectorAll('#dots button')]
 const scrollMax = () => Math.max(1, track.offsetHeight - window.innerHeight)
-const P_AT = [0.05, 0.5, 0.95]         // scroll position of each project
+const P_AT = [0.04, 0.37, 0.7, 0.96]   // scroll position of each project
 dots.forEach((btn, idx) => {
   btn.addEventListener('click', () => window.scrollTo({ top: P_AT[idx] * scrollMax(), behavior: 'smooth' }))
 })
@@ -520,15 +521,17 @@ dots.forEach((btn, idx) => {
 const smooth = (x) => x * x * (3 - 2 * x)
 // Scroll to mix m: 0 sphere, 1 torus, 2 creatures. Each step eases in the middle and holds at the project.
 const mapScroll = (p) => {
-  const seg = p < 0.5 ? 0 : 1
-  const f = clamp01((p - (seg ? 0.5 : 0.05)) / 0.45)
-  return seg + smooth(clamp01((f - 0.2) / 0.6))
+  // Between each pair of project positions the mix eases from k to k + 1 and holds at the ends.
+  let k = 0
+  while (k < P_AT.length - 2 && p >= P_AT[k + 1]) k++
+  const f = clamp01((p - P_AT[k]) / (P_AT[k + 1] - P_AT[k]))
+  return k + smooth(clamp01((f - 0.2) / 0.6))
 }
 const dotIdx = (m) => Math.round(m)
 
 // Copy and dots follow the three weights, so text crossfades with the points.
 const applyCopy = (m) => {
-  const w = [Math.max(0, 1 - m), Math.max(0, 1 - Math.abs(m - 1)), Math.max(0, m - 1)]
+  const w = [0, 1, 2, 3].map((i) => Math.max(0, 1 - Math.abs(m - i)))
   copies.forEach((el, idx) => {
     el.style.opacity = String(w[idx])
     el.style.transform = `translateY(${((1 - w[idx]) * 18).toFixed(1)}px)`
@@ -595,6 +598,108 @@ const updateFood = () => {
   foodGeo.attributes.position.needsUpdate = true
   foodGeo.attributes.aColor.needsUpdate = true
   foodGeo.attributes.aSize.needsUpdate = true
+}
+
+// ---------- Game of life: Conway's rules on a torus, drawn as points in the xy plane ----------
+const LIFE_N = 80
+const LIFE_EXTENT = 3.6
+const LIFE_STEP = 0.15                 // real seconds per generation
+const LIFE_CELL = (2 * LIFE_EXTENT) / LIFE_N
+let life = new Uint8Array(LIFE_N * LIFE_N)
+let lifeNext = new Uint8Array(LIFE_N * LIFE_N)
+const lifeAge = new Uint16Array(LIFE_N * LIFE_N)
+const lifePos = new Float32Array(LIFE_N * LIFE_N * 3)
+const lifeCol = new Float32Array(LIFE_N * LIFE_N * 3)
+const lifeSize = new Float32Array(LIFE_N * LIFE_N)
+for (let i = 0; i < LIFE_N * LIFE_N; i++) {
+  lifePos[i * 3] = ((i % LIFE_N) - LIFE_N / 2 + 0.5) * LIFE_CELL
+  lifePos[i * 3 + 1] = (((i / LIFE_N) | 0) - LIFE_N / 2 + 0.5) * LIFE_CELL
+}
+const lifeGeo = new THREE.BufferGeometry()
+lifeGeo.setAttribute("position", new THREE.BufferAttribute(lifePos, 3).setUsage(THREE.DynamicDrawUsage))
+lifeGeo.setAttribute("aColor", new THREE.BufferAttribute(lifeCol, 3).setUsage(THREE.DynamicDrawUsage))
+lifeGeo.setAttribute("aSize", new THREE.BufferAttribute(lifeSize, 1).setUsage(THREE.DynamicDrawUsage))
+field.add(new THREE.Points(lifeGeo, pointMat))
+
+let lifeT = 0
+let lifeStill = 0
+const lifeSeed = () => {
+  for (let i = 0; i < life.length; i++) { life[i] = Math.random() < 0.3 ? 1 : 0; lifeAge[i] = 0 }
+  lifeStill = 0
+}
+lifeSeed()
+
+const lifeGeneration = () => {
+  const N = LIFE_N
+  let pop = 0
+  let changed = 0
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      let n = 0
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx || dy) n += life[((y + dy + N) % N) * N + ((x + dx + N) % N)]
+        }
+      }
+      const i = y * N + x
+      const alive = life[i]
+      const next = alive ? (n === 2 || n === 3 ? 1 : 0) : (n === 3 ? 1 : 0)
+      lifeAge[i] = next ? (alive ? Math.min(65535, lifeAge[i] + 1) : 0) : 0
+      if (next !== alive) changed++
+      lifeNext[i] = next
+      pop += next
+    }
+  }
+  const tmpGrid = life
+  life = lifeNext
+  lifeNext = tmpGrid
+  lifeStill = changed === 0 ? lifeStill + 1 : 0
+  if (pop === 0 || lifeStill > 40) lifeSeed() // dead or frozen: reseed
+}
+
+// Draw: a disc of cells switched on at a grid point.
+const lifePaint = (local) => {
+  const gx = Math.floor(local.x / LIFE_CELL + LIFE_N / 2)
+  const gy = Math.floor(local.y / LIFE_CELL + LIFE_N / 2)
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      if (dx * dx + dy * dy > 4) continue
+      const x = (gx + dx + LIFE_N * 4) % LIFE_N
+      const y = (gy + dy + LIFE_N * 4) % LIFE_N
+      life[y * LIFE_N + x] = 1
+      lifeAge[y * LIFE_N + x] = 0
+    }
+  }
+}
+
+let lifeDown = false
+window.addEventListener('pointerdown', (e) => {
+  if (e.target.closest && e.target.closest('#fx, #dots, #cells, #win, a, button, select')) return
+  lifeDown = true
+})
+window.addEventListener('pointerup', () => { lifeDown = false })
+
+const updateLife = (dt) => {
+  if (wL > 0.001) {
+    lifeT += dt
+    if (lifeT >= LIFE_STEP) { lifeT -= LIFE_STEP; lifeGeneration() }
+    if (lifeDown && toPlane()) lifePaint(field.worldToLocal(hit.clone()))
+  }
+  tmp.setHSL(hueOf(0.6), palette.sat, 0.6)
+  const r = tmp.r
+  const g = tmp.g
+  const b = tmp.b
+  for (let i = 0; i < LIFE_N * LIFE_N; i++) {
+    const on = life[i]
+    const fresh = on && lifeAge[i] < 3 ? 1 : 0
+    const k = on ? (fresh ? 1 : 0.55) : 0
+    lifeSize[i] = on ? (1.1 + 0.6 * fresh) * wL : 0
+    lifeCol[i * 3] = r * k
+    lifeCol[i * 3 + 1] = g * k
+    lifeCol[i * 3 + 2] = b * k
+  }
+  lifeGeo.attributes.aColor.needsUpdate = true
+  lifeGeo.attributes.aSize.needsUpdate = true
 }
 
 // ---------- Cell menu: names, stats, live brain and reasoning of one creature ----------
@@ -901,12 +1006,12 @@ const tick = () => {
     addRipple({ x: 0, y: 0, z: 0 }, t) // shockwave from the centre on every switch
   }
   const w = applyCopy(mix)
-  wS = w[0]; wT = w[1]; wC = w[2]
+  wS = w[0]; wT = w[1]; wC = w[2]; wL = w[3]
   updateHud(t)
 
   // Spin, pointer tilts the whole field.
   // Creatures swim in the xy plane, so the field stops turning as the colony takes over.
-  const still3d = 1 - wC
+  const still3d = Math.max(0, 1 - wC - wL)
   tiltTarget.set(-pointer.y * 0.15 * still3d, pointer.x * 0.15 * still3d)
   field.rotation.y += (t * fx.spin * still3d + tiltTarget.y - field.rotation.y) * 0.05
   field.rotation.x += (tiltTarget.x - field.rotation.x) * 0.05
@@ -933,6 +1038,7 @@ const tick = () => {
   updateNet()
   updateRings()
   updateFood()
+  updateLife(dt)
   updateCells(t)
   updateWin(t)
   pointGeo.attributes.aColor.needsUpdate = true
@@ -997,7 +1103,7 @@ const tick = () => {
       for (const step of LINKS) {
         const j = i + step
         if (j >= COUNT) continue
-        if (wC > 0.5) continue // creatures draw their own synapses, no body links
+        if (wC > 0.5 || wL > 0.5) continue // creatures and life draw their own points, no body links
         const a = i * 3
         const b = j * 3
         // Long links jump across the shape (torus, mid-morph). Collapse them to a point.
