@@ -464,7 +464,7 @@ export function stepWorld(W, dt) {
     if (Math.hypot(vx, vy) > 0.03) W.th[k] += wrapA(Math.atan2(vy, vx) - W.th[k]) * Math.min(1, 6 * dt)
 
     // Metabolism: bigger bodies, faster moves, running and attacking cost more. Standing still saves.
-    const cost = (0.25 + 1.6 * (sp / st.maxSpeed)) * Math.sqrt(st.size) * (run ? 1.8 : 1) // movement costs most
+    const cost = (0.5 + 3.2 * (sp / st.maxSpeed)) * Math.sqrt(st.size) * (run ? 1.8 : 1) // movement costs most
     W.hp[k] -= cost * dt
 
     // Colour and body shape are the other outputs, they change what the creature looks like.
