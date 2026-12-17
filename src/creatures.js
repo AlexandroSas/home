@@ -174,7 +174,7 @@ function spawnFounder(W, k) {
   W.travel[k] = 0
   W.lastHit[k] = -1
   W.hp[k] = statsOf(W.spread[k]).hpMax * 0.8
-  const scale = 1.5 / Math.sqrt(N_IN)
+  const scale = 3.5 / Math.sqrt(N_IN) // gain: outputs must react to senses (was 1.5)
   for (let j = 0; j < NW; j++) W.net[k * NW + j] = (Math.random() * 2 - 1) * scale
 }
 
