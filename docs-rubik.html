@@ -4,8 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-    <meta name="description" content="The Rubik's cube: how the cube is modelled, the move notation, how the scramble works, and how the solver in this project undoes moves. Plus the layer-by-layer method people use." />
+    <meta name="description" content="The Rubik's cube explained: moves and notation, an interactive cube you can turn, the layer-by-layer method with its algorithms, and how the solver in this project works." />
     <title>The Rubik's cube, explained · Cool Stuff</title>
+    <style>
+      .kb-demo { border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 20px; display: grid; gap: 14px; }
+      .kb-net { display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: repeat(9, 1fr); gap: 3px; width: min(100%, 560px); aspect-ratio: 12 / 9; }
+      .kb-cell { border-radius: 5px; background: transparent; }
+      .kb-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .kb-input { background: transparent; border: 1px solid rgba(255,255,255,.22); padding: 6px 10px; border-radius: 6px; font-family: ui-monospace, monospace; color: inherit; min-width: 240px; }
+      .kb-seq { font-family: ui-monospace, monospace; font-size: 1rem; line-height: 2.2; }
+      .kb-tok { padding: 2px 7px; border-radius: 5px; opacity: .55; }
+      .kb-tok.done { opacity: .3; text-decoration: line-through; }
+      .kb-tok.next { opacity: 1; background: rgba(255,255,255,.14); }
+      .kb-note { font-size: .875rem; color: #9ca3af; }
+    </style>
   </head>
   <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
 
@@ -37,12 +49,13 @@
         <p class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
         <nav class="mt-3 flex flex-col gap-1 text-sm">
           <a href="#t1" class="navlink">01 The cube</a>
-          <a href="#t2" class="navlink">02 Notation</a>
-          <a href="#t3" class="navlink">03 The model</a>
-          <a href="#t4" class="navlink">04 Scramble</a>
-          <a href="#t5" class="navlink">05 Solve here</a>
-          <a href="#t6" class="navlink">06 Layer method</a>
-          <a href="#t7" class="navlink">07 Limits</a>
+          <a href="#t2" class="navlink">02 Moves</a>
+          <a href="#t3" class="navlink">03 Try it</a>
+          <a href="#t4" class="navlink">04 The model</a>
+          <a href="#t5" class="navlink">05 Scramble and Solve</a>
+          <a href="#t6" class="navlink">06 The method</a>
+          <a href="#t7" class="navlink">07 Algorithms</a>
+          <a href="#t8" class="navlink">08 Limits</a>
         </nav>
       </aside>
 
@@ -53,10 +66,9 @@
           <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Explainer · project 10</p>
           <h1 class="text-4xl md:text-6xl font-bold tracking-tight">The Rubik's cube, explained</h1>
           <p class="max-w-2xl leading-relaxed text-gray-300">
-            A cube is 27 small blocks, called cubies. Turning one face moves nine blocks at once. This page
-            explains the cube, the move notation, how this project models it, and how the solver works. The
-            solver here undoes the moves you made. It is not a general solver. The last section describes the
-            layer-by-layer method people use from any starting state.
+            The cube is 27 blocks, called cubies, that turn in layers. This page explains the moves, lets you turn
+            the cube yourself, then walks through the layer-by-layer method and the algorithms it uses. The Solve
+            button in the project undoes your moves. It does not solve an arbitrary cube.
           </p>
         </header>
 
@@ -66,131 +78,232 @@
             <p class="step-label">Step 01</p>
             <h2 class="mt-2 text-3xl font-semibold">The cube</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              A standard cube is a 3 × 3 × 3 grid. The centre of each face is fixed relative to the others, so it
-              shows one colour forever. The 8 corner cubies carry 3 stickers each, the 12 edge cubies carry 2,
-              and the 6 centres carry 1. That gives 54 stickers in six colours, nine per colour.
+              A cube is a 3 × 3 × 3 grid. It has 8 corner cubies with 3 coloured stickers each, 12 edge cubies with 2
+              each, and 6 centre cubies with 1 each. The centres never move relative to each other, so they fix the
+              colour of each face. Nine stickers per colour, 54 in total.
             </p>
           </div>
           <ul class="grid gap-3 md:grid-cols-2">
-            <li class="card"><span class="card-title">8 corners</span><span class="card-text">3 stickers each, at the eight vertices.</span></li>
-            <li class="card"><span class="card-title">12 edges</span><span class="card-text">2 stickers each, between two corners.</span></li>
-            <li class="card"><span class="card-title">6 centres</span><span class="card-text">1 sticker each. They define the colour of each face.</span></li>
-            <li class="card"><span class="card-title">About 4.3 × 10¹⁹</span><span class="card-text">Reachable arrangements of a solved-start cube.</span></li>
+            <li class="card"><span class="card-title">8 corners</span><span class="card-text">3 stickers each. They sit at the vertices.</span></li>
+            <li class="card"><span class="card-title">12 edges</span><span class="card-text">2 stickers each. They sit between two corners.</span></li>
+            <li class="card"><span class="card-title">6 centres</span><span class="card-text">1 sticker each. They never change place relative to each other.</span></li>
+            <li class="card"><span class="card-title">About 4.3 × 10¹⁹</span><span class="card-text">Reachable arrangements, counting every position and twist.</span></li>
           </ul>
+          <p class="leading-relaxed text-gray-300">
+            This project draws the cube as a flat net: the six faces unfolded around the front. White is up, yellow
+            is down, green is front, blue is back, red is right, orange is left.
+          </p>
         </section>
 
-        <!-- 02 NOTATION -->
+        <!-- 02 MOVES -->
         <section id="t2" class="space-y-6">
           <div>
             <p class="step-label">Step 02</p>
-            <h2 class="mt-2 text-3xl font-semibold">Notation</h2>
+            <h2 class="mt-2 text-3xl font-semibold">Moves and notation</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              Every move names a face as seen from the front of the cube. A bare letter is a clockwise quarter turn
-              of that face. A trailing apostrophe is counter-clockwise. A trailing 2 is a half turn.
+              Each move turns one face. Look straight at the face you name, and turn it. A bare letter is a clockwise
+              quarter turn. A letter with an apostrophe (′) is counter-clockwise. A letter with 2 is a half turn, two
+              clockwise quarter turns.
             </p>
           </div>
           <ul class="grid gap-3 md:grid-cols-2">
-            <li class="card"><span class="card-title">U · D</span><span class="card-text">Up (top) and down (bottom).</span></li>
-            <li class="card"><span class="card-title">L · R</span><span class="card-text">Left and right.</span></li>
-            <li class="card"><span class="card-title">F · B</span><span class="card-text">Front and back.</span></li>
-            <li class="card"><span class="card-title">X′ and X2</span><span class="card-text">Counter-clockwise quarter turn, and half turn of face X.</span></li>
+            <li class="card"><span class="card-title">R · L</span><span class="card-text">Right face and left face. Turn them the way you would turn a steering wheel, seen from that side.</span></li>
+            <li class="card"><span class="card-title">U · D</span><span class="card-text">Up face (top, white here) and down face (bottom, yellow here).</span></li>
+            <li class="card"><span class="card-title">F · B</span><span class="card-text">Front face (green here) and back face (blue here).</span></li>
+            <li class="card"><span class="card-title">R′ · R2</span><span class="card-text">R′ is one counter-clockwise turn. R2 is two clockwise turns, the same as two counter-clockwise.</span></li>
           </ul>
           <p class="leading-relaxed text-gray-300">
-            The face buttons in the panel make a clockwise quarter turn. Scramble and Solve use both directions.
+            A face turn moves the 9 cubies in that layer. The middle slices M, E and S, which turn the centre
+            layers, are not in this project yet. Standard algorithms that use them are marked below.
           </p>
         </section>
 
-        <!-- 03 THE MODEL -->
+        <!-- 03 TRY IT -->
         <section id="t3" class="space-y-6">
           <div>
             <p class="step-label">Step 03</p>
-            <h2 class="mt-2 text-3xl font-semibold">The model in this project</h2>
+            <h2 class="mt-2 text-3xl font-semibold">Try it</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              The cube is stored as 27 cubies. Each cubie has a home position on the 3 × 3 × 3 grid, a current
-              position, and a 3 × 3 rotation matrix. A face turn picks every cubie whose current position lies on
-              that layer, then rotates each one a quarter turn about the face axis. Its position and matrix both
-              update. The stickers are drawn from those values, so the picture always matches the model.
+              Turn the cube with the buttons, or type a sequence and step through it. The net is the cube unfolded:
+              each square is one sticker. Use Scramble, then undo or solve by hand.
             </p>
           </div>
-          <p class="leading-relaxed text-gray-300">
-            The model is pure data, with no rendering. The same code runs in a node test that checks four quarter
-            turns return to the start, and that a sequence followed by its inverse restores the cube.
-          </p>
+          <div id="kb-demo" class="kb-demo">
+            <div id="kb-net" class="kb-net" aria-label="Cube net"></div>
+            <p id="kb-state" class="font-mono text-xs text-gray-400"></p>
+            <div class="kb-row">
+              <button type="button" class="btn" data-face="U" data-dir="1">U</button>
+              <button type="button" class="btn" data-face="U" data-dir="-1">U′</button>
+              <button type="button" class="btn" data-face="D" data-dir="1">D</button>
+              <button type="button" class="btn" data-face="D" data-dir="-1">D′</button>
+              <button type="button" class="btn" data-face="L" data-dir="1">L</button>
+              <button type="button" class="btn" data-face="L" data-dir="-1">L′</button>
+              <button type="button" class="btn" data-face="R" data-dir="1">R</button>
+              <button type="button" class="btn" data-face="R" data-dir="-1">R′</button>
+              <button type="button" class="btn" data-face="F" data-dir="1">F</button>
+              <button type="button" class="btn" data-face="F" data-dir="-1">F′</button>
+              <button type="button" class="btn" data-face="B" data-dir="1">B</button>
+              <button type="button" class="btn" data-face="B" data-dir="-1">B′</button>
+            </div>
+            <div class="kb-row">
+              <button id="kb-scr" type="button" class="btn">Scramble</button>
+              <button id="kb-undo" type="button" class="btn">Undo</button>
+              <button id="kb-reset" type="button" class="btn">Reset</button>
+            </div>
+            <div class="kb-row">
+              <input id="kb-seq" class="kb-input" type="text" placeholder="R U R' U'" aria-label="Move sequence" />
+              <button id="kb-load" type="button" class="btn">Load</button>
+              <button id="kb-step" type="button" class="btn">Step</button>
+              <button id="kb-play" type="button" class="btn">Play</button>
+              <button id="kb-rewind" type="button" class="btn">Rewind</button>
+            </div>
+            <p id="kb-seq-view" class="kb-seq"></p>
+            <p class="kb-note">Algorithms here are written for white on the bottom. The widget shows white on top, so read the net upside down when you follow them.</p>
+          </div>
         </section>
 
-        <!-- 04 SCRAMBLE -->
+        <!-- 04 THE MODEL -->
         <section id="t4" class="space-y-6">
           <div>
             <p class="step-label">Step 04</p>
-            <h2 class="mt-2 text-3xl font-semibold">Scramble</h2>
+            <h2 class="mt-2 text-3xl font-semibold">The model in this project</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              Scramble plays 20 random face turns. Each turn picks one of the six faces and a direction at random.
-              A face is never turned twice in a row, because two turns of the same face in a row are one turn in
-              disguise and would waste a move. The moves are added to the history, so you can undo them.
+              The cube is stored as 27 cubies. Each has a home position, a current position, and a 3 × 3 rotation.
+              A face turn picks the cubies in that layer and rotates each one a quarter turn about the face axis. The
+              picture is drawn from those values, so it always matches the model. The model has no rendering code, so
+              a test can run it alone: four quarter turns of any face return the cube to solved.
             </p>
           </div>
         </section>
 
-        <!-- 05 SOLVE HERE -->
+        <!-- 05 SCRAMBLE AND SOLVE -->
         <section id="t5" class="space-y-6">
           <div>
             <p class="step-label">Step 05</p>
-            <h2 class="mt-2 text-3xl font-semibold">How Solve works here</h2>
+            <h2 class="mt-2 text-3xl font-semibold">Scramble and Solve</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              Solve does not analyse the cube. It keeps a list of every move since the last solve, from your face
-              turns and from Scramble. Solve takes that list and plays the inverse of each move, in reverse order.
-              A quarter turn's inverse is the same face in the opposite direction. The inverse of a sequence is the
-              reversed list with each move inverted. Playing it returns the cube to its starting state.
+              Scramble plays 20 random face turns, never the same face twice in a row. Solve replays the inverse of
+              every move in the history, last move first. The inverse of a quarter turn is the same face turned the
+              other way. The inverse of a sequence reverses the order and inverts each move.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">(m_1, m_2, \dots, m_n)^{-1} = (m_n^{-1}, \dots, m_2^{-1}, m_1^{-1})</div><p class="tex-say">The inverse of a move sequence: reverse the order, invert each move.</p></div>
+            <div class="tex-row"><div class="tex">(m_1, m_2, \dots, m_n)^{-1} = (m_n^{-1}, \dots, m_2^{-1}, m_1^{-1})</div><p class="tex-say">Undo a sequence: reverse the order, invert each move.</p></div>
           </div>
           <p class="leading-relaxed text-gray-300">
-            This only works from a state the app already knows. If you scramble the cube by hand in the real world
-            and copy the moves in, Solve will undo them. From a random real cube with no history, it cannot help.
-            That needs a general solver, which this version does not include.
+            So Solve is exact for a cube the project turned, and useless for a cube it did not turn. A real solver
+            must read the state and find moves from it. That is the general solver this project does not include yet.
           </p>
         </section>
 
-        <!-- 06 LAYER METHOD -->
+        <!-- 06 THE METHOD -->
         <section id="t6" class="space-y-6">
           <div>
             <p class="step-label">Step 06</p>
             <h2 class="mt-2 text-3xl font-semibold">The layer-by-layer method</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              This is the beginner method people use on a real cube from any state. It is not implemented in this
-              project. It solves one layer at a time and uses short move sequences, called algorithms, that change
-              only a few pieces at once. Each step below keeps the earlier steps intact.
+              The beginner method solves one layer at a time. It works on any scrambled cube. Each step places pieces
+              without breaking the ones already placed. Most steps are matching by eye, and only three use a fixed
+              algorithm. Hold the cube with white on the bottom and yellow on top, which is how these algorithms are
+              written.
             </p>
           </div>
-          <ol class="space-y-4 text-gray-300">
-            <li><span class="card-title">1 · White cross.</span> Place the four white edges on the bottom face so each matches its centre colour.</li>
-            <li><span class="card-title">2 · White corners.</span> Move each white corner under its matching position, then turn it into place with a repeated sequence.</li>
-            <li><span class="card-title">3 · Middle layer.</span> Insert the four edges of the middle layer, using a sequence that brings each edge up and out of the way.</li>
-            <li><span class="card-title">4 · Yellow cross.</span> On the top face, make a cross. Repeat one sequence until the pattern is a dot, an L, a line, then a cross.</li>
-            <li><span class="card-title">5 · Yellow edges.</span> Put the four yellow edges in the right places with a sequence that swaps two at a time.</li>
-            <li><span class="card-title">6 · Yellow corners.</span> Move each corner to its place, then twist each corner in place until the top face is one colour.</li>
+          <ol class="space-y-6">
+            <li class="card">
+              <span class="card-title">1 · White cross</span>
+              <span class="card-text">Make a cross of white edges on the bottom. Each edge must match the centre beside it. Turn the bottom layer (D) to line up an edge, then turn its side face to bring it down. Use plain moves; no algorithm is needed.</span>
+            </li>
+            <li class="card">
+              <span class="card-title">2 · White corners</span>
+              <span class="card-text">Put each white corner under its matching position. Hold a corner in the top-right-front slot with its white side facing right, then repeat R′ D′ R D until it drops into the bottom layer. If it lands in the wrong place, move it up with U first.</span>
+              <button type="button" class="btn mt-3" data-alg="R' D' R D">Load R′ D′ R D</button>
+            </li>
+            <li class="card">
+              <span class="card-title">3 · Middle layer</span>
+              <span class="card-text">Place the four edges of the middle layer. Find an edge with no yellow on top. Turn U until its top colour matches the centre beside its destination. If it goes to the right, use the right insert. If it goes to the left, use the left insert.</span>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button type="button" class="btn" data-alg="U R U' R' U' F' U F">Right insert</button>
+                <button type="button" class="btn" data-alg="U' L' U L U F U' F'">Left insert</button>
+              </div>
+            </li>
+            <li class="card">
+              <span class="card-title">4 · Yellow cross</span>
+              <span class="card-text">Make a cross on the top layer. Look at the yellow pattern. A dot needs the algorithm once. An L shape needs it with the L at the back and left. A line needs it with the line horizontal. Repeat until the cross appears.</span>
+              <button type="button" class="btn mt-3" data-alg="F R U R' U' F'">Load F R U R′ U′ F′</button>
+            </li>
+            <li class="card">
+              <span class="card-title">5 · Yellow edges</span>
+              <span class="card-text">Move the four yellow edges to match their centres. Swapping two edges needs the M slice, which this project does not have yet. Solve this step on a real cube with the standard edge algorithm, then check the sides match.</span>
+            </li>
+            <li class="card">
+              <span class="card-title">6 · Yellow corners</span>
+              <span class="card-text">Two parts. First orient: turn the top until the yellow faces are up, using the Sune algorithm, repeated. Then position: move the corners into place. The T-perm swaps two top corners and two top edges, so use it only once the rest is set.</span>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button type="button" class="btn" data-alg="R U R' U R U2 R'">Load Sune</button>
+                <button type="button" class="btn" data-alg="R U R' U' R' F R2 U' R' U' R U R' F'">Load T-perm</button>
+              </div>
+            </li>
           </ol>
-          <div class="tex-grid">
-            <div class="tex-row"><div class="tex">R\,U\,R'\,U'</div><p class="tex-say">A common short sequence. Repeated, it cycles pieces on the top layer.</p></div>
-          </div>
-          <p class="leading-relaxed text-gray-300">
-            Each algorithm is written once and reused. The method is slow, about 100 moves, but each step is
-            simple to check by eye.
-          </p>
         </section>
 
-        <!-- 07 LIMITS -->
+        <!-- 07 ALGORITHMS -->
         <section id="t7" class="space-y-6">
           <div>
             <p class="step-label">Step 07</p>
+            <h2 class="mt-2 text-3xl font-semibold">Algorithms</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Each algorithm changes only a few pieces and leaves the rest alone. Load one into the widget, then press
+              Play to see each move. The effect column is what it does to the cube.
+            </p>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card">
+              <span class="card-title">Sexy move · R U R′ U′</span>
+              <span class="card-text">Basic building block. Repeating it six times returns the cube to its start. Used as a base for most others.</span>
+              <button type="button" class="btn mt-3" data-alg="R U R' U'">Load</button>
+            </li>
+            <li class="card">
+              <span class="card-title">Sune · R U R′ U R U2 R′</span>
+              <span class="card-text">Turns the yellow corners in place on the top layer. Repeat until the top face is solid yellow.</span>
+              <button type="button" class="btn mt-3" data-alg="R U R' U R U2 R'">Load</button>
+            </li>
+            <li class="card">
+              <span class="card-title">Right insert · U R U′ R′ U′ F′ U F</span>
+              <span class="card-text">Moves a middle-layer edge from the top into the right slot. Leaves the bottom layer alone.</span>
+              <button type="button" class="btn mt-3" data-alg="U R U' R' U' F' U F">Load</button>
+            </li>
+            <li class="card">
+              <span class="card-title">Left insert · U′ L′ U L U F U′ F′</span>
+              <span class="card-text">Mirror of the right insert. Moves a middle-layer edge into the left slot.</span>
+              <button type="button" class="btn mt-3" data-alg="U' L' U L U F U' F'">Load</button>
+            </li>
+            <li class="card">
+              <span class="card-title">Corner insert · R′ D′ R D</span>
+              <span class="card-text">Drops a white corner into the bottom layer from the top right front.</span>
+              <button type="button" class="btn mt-3" data-alg="R' D' R D">Load</button>
+            </li>
+            <li class="card">
+              <span class="card-title">Yellow cross · F R U R′ U′ F′</span>
+              <span class="card-text">Turns a yellow dot or L shape into a cross on the top layer.</span>
+              <button type="button" class="btn mt-3" data-alg="F R U R' U' F'">Load</button>
+            </li>
+            <li class="card">
+              <span class="card-title">T-perm · R U R′ U′ R′ F R2 U′ R′ U′ R U R′ F′</span>
+              <span class="card-text">Swaps two top corners and two top edges. The rest of the cube does not change. Checked in the model: UFR↔UBR and UR↔UL, nothing else.</span>
+              <button type="button" class="btn mt-3" data-alg="R U R' U' R' F R2 U' R' U' R U R' F'">Load</button>
+            </li>
+          </ul>
+        </section>
+
+        <!-- 08 LIMITS -->
+        <section id="t8" class="space-y-6">
+          <div>
+            <p class="step-label">Step 08</p>
             <h2 class="mt-2 text-3xl font-semibold">Limits</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              Solve here replays your history, so it is always correct for a cube the app turned. It cannot solve a
-              state it did not reach. A general solver, such as the two-phase method, finds a short solution from
-              any state. Every cube can be solved in at most 26 quarter turns, or 20 half-turn moves. Adding that
-              solver is the next step if the project should solve any cube.
+              Solve here only undoes your history. It does not read a cube and plan moves, so it cannot solve a state
+              it did not reach. A general solver, such as the two-phase method, finds a short solution from any state.
+              Every cube can be solved in at most 26 quarter turns, or 20 half turns. Adding that solver is the next step.
             </p>
           </div>
         </section>
@@ -199,5 +312,6 @@
     </div>
 
     <script type="module" src="./src/docs.js"></script>
+    <script type="module" src="./src/docs-rubik.js"></script>
   </body>
 </html>
