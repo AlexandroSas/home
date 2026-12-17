@@ -21,6 +21,7 @@ export default defineConfig({
         docsMaze: page('./docs-maze.html'),
         docsNono: page('./docs-nono.html'),
         archive: page('./archive.html'),
+        lsystem: page('./lsystem.html'),
         docsFourier: page('./docs-fourier.html'),
         docsThreebody: page('./docs-threebody.html'),
       },

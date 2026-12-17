@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+    <meta name="description" content="Archived project 09: an L-system plant. One rule rewrites a letter into a tree, and a turtle draws it as it grows." />
+    <title>L-system · Archive · Alexandro Sas</title>
+  </head>
+  <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
+
+    <div class="mx-auto max-w-6xl px-6 py-10 md:px-10">
+      <header class="flex items-center justify-between gap-4">
+        <a href="archive.html" data-i18n="solo.back" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Archive</a>
+        <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
+      </header>
+
+      <section class="mt-12 space-y-4">
+        <p data-i18n="arc.p9.kicker" class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">09 · L-system</p>
+        <p data-i18n="arc.p9.tagline" class="text-base text-gray-300">One rule rewrites a letter into a tree. A turtle draws the result as it grows.</p>
+        <figure class="demo">
+          <div class="demo-head"><span data-i18n="arc.p9.h1">Archived · L-system</span><span data-i18n="arc.p9.h2">grows, holds, regrows</span></div>
+          <div id="arc-plant" class="w-full" style="height: 560px"></div>
+        </figure>
+        <p id="arc-hud" class="text-sm text-gray-400 font-mono"></p>
+      </section>
+
+    </div>
+
+    <script type="module" src="./src/archive.js"></script>
+  </body>
+</html>

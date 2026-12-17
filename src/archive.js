@@ -1,6 +1,7 @@
 // Archive: the L-system plant, moved off the homepage. Same rule and turtle as project 09.
 import './style.css'
 import * as THREE from 'three'
+import { i18n } from './i18n.js'
 
 const host = document.getElementById('arc-plant')
 if (host) {
