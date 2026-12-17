@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+    <meta name="description" content="How the flocking simulation on the Alexandro Sas homepage is built: boids, separation, alignment, cohesion, a 330 degree field of view and triangle rendering, with the maths." />
+    <title>How the flock is built · Alexandro Sas</title>
+  </head>
+  <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
+
+    <div class="mx-auto grid max-w-6xl gap-10 px-6 py-10 md:grid-cols-[200px_1fr] md:px-10">
+
+      <!-- SIDEBAR -->
+      <aside class="md:sticky md:top-10 md:self-start">
+        <div class="flex items-center justify-between gap-4">
+          <a href="index.html" data-i18n="nav.home" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
+          <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
+        </div>
+        <div class="mt-3">
+          <select data-setting="theme" class="select select-sm w-full" aria-label="Theme">
+                <option value="violet" data-i18n="theme.violet">Violet &amp; gold</option>
+                <option value="ocean" data-i18n="theme.ocean">Ocean &amp; coral</option>
+                <option value="forest" data-i18n="theme.forest">Forest &amp; mint</option>
+                <option value="contrast" data-i18n="theme.contrast">High contrast</option>
+                <option value="crimson" data-i18n="theme.crimson">Crimson &amp; silver</option>
+                <option value="indigo" data-i18n="theme.indigo">Indigo &amp; rose</option>
+              </select>
+              <select data-setting="cvd" class="select select-sm w-full" aria-label="Colour vision">
+                <option value="none" data-i18n="cvd.none">Colour vision: normal</option>
+                <option value="protanopia" data-i18n="cvd.protan">Protanopia (red-blind)</option>
+                <option value="deuteranopia" data-i18n="cvd.deutan">Deuteranopia (green-blind)</option>
+                <option value="tritanopia" data-i18n="cvd.tritan">Tritanopia (blue-blind)</option>
+                <option value="achromatopsia" data-i18n="cvd.achro">Greyscale</option>
+              </select>
+        </div>
+        <p data-i18n="nav.contents" class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <nav class="mt-3 flex flex-col gap-1 text-sm">
+          <a href="#f1" data-i18n="fl.nav.1" class="navlink">01 Requirements</a>
+          <a href="#f2" data-i18n="fl.nav.2" class="navlink">02 Rules</a>
+          <a href="#f3" data-i18n="fl.nav.3" class="navlink">03 Vision</a>
+          <a href="#f4" data-i18n="fl.nav.4" class="navlink">04 Triangles</a>
+          <a href="#f5" data-i18n="fl.nav.5" class="navlink">05 Walls</a>
+          <a href="#f6" data-i18n="fl.nav.6" class="navlink">06 Pointer</a>
+          <a href="#f7" data-i18n="fl.nav.7" class="navlink">07 Deploy</a>
+        </nav>
+      </aside>
+
+      <!-- CONTENT -->
+      <article class="min-w-0 space-y-28">
+
+        <header class="space-y-4">
+          <p data-i18n="fl.kicker" class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 05</p>
+          <h1 data-i18n="fl.title" class="text-4xl md:text-6xl font-bold tracking-tight">How the flock is built</h1>
+          <p data-i18n="fl.intro" class="max-w-2xl leading-relaxed text-gray-300">
+            The fifth project on the homepage. Boids are simple agents that follow three local rules.
+            No boid knows the flock. Flocks come out of the rules, the same way they do in nature.
+          </p>
+        </header>
+
+        <!-- 01 REQUIREMENTS -->
+        <section id="f1" class="space-y-6">
+          <div>
+            <p data-i18n="fl.l1" class="step-label">Step 01</p>
+            <h2 data-i18n="fl.s1.h" class="mt-2 text-3xl font-semibold">Requirements</h2>
+            <p data-i18n="fl.s1.p" class="mt-3 leading-relaxed text-gray-300">Four goals for the fifth project.</p>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span data-i18n="fl.c1.t" class="card-title">Local rules</span><span data-i18n="fl.c1.x" class="card-text">Each boid sees only neighbours. Separation, alignment and cohesion, nothing else.</span></li>
+            <li class="card"><span data-i18n="fl.c2.t" class="card-title">Real vision</span><span data-i18n="fl.c2.x" class="card-text">A 330 degree field of view. Boids ignore what is directly behind them.</span></li>
+            <li class="card"><span data-i18n="fl.c3.t" class="card-title">Oriented shapes</span><span data-i18n="fl.c3.x" class="card-text">Each boid is a triangle that points where it goes.</span></li>
+            <li class="card"><span data-i18n="fl.c4.t" class="card-title">Hands on</span><span data-i18n="fl.c4.x" class="card-text">The pointer steers the flock. A click scatters it.</span></li>
+          </ul>
+        </section>
+
+        <!-- 02 RULES -->
+        <section id="f2" class="space-y-6">
+          <div>
+            <p data-i18n="fl.l2" class="step-label">Step 02</p>
+            <h2 data-i18n="fl.s2.h" class="mt-2 text-3xl font-semibold">Rules: three forces</h2>
+            <p data-i18n="fl.s2.p" class="mt-3 leading-relaxed text-gray-300">
+              Each boid sums three steering forces from its neighbours within radius <code>R</code>.
+              Separation pushes away from close neighbours, harder the closer they are. Alignment
+              matches the average velocity. Cohesion steers toward the average position.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\mathbf{f}_{\text{sep}} = -\sum_{j:\,d_{ij}&lt;r_s} \dfrac{\mathbf{x}_j - \mathbf{x}_i}{d_{ij}^2}</div><p class="tex-say" data-i18n="fl.say.1"></p></div>
+            <div class="tex-row"><div class="tex">\mathbf{f}_{\text{ali}} = \dfrac{1}{n}\sum_j \mathbf{v}_j - \mathbf{v}_i</div><p class="tex-say" data-i18n="fl.say.2"></p></div>
+            <div class="tex-row"><div class="tex">\mathbf{f}_{\text{coh}} = \dfrac{1}{n}\sum_j \mathbf{x}_j - \mathbf{x}_i</div><p class="tex-say" data-i18n="fl.say.3"></p></div>
+          </div>
+          <pre><code class="language-javascript">fx = sx * 1.6 + (ax / n - vx) * 1.2 + (cx / n - x) * 0.6
+fy = sy * 1.6 + (ay / n - vy) * 1.2 + (cy / n - y) * 0.6
+vx += fx * dt</code></pre>
+          <p class="tex-key" data-i18n="fl.key.2"></p>
+        </section>
+
+        <!-- 03 VISION -->
+        <section id="f3" class="space-y-6">
+          <div>
+            <p data-i18n="fl.l3" class="step-label">Step 03</p>
+            <h2 data-i18n="fl.s3.h" class="mt-2 text-3xl font-semibold">Vision: 330 degrees</h2>
+            <p data-i18n="fl.s3.p" class="mt-3 leading-relaxed text-gray-300">
+              A neighbour counts only if it lies inside a cone around the heading. A 330 degree field of
+              view is a cone of half-angle 165 degrees, so only a 30 degree blind spot sits behind each
+              boid. The test is a dot product, so there is no trigonometry per pair.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\hat{\mathbf{h}}_i \cdot \dfrac{\mathbf{x}_j - \mathbf{x}_i}{d_{ij}} \ge \cos\!\left(\tfrac{330^\circ}{2}\right)</div><p class="tex-say" data-i18n="fl.say.4"></p></div>
+          </div>
+          <pre><code class="language-javascript">if (dx * hx + dy * hy &lt; FLOCK_FOV_COS * Math.sqrt(d2)) continue // outside the field of view</code></pre>
+        </section>
+
+        <!-- 04 TRIANGLES -->
+        <section id="f4" class="space-y-6">
+          <div>
+            <p data-i18n="fl.l4" class="step-label">Step 04</p>
+            <h2 data-i18n="fl.s4.h" class="mt-2 text-3xl font-semibold">Triangles: shape follows heading</h2>
+            <p data-i18n="fl.s4.p" class="mt-3 leading-relaxed text-gray-300">
+              Each boid is an isosceles triangle. Its unit heading <code>u</code> gives the tip ahead and
+              the base behind. The base is perpendicular to the heading, so the shape turns with the boid.
+              Colour comes from the heading angle; the base is drawn dimmer than the tip.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\mathbf{p}_{\text{tip}} = \mathbf{x} + L\,\mathbf{u}, \qquad \mathbf{p}_{\pm} = \mathbf{x} - 0.4L\,\mathbf{u} \pm W\,\mathbf{u}^\perp</div><p class="tex-say" data-i18n="fl.say.5"></p></div>
+          </div>
+          <pre><code class="language-javascript">const ux = vx / sp, uy = vy / sp
+tip  = [x + ux * L,        y + uy * L]
+left = [bx - uy * W,       by + ux * W]
+right = [bx + uy * W,      by - ux * W]</code></pre>
+        </section>
+
+        <!-- 05 WALLS -->
+        <section id="f5" class="space-y-6">
+          <div>
+            <p data-i18n="fl.l5" class="step-label">Step 05</p>
+            <h2 data-i18n="fl.s5.h" class="mt-2 text-3xl font-semibold">Walls and speed</h2>
+            <p data-i18n="fl.s5.p" class="mt-3 leading-relaxed text-gray-300">
+              Soft walls start at 80% of the field extent. A boid past that line feels a force back inside,
+              growing with the distance past it. Speed stays in a band: never slower than 0.5, never faster
+              than 1.5. A boid that stops would otherwise drop out of the flock.
+            </p>
+          </div>
+          <pre><code class="language-javascript">if (Math.abs(x) &gt; 0.8 * E) fx -= Math.sign(x) * (Math.abs(x) - 0.8 * E) * 4
+const target = Math.min(1.5, Math.max(0.5, sp))</code></pre>
+        </section>
+
+        <!-- 06 POINTER -->
+        <section id="f6" class="space-y-6">
+          <div>
+            <p data-i18n="fl.l6" class="step-label">Step 06</p>
+            <h2 data-i18n="fl.s6.h" class="mt-2 text-3xl font-semibold">Pointer: attract and scatter</h2>
+            <p data-i18n="fl.s6.p" class="mt-3 leading-relaxed text-gray-300">
+              While the pointer moves over the flock, boids within 1.5 units are pulled toward it. A click
+              pushes boids within 2.5 units away, so the flock splits and re-forms.
+            </p>
+          </div>
+          <pre><code class="language-javascript">if (d &lt; 1.5) { fx += (dx / d) * 1.2; fy += (dy / d) * 1.2 }   // attract
+if (flockKick &amp;&amp; d &lt; 2.5) { vx += (dx / d) * 2; vy += (dy / d) * 2 }   // scatter</code></pre>
+        </section>
+
+        <!-- 07 DEPLOY -->
+        <section id="f7" class="space-y-6">
+          <div>
+            <p data-i18n="fl.l7" class="step-label">Step 07</p>
+            <h2 data-i18n="fl.s7.h" class="mt-2 text-3xl font-semibold">Deploy</h2>
+            <p data-i18n="fl.s7.p" class="mt-3 leading-relaxed text-gray-300">
+              Five projects, one build. The homepage stage is fixed and the scroll mix moves between them.
+              Each project links to its own build log:
+              <a href="docs.html" class="text-[var(--accent2)] hover:text-white">the sphere</a>,
+              <a href="docs-torus.html" class="text-[var(--accent2)] hover:text-white">the torus</a>,
+              <a href="docs-creatures.html" class="text-[var(--accent2)] hover:text-white">the colony</a>,
+              <a href="docs-life.html" class="text-[var(--accent2)] hover:text-white">the game of life</a>, and this page.
+            </p>
+          </div>
+        </section>
+
+      </article>
+    </div>
+
+    <script type="module" src="./src/docs.js"></script>
+  </body>
+</html>

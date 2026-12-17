@@ -16,6 +16,7 @@ export default defineConfig({
         docsTorus: page('./docs-torus.html'),
         docsCreatures: page('./docs-creatures.html'),
         docsLife: page('./docs-life.html'),
+        docsFlock: page('./docs-flock.html'),
       },
     },
   },
