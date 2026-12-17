@@ -12,7 +12,6 @@ const GOLDEN_CONJ = 1 / PHI
 const RADIUS = 3
 const LINKS = [8, 13]              // Fibonacci offsets for neighbour links
 const RIPPLE_WIDTH = 0.6
-const RIPPLE_LIFE = 3.5            // seconds
 
 // User-tunable effects. Every value is read live by the animation loop.
 const DEFAULTS = {
@@ -224,7 +223,11 @@ window.addEventListener('pointerdown', (e) => {
   pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1)
   if (toPlane()) {
     const p = field.worldToLocal(hit.clone())
-    ripples.push({ x: p.x, y: p.y, z: p.z, t: clock.elapsedTime })
+    // Reach: farthest visible point from the click. Ring dies once its front passes it.
+    const halfH = camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+    const halfW = halfH * camera.aspect
+    const reach = Math.hypot(halfW, halfH) + Math.hypot(p.x, p.y)
+    ripples.push({ x: p.x, y: p.y, z: p.z, t: clock.elapsedTime, reach })
     if (ripples.length > 10) ripples.shift()
   }
 })
@@ -262,7 +265,7 @@ const tick = () => {
   }
 
   for (let r = ripples.length - 1; r >= 0; r--) {
-    if (t - ripples[r].t > RIPPLE_LIFE) ripples.splice(r, 1)
+    if ((t - ripples[r].t) * fx.rippleSpeed > ripples[r].reach) ripples.splice(r, 1)
   }
 
   for (let k = 0; k < COUNT * 3; k += 3) {

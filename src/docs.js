@@ -474,8 +474,9 @@ demo('c-ripple', (d) => {
   const U = m * 0.22      // ring speed, px per second
   const WID = m * 0.14    // ring width w, px
   const A = 14            // amplitude, px
-  const LIFE = 3.5
-  const rings = (d.ripples || []).filter((rp) => t - rp.t0 < LIFE)
+  // Ring lives until its front passes the farthest canvas corner from its origin.
+  const reach = (rp) => Math.hypot(Math.max(rp.x, w - rp.x), Math.max(rp.y, h - rp.y))
+  const rings = (d.ripples || []).filter((rp) => U * (t - rp.t0) < reach(rp))
   d.ripples = rings
 
   for (const rp of rings) {
