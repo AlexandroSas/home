@@ -408,6 +408,15 @@ export function stepWorld(W, dt) {
     const acc = still ? 0.4 : 1
     let vx = (W.vx[k] + aOut[OUT.SX] * ACC * acc * dt) * damp
     let vy = (W.vy[k] + aOut[OUT.SY] * ACC * acc * dt) * damp
+    // Walls: a soft push back inside as a cell nears an edge, so no cell stays pinned to a wall.
+    for (const [p, v] of [[W.x[k], 0], [W.y[k], 1]]) {
+      const e = Math.abs(p) / arena.h
+      if (e > 0.75) {
+        const push = -Math.sign(p) * ACC * 2 * dt * Math.min(1, (e - 0.75) / 0.25)
+        if (v === 0) vx += push
+        else vy += push
+      }
+    }
     // Run: a real push along heading, strength from the run output. Still: brakes hard, so the body stops.
     if (run) {
       const push = Math.min(1, (aOut[OUT.RUN] - TRIGGER) / (1 - TRIGGER))
@@ -419,8 +428,8 @@ export function stepWorld(W, dt) {
     if (sp > ms) { vx *= ms / sp; vy *= ms / sp }
     let nx = W.x[k] + vx * dt
     let ny = W.y[k] + vy * dt
-    if (Math.abs(nx) > arena.h) { nx = clamp(nx, -arena.h, arena.h); vx = -vx * 0.5 }
-    if (Math.abs(ny) > arena.h) { ny = clamp(ny, -arena.h, arena.h); vy = -vy * 0.5 }
+    if (Math.abs(nx) > arena.h) { nx = clamp(nx, -arena.h, arena.h); vx = -vx * 0.8 }
+    if (Math.abs(ny) > arena.h) { ny = clamp(ny, -arena.h, arena.h); vy = -vy * 0.8 }
     W.travel[k] += Math.hypot(nx - W.x[k], ny - W.y[k])
     W.x[k] = nx
     W.y[k] = ny
