@@ -525,3 +525,6 @@ pre code {
 .fx-check { grid-template-columns: 1fr auto; }
 .fx-check input { accent-color: var(--link); }
 .fx-reset { margin-top: 0.3rem; font-size: 0.72rem; }
+
+/* Docs sidebar: gap between the theme and colour-vision dropdowns. */
+aside .mt-3 > .dd + .dd { margin-top: 1rem; }
