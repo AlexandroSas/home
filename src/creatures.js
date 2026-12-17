@@ -1,5 +1,5 @@
 // Colony: an ecosystem of small creatures. Each creature is a body of G points around a
-// tiny neural net. The net reads 4 senses and drives 9 outputs. Creatures eat food to live,
+// tiny neural net. The net reads 6 senses and drives 9 outputs. Creatures eat food to live,
 // reproduce from the fitter of two random neighbours (natural selection with mutation),
 // and a rare mutation unlocks carnivory (the attack output).
 
@@ -7,7 +7,7 @@ export const MAX = 15                  // creatures alive at once, at most
 export const G = 80                    // body points per creature
 export const MAXP = MAX * G            // 1600 body points in total
 export const FOOD_MAX = 200
-export const N_IN = 4                  // senses: distance to closest, its hue, own speed, own health
+export const N_IN = 6                  // senses, signed to [-1, 1]: distance to closest, its hue, own speed, own health, x, y
 export const H1 = 4                    // hidden layer 1
 export const H2 = 4                    // hidden layer 2
 export const N_OUT = 9                 // outputs, see OUT
@@ -23,7 +23,7 @@ const B2 = H2
 const W3 = H2 * N_OUT
 export const OFF2 = W1 + B1              // offset of layer-2 weights in the net
 export const OFF3 = OFF2 + W2 + B2       // offset of layer-3 weights
-export const INPUT_NAMES = ["distance", "colour", "speed", "health"]
+export const INPUT_NAMES = ["distance", "colour", "speed", "health", "x", "y"]
 export const OUTPUT_NAMES = ["steer x", "steer y", "breath", "bend", "reshape", "stay still", "change colour", "attack", "run"]
 const B3 = N_OUT
 export const NW = W1 + B1 + W2 + B2 + W3 + B3            // 4*6+6+6*6+6+6*9+9 = 135
@@ -371,10 +371,13 @@ export function stepWorld(W, dt) {
       const d = Math.hypot(W.food[f * 2] - W.x[k], W.food[f * 2 + 1] - W.y[k])
       if (d < best) { best = d; bestHue = FOOD_HUE }
     }
-    ins[0] = Math.min(best, 4) / 4
-    ins[1] = bestHue
-    ins[2] = sp0 / st.maxSpeed
-    ins[3] = W.hp[k] / st.hpMax
+    // Signed senses in [-1, 1]: 0 is neutral, so each change moves the net and shows on the brain.
+    ins[0] = 1 - 2 * (Math.min(best, 4) / 4)     // near = positive
+    ins[1] = 2 * bestHue - 1
+    ins[2] = clamp(2 * (sp0 / st.maxSpeed) - 1, -1, 1)
+    ins[3] = clamp(2 * (W.hp[k] / st.hpMax) - 1, -1, 1)
+    ins[4] = clamp(W.x[k] / arena.h, -1, 1)      // position in the arena
+    ins[5] = clamp(W.y[k] / arena.h, -1, 1)
 
     forward(W.net, k * NW, ins, aAct)
     for (let n = 0; n < NEURONS; n++) W.acts[k * NEURONS + n] = aAct[n]

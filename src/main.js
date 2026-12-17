@@ -659,7 +659,7 @@ const drawBrain = (g, ctx = brainCtx) => {
     const p = nodeXY(0, i)
     c.fillStyle = "rgba(200,200,210,0.85)"
     c.textAlign = "right"
-    c.fillText(INPUT_NAMES[i], p[0] - 10, p[1])
+    c.fillText(INPUT_NAMES[i] + " " + A[act + i].toFixed(2), p[0] - 10, p[1])
   }
   for (let o = 0; o < N_OUT; o++) {
     const a = A[act + OUT_BASE + o]
