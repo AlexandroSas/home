@@ -601,8 +601,8 @@ const updateFood = () => {
 }
 
 // ---------- Game of life: Conway's rules on a torus, drawn as points in the xy plane ----------
-const LIFE_N = 80
-const LIFE_EXTENT = 3.6
+const LIFE_N = 100
+const LIFE_EXTENT = 4.6
 const LIFE_STEP = 0.15                 // real seconds per generation
 const LIFE_CELL = (2 * LIFE_EXTENT) / LIFE_N
 let life = new Uint8Array(LIFE_N * LIFE_N)
@@ -621,16 +621,44 @@ lifeGeo.setAttribute("aColor", new THREE.BufferAttribute(lifeCol, 3).setUsage(TH
 lifeGeo.setAttribute("aSize", new THREE.BufferAttribute(lifeSize, 1).setUsage(THREE.DynamicDrawUsage))
 field.add(new THREE.Points(lifeGeo, pointMat))
 
+// Radial mask: 1 at the centre, smooth falloff to 0 at the grid's inscribed radius.
+const lifeMaskAt = (x, y) => {
+  const t = 1 - Math.min(1, Math.hypot(x, y) / LIFE_EXTENT)
+  return t * t * (3 - 2 * t)
+}
+const lifeMask = new Float32Array(LIFE_N * LIFE_N)
+for (let i = 0; i < LIFE_N * LIFE_N; i++) lifeMask[i] = lifeMaskAt(lifePos[i * 3], lifePos[i * 3 + 1])
+
 // Cell edges: one line per row and column of the grid, dim, so the cells read as a grid.
-const lifeEdgePos = new Float32Array((LIFE_N + 1) * 12)
+// Each line is cut into LIFE_SUB pieces, so the radial mask can fade it along its length.
+const LIFE_SUB = 16
+const lifeEdgePos = new Float32Array((LIFE_N + 1) * 2 * LIFE_SUB * 6)
+let lifeEdgeQ = 0
 for (let i = 0; i <= LIFE_N; i++) {
   const p = (i - LIFE_N / 2) * LIFE_CELL
   const e = LIFE_EXTENT
-  lifeEdgePos.set([p, -e, 0, p, e, 0, -e, p, 0, e, p, 0], i * 12)
+  for (let q = 0; q < LIFE_SUB; q++) {
+    const u = -e + (2 * e * q) / LIFE_SUB
+    const w = -e + (2 * e * (q + 1)) / LIFE_SUB
+    lifeEdgePos.set([p, u, 0, p, w, 0], lifeEdgeQ); lifeEdgeQ += 6 // vertical
+  }
+  for (let q = 0; q < LIFE_SUB; q++) {
+    const u = -e + (2 * e * q) / LIFE_SUB
+    const w = -e + (2 * e * (q + 1)) / LIFE_SUB
+    lifeEdgePos.set([u, p, 0, w, p, 0], lifeEdgeQ); lifeEdgeQ += 6 // horizontal
+  }
 }
 const lifeEdgeGeo = new THREE.BufferGeometry()
 lifeEdgeGeo.setAttribute("position", new THREE.BufferAttribute(lifeEdgePos, 3))
-const lifeLines = new THREE.LineSegments(lifeEdgeGeo, new THREE.LineBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }))
+const lifeEdgeCol = new Float32Array(lifeEdgePos.length)
+for (let v = 0; v < lifeEdgePos.length; v += 3) {
+  const f = lifeMaskAt(lifeEdgePos[v], lifeEdgePos[v + 1])
+  lifeEdgeCol[v] = f
+  lifeEdgeCol[v + 1] = f
+  lifeEdgeCol[v + 2] = f
+}
+lifeEdgeGeo.setAttribute("color", new THREE.BufferAttribute(lifeEdgeCol, 3))
+const lifeLines = new THREE.LineSegments(lifeEdgeGeo, new THREE.LineBasicMaterial({ transparent: true, opacity: 0, vertexColors: true, depthWrite: false, blending: THREE.AdditiveBlending }))
 field.add(lifeLines)
 
 let lifeT = 0
@@ -706,8 +734,8 @@ const updateLife = (dt) => {
   for (let i = 0; i < LIFE_N * LIFE_N; i++) {
     const on = life[i]
     const fresh = on && lifeAge[i] < 3 ? 1 : 0
-    const k = on ? (fresh ? 1 : 0.85) : 0
-    lifeSize[i] = on ? (1.4 + 0.6 * fresh) * wL : 0
+    const k = on ? (fresh ? 1 : 0.85) * lifeMask[i] : 0
+    lifeSize[i] = on ? (1.4 + 0.6 * fresh) * wL * lifeMask[i] : 0
     lifeCol[i * 3] = r * k
     lifeCol[i * 3 + 1] = g * k
     lifeCol[i * 3 + 2] = b * k
