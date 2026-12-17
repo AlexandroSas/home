@@ -84,7 +84,15 @@ function demo(id, frame, { animate = false, pointer = false, click = false } = {
       if (!d.animate) d.draw()
     })
   }
-  if (click) canvas.addEventListener('pointerdown', () => { d.t0 = d.t })
+  if (click) {
+    canvas.addEventListener('pointerdown', (e) => {
+      const r = canvas.getBoundingClientRect()
+      d.ox = e.clientX - r.left
+      d.oy = e.clientY - r.top
+      d.t0 = d.t
+      if (!d.animate) d.draw()
+    })
+  }
 
   new IntersectionObserver(([entry]) => { d.visible = entry.isIntersecting }).observe(canvas)
   window.addEventListener('resize', () => { size(); d.draw() })
@@ -460,8 +468,8 @@ demo('c-ray', (d) => {
 // ---------- 08: Click ripple shell ----------
 demo('c-ripple', (d) => {
   const { ctx, w, h, t, t0 } = d
-  const cx = w / 2
-  const cy = h / 2
+  const cx = d.ox ?? w / 2   // ripple starts where the user clicked
+  const cy = d.oy ?? h / 2
   const m = Math.min(w, h)
   const U = m * 0.22      // shell speed, px per second
   const WID = m * 0.14    // shell width, px
