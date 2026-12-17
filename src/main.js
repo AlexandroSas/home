@@ -1902,6 +1902,20 @@ const updateTB = (dt) => {
 // ---------- Cell menu: names, stats, live brain and reasoning of one creature ----------
 const cellsEl = document.querySelector("#cells")
 const fxEl = document.querySelector("#fx")
+const fxToggleEl = document.querySelector("#fx-toggle")
+const fxBodyEl = document.querySelector("#fx-body")
+let fxPanelTb = false
+// Bottom-right panel: Effects sliders on projects 01-03, three-body settings on project 10.
+// Label and content follow the weights each frame, so a language switch cannot leave them stale.
+const syncFxPanel = (tbMode) => {
+  const label = i18n.t(tbMode ? "tb.panel" : "fx.title")
+  if (fxToggleEl.textContent !== label) fxToggleEl.textContent = label
+  if (tbMode === fxPanelTb) return
+  fxPanelTb = tbMode
+  for (const el of fxBodyEl.children) {
+    el.hidden = el.id === "tb-ui" ? !tbMode : tbMode
+  }
+}
 const cellsList = document.querySelector("#cells-list")
 const cellsStats = document.querySelector("#cells-stats")
 const cellsGen = document.querySelector("#cells-gen")
@@ -1988,11 +2002,12 @@ const updateCells = (t) => {
   cellsEl.style.opacity = String(wC)
   cellsEl.style.visibility = wC < 0.02 ? "hidden" : "visible"
   cellsEl.style.pointerEvents = wC > 0.5 ? "auto" : "none"
-  // Effects tune the field points: shown only on projects 01-03.
-  const fxW = Math.max(wS, wT, wC)
+  // Bottom-right panel: visible on projects 01-03 (Effects) and 10 (three-body settings).
+  const fxW = Math.max(wS, wT, wC, wB)
   fxEl.style.opacity = String(fxW)
   fxEl.style.visibility = fxW < 0.02 ? "hidden" : "visible"
   fxEl.style.pointerEvents = fxW > 0.5 ? "auto" : "none"
+  syncFxPanel(wB > 0.5)
   cellsBody.hidden = !cellsOpen
   cellsToggle.setAttribute("aria-expanded", String(cellsOpen))
   cellsGen.textContent = String(census(world).gen)
@@ -2259,6 +2274,10 @@ const tick = () => {
   nonoPoints.visible = wN > 0.001
   nonoLines.visible = wN > 0.001
   nonoClues.visible = wN > 0.001
+  // Lines fade by opacity, not by popping on: their colour is fixed, so scale the material.
+  nonoLines.material.opacity = 0.12 * wN
+  nonoActive.material.opacity = 0.6 * wN
+  foLines.material.opacity = 0.55 * wG
   foLines.visible = wG > 0.001
   foJoints.visible = wG > 0.001
   foTrace.visible = wG > 0.001
