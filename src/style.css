@@ -449,10 +449,11 @@ pre code {
 }
 
 /* Formula colour roles (KaTeX htmlClass). */
-.hl-a { color: var(--accent); }
-.hl-b { color: var(--accent2); }
-.hl-c { color: var(--link); }
-.hl-d { color: rgb(var(--alt-rgb)); }
+/* Formula colour roles: fixed on every theme so the key always matches. */
+.hl-a { color: #4ade80; }  /* parameters */
+.hl-b { color: #f472b6; }  /* constants: phi, golden angle */
+.hl-c { color: #38bdf8; }  /* variables and indices */
+.hl-d { color: #c084fc; }  /* angles and rates */
 .tex .katex { font-size: 1.3em; }
 .tex-key {
   margin: -0.4rem 0 1.6rem;
