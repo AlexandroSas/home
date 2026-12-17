@@ -1210,12 +1210,14 @@ const updateMaze = (dt) => {
 // ---------- Project 08: nonogram. Famous shapes, coloured. Image -> clues -> solver -> image ----------
 const NG_N = 17
 const NG_SP = 0.27                     // spacing between cell centres
+const NG_OX = 0.9                      // shift right: row clues stay clear of the title
+const NG_SHAPE_S = 0.82                // shapes use 82% of the grid: a margin around the image
 const NG_LINES_PER_FRAME = 2
 const NG_V = NG_N * NG_N
 const NG_T_IMAGE = 3.0                 // seconds showing the picture
 const NG_T_CLUES = 1.6                 // seconds the picture turns into clues
 const NG_T_HOLD = 3.5                  // seconds showing the solved picture
-const NG_OX = 0.9                      // shift right: row clues stay clear of the title
+const NG_T_POP = 0.3                   // seconds a newly determined cell takes to pop in
 const ngX = (i) => (i % NG_N - (NG_N - 1) / 2) * NG_SP + NG_OX
 const ngY = (i) => ((NG_N - 1) / 2 - ((i / NG_N) | 0)) * NG_SP
 const ngHalf = (NG_N * NG_SP) / 2
@@ -1295,22 +1297,26 @@ const ngSolveLine = (clue, known) => {
 let ngPic = new Uint8Array(NG_V)       // 1 = filled
 let ngHue = new Float32Array(NG_V)     // hue of each filled cell
 let ngShape = ""
-let ngClues = { rows: [], cols: [] }
+let ngClues = { rows: [], cols: [] }   // run lengths per line
+let ngRuns = { rows: [], cols: [] }    // runs per line with the hue of their cells
 let ngKnown = new Int8Array(NG_V).fill(-1)
-let ngStamp = new Float32Array(NG_V)   // time a cell was last determined (flash)
+let ngStamp = new Float32Array(NG_V).fill(-10) // time a cell was last determined (pop in)
 let ngCursor = 0                       // next line: 0..NG_N-1 rows, NG_N.. cols
 let ngIdle = 0
 let ngDone = false
 let ngPhase = "image"                  // image -> clues -> solve -> hold -> image
 let ngPhaseT = 0
 let ngTime = 0
+let ngActive = -1                      // line being solved: 0..NG_N-1 rows, NG_N.. cols
 
-// Clue dots: row clues left of the grid, column clues above it. Read from the grid outward.
+// Clue dots: row clues left of the grid, column clues above it. Each dot takes its run's hue.
 const ngClueMax = 2 * NG_V
 const ngClueGeo = new THREE.BufferGeometry()
 const ngClueArr = new Float32Array(ngClueMax * 3)
 const ngClueCol = new Float32Array(ngClueMax * 3)
 const ngClueSize = new Float32Array(ngClueMax)
+const ngClueHue = new Float32Array(ngClueMax)
+const ngClueLine = new Int16Array(ngClueMax)   // which line (0..2N-1) a dot belongs to
 let ngClueCount = 0
 ngClueGeo.setAttribute("position", new THREE.BufferAttribute(ngClueArr, 3).setUsage(THREE.DynamicDrawUsage))
 ngClueGeo.setAttribute("aColor", new THREE.BufferAttribute(ngClueCol, 3).setUsage(THREE.DynamicDrawUsage))
@@ -1318,24 +1324,38 @@ ngClueGeo.setAttribute("aSize", new THREE.BufferAttribute(ngClueSize, 1).setUsag
 const nonoClues = new THREE.Points(ngClueGeo, pointMat)
 field.add(nonoClues)
 
+// Runs of one line: cells idx in order. Each run carries the hue of its first cell.
+const ngRunsOf = (idx) => {
+  const out = []
+  let cur = null
+  for (const i of idx) {
+    if (ngPic[i]) {
+      if (cur) cur.len++
+      else { cur = { len: 1, hue: ngHue[i] }; out.push(cur) }
+    } else cur = null
+  }
+  return out
+}
+
 const layoutClues = () => {
   let q = 0
-  const put = (x, y) => { ngClueArr[q * 3] = x; ngClueArr[q * 3 + 1] = y; ngClueArr[q * 3 + 2] = 0; ngClueSize[q] = 1.1; q++ }
+  const put = (x, y, hue, line) => {
+    ngClueArr[q * 3] = x; ngClueArr[q * 3 + 1] = y; ngClueArr[q * 3 + 2] = 0
+    ngClueHue[q] = hue; ngClueLine[q] = line; q++
+  }
   for (let r = 0; r < NG_N; r++) {
     const y = ngY(r * NG_N)
     let cursor = -ngHalf + NG_OX - 0.2
-    for (const run of ngClues.rows[r].slice().reverse()) {
-      if (run === 0) continue
-      for (let k = 0; k < run; k++) { put(cursor, y); cursor -= 0.1 }
+    for (const run of ngRuns.rows[r].slice().reverse()) {
+      for (let k = 0; k < run.len; k++) { put(cursor, y, run.hue, r); cursor -= 0.1 }
       cursor -= 0.12
     }
   }
   for (let c = 0; c < NG_N; c++) {
     const x = ngX(c)
     let cursor = ngHalf + 0.2
-    for (const run of ngClues.cols[c].slice().reverse()) {
-      if (run === 0) continue
-      for (let k = 0; k < run; k++) { put(x, cursor); cursor += 0.1 }
+    for (const run of ngRuns.cols[c].slice().reverse()) {
+      for (let k = 0; k < run.len; k++) { put(x, cursor, run.hue, NG_N + c); cursor += 0.1 }
       cursor += 0.12
     }
   }
@@ -1351,22 +1371,33 @@ const ngNewPuzzle = () => {
   for (let i = 0; i < NG_V; i++) {
     const r = (i / NG_N) | 0
     const c = i % NG_N
-    const u = ((c + 0.5) / NG_N) * 2 - 1
-    const v = 1 - ((r + 0.5) / NG_N) * 2
+    const u = (((c + 0.5) / NG_N) * 2 - 1) / NG_SHAPE_S
+    const v = (1 - ((r + 0.5) / NG_N) * 2) / NG_SHAPE_S
     const h = shape.f(u, v)
     ngPic[i] = h >= 0 ? 1 : 0
     ngHue[i] = h >= 0 ? h : 0
   }
-  ngClues.rows = []
-  ngClues.cols = []
-  for (let r = 0; r < NG_N; r++) ngClues.rows.push(ngClue(Array.from({ length: NG_N }, (_, c) => ngPic[r * NG_N + c])))
-  for (let c = 0; c < NG_N; c++) ngClues.cols.push(ngClue(Array.from({ length: NG_N }, (_, r) => ngPic[r * NG_N + c])))
+  ngRuns.rows = []
+  ngRuns.cols = []
+  for (let r = 0; r < NG_N; r++) {
+    const idx = []
+    for (let c = 0; c < NG_N; c++) idx.push(r * NG_N + c)
+    ngRuns.rows.push(ngRunsOf(idx))
+  }
+  for (let c = 0; c < NG_N; c++) {
+    const idx = []
+    for (let r = 0; r < NG_N; r++) idx.push(r * NG_N + c)
+    ngRuns.cols.push(ngRunsOf(idx))
+  }
+  ngClues.rows = ngRuns.rows.map((runs) => (runs.length ? runs.map((x) => x.len) : [0]))
+  ngClues.cols = ngRuns.cols.map((runs) => (runs.length ? runs.map((x) => x.len) : [0]))
   layoutClues()
   ngKnown.fill(-1)
   ngStamp.fill(-10)
   ngCursor = 0
   ngIdle = 0
   ngDone = false
+  ngActive = -1
   ngPhase = "image"
   ngPhaseT = 0
 }
@@ -1394,12 +1425,19 @@ ngLineGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(ng
 const nonoLines = new THREE.LineSegments(ngLineGeo, new THREE.LineBasicMaterial({ transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending }))
 field.add(nonoLines)
 
+// Highlight of the line being solved: one bright segment across the active row or column.
+const ngHiGeo = new THREE.BufferGeometry()
+ngHiGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3).setUsage(THREE.DynamicDrawUsage))
+const nonoActive = new THREE.Line(ngHiGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }))
+field.add(nonoActive)
+
 const ngHud = document.getElementById("nono-hud")
 let ngHudT = 0
 
 // One solver line per step: rows then columns, repeated. Done when a full cycle changes nothing.
 const ngSolveOne = () => {
   const idx = ngCursor % (2 * NG_N)
+  ngActive = idx
   const isRow = idx < NG_N
   const k = isRow ? idx : idx - NG_N
   const line = []
@@ -1417,10 +1455,30 @@ const ngSolveOne = () => {
     // Stuck: the rest needs a guess. Show it from the picture so the image is complete.
     for (let i = 0; i < NG_V; i++) if (ngKnown[i] < 0) { ngKnown[i] = ngPic[i]; ngStamp[i] = ngTime }
     ngDone = true
+    ngActive = -1
   }
 }
 
 const setPhase = (p) => { ngPhase = p; ngPhaseT = 0 }
+
+// Position the highlight segment on the active row or column.
+const updateHighlight = (on) => {
+  const p = ngHiGeo.attributes.position.array
+  if (!on || ngActive < 0) { nonoActive.visible = false; return }
+  nonoActive.visible = true
+  const isRow = ngActive < NG_N
+  const k = isRow ? ngActive : ngActive - NG_N
+  if (isRow) {
+    const y = ngY(k * NG_N)
+    p[0] = -ngHalf + NG_OX; p[1] = y; p[2] = 0.02
+    p[3] = ngHalf + NG_OX; p[4] = y; p[5] = 0.02
+  } else {
+    const x = ngX(k)
+    p[0] = x; p[1] = -ngHalf; p[2] = 0.02
+    p[3] = x; p[4] = ngHalf; p[5] = 0.02
+  }
+  ngHiGeo.attributes.position.needsUpdate = true
+}
 
 const updateNono = (dt) => {
   if (wN > 0.001) {
@@ -1436,27 +1494,44 @@ const updateNono = (dt) => {
   const sol = ngPhase === "solve" || ngPhase === "hold"
   const picA = ngPhase === "image" ? 1 : ngPhase === "clues" ? 1 - Math.min(1, ngPhaseT / NG_T_CLUES) : 0
   const clueA = ngPhase === "image" ? 0 : ngPhase === "clues" ? Math.min(1, ngPhaseT / NG_T_CLUES) : 1
+  updateHighlight(ngPhase === "solve" && wN > 0.001)
+
+  // Cells in the active line, so the line being worked on is visible.
+  const inLine = (i) => {
+    if (ngActive < 0) return false
+    return ngActive < NG_N ? ((i / NG_N) | 0) === ngActive : i % NG_N === ngActive - NG_N
+  }
   let determined = 0
   for (let i = 0; i < NG_V; i++) {
     let active
     if (!sol) active = ngPic[i] ? picA : 0
     else active = ngKnown[i] === 1 ? 1 : 0
     if (ngKnown[i] >= 0) determined++
-    const flash = Math.max(0, 1 - (ngTime - ngStamp[i]) * 1.5)
+    // Newly determined cells pop in: grow from nothing, then settle.
+    const age = ngTime - ngStamp[i]
+    const pop = Math.min(1, Math.max(0, age / NG_T_POP))
+    const flash = Math.max(0, 1 - age * 1.5)
     tmp.setHSL(hueOf(ngHue[i]), palette.sat, 0.64)
     const dim = 0.05
-    ngColour[i * 3] = tmp.r * active * wN + dim * wN
-    ngColour[i * 3 + 1] = tmp.g * active * wN + dim * wN
-    ngColour[i * 3 + 2] = tmp.b * active * wN + dim * wN
-    ngSize[i] = wN * (0.3 + 2.1 * active + (sol ? 0.8 * flash : 0))
+    const lit = sol && inLine(i) ? 0.12 : 0
+    ngColour[i * 3] = tmp.r * active * wN + (dim + lit) * wN
+    ngColour[i * 3 + 1] = tmp.g * active * wN + (dim + lit) * wN
+    ngColour[i * 3 + 2] = tmp.b * active * wN + (dim + lit) * wN
+    const base = wN * (0.3 + 2.1 * active)
+    ngSize[i] = sol ? base * (age < NG_T_POP ? pop : 1) + wN * 0.8 * flash : base
   }
   ngGeo.attributes.aColor.needsUpdate = true
   ngGeo.attributes.aSize.needsUpdate = true
+
+  // Clue dots: each in its run's hue; the active line's clue turns white.
   for (let q = 0; q < ngClueCount; q++) {
-    ngClueCol[q * 3] = 0.75 * clueA * wN
-    ngClueCol[q * 3 + 1] = 0.75 * clueA * wN
-    ngClueCol[q * 3 + 2] = 0.85 * clueA * wN
-    ngClueSize[q] = wN * 1.1
+    const hot = sol && ngActive >= 0 && ngClueLine[q] === ngActive
+    tmp.setHSL(hueOf(ngClueHue[q]), palette.sat, hot ? 0.9 : 0.6)
+    const k = hot ? 1 : 0.8 * clueA
+    ngClueCol[q * 3] = (hot ? 1 : tmp.r) * k * wN
+    ngClueCol[q * 3 + 1] = (hot ? 1 : tmp.g) * k * wN
+    ngClueCol[q * 3 + 2] = (hot ? 1 : tmp.b) * k * wN
+    ngClueSize[q] = wN * (hot ? 1.8 : 1.1)
   }
   ngClueGeo.attributes.aColor.needsUpdate = true
   ngClueGeo.attributes.aSize.needsUpdate = true
@@ -1825,6 +1900,7 @@ const tick = () => {
   nonoPoints.visible = wN > 0.001
   nonoLines.visible = wN > 0.001
   nonoClues.visible = wN > 0.001
+  nonoActive.visible = wN > 0.001 && ngPhase === "solve" && nonoActive.visible
   updateCells(t)
   updateWin(t)
   pointGeo.attributes.aColor.needsUpdate = true
