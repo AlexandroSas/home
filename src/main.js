@@ -2033,7 +2033,7 @@ for (let i = 0; i < KB_PTS; i++) for (let j = i + 1; j < KB_PTS; j++) {
   if (si.colour !== sj.colour || si.cubie !== sj.cubie) continue // links stay inside one small block
   const a = kbSolved[i], b = kbSolved[j]
   const d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
-  if (d > 0.5) continue
+  if (d > 0.7) continue // axis and diagonal neighbours inside a block
   kbEdges.push(i, j)
 }
 const KB_EDGES = kbEdges.length / 2
@@ -2056,7 +2056,7 @@ const kbFillGeo = new THREE.BufferGeometry()
 kbFillGeo.setAttribute("position", new THREE.BufferAttribute(kbFillPos, 3).setUsage(THREE.DynamicDrawUsage))
 kbFillGeo.setAttribute("color", new THREE.BufferAttribute(kbFillCol, 3).setUsage(THREE.DynamicDrawUsage))
 kbFillGeo.setIndex(new THREE.BufferAttribute(kbFillIdx, 1))
-const kbFill = new THREE.Mesh(kbFillGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: true }))
+const kbFill = new THREE.Mesh(kbFillGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: true }))
 kbFill.visible = false
 scene.add(kbFill)
 const kbStatusEl = document.getElementById("kb-status")
@@ -2161,7 +2161,7 @@ const updateKube = (dt) => {
   kbFillGeo.index.needsUpdate = true
   kbFillGeo.attributes.position.needsUpdate = true
   kbFillGeo.attributes.color.needsUpdate = true
-  kbFill.material.opacity = 0.9 * wK
+  kbFill.material.opacity = 0.8 * wK
 
   kbHudT += dt
   if (kbHudT > 0.25) {
