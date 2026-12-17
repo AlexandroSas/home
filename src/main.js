@@ -1230,23 +1230,12 @@ const NG_SHAPES = [
     if (q * q * q - X * X * Y * Y * Y > 0) return -1
     return Y > 0.1 ? 0.97 : 0.02                           // red lobes, deep pink point
   } },
-  { name: "diamond", f: (u, v) => {
-    if (Math.abs(u) + Math.abs(v) > 1) return -1
-    if (Math.abs(v - 0.3) < 0.035) return -1                // girdle line
-    if (v < 0.3 && Math.abs(u) < 0.035) return -1           // pavilion facet
-    return v >= 0.3 ? 0.5 : 0.56                            // cyan table, deeper pavilion
-  } },
+  { name: "diamond", f: (u, v) => (Math.abs(u) + Math.abs(v) <= 1 ? 0.5 : -1) },
   { name: "flower", f: (u, v) => {
-    if (Math.abs(u) < 0.07 && v < -0.28 && v > -1) return 0.33   // stem
-    const lx = (u - 0.27) * Math.cos(0.5) + (v + 0.62) * Math.sin(0.5)
-    const ly = -(u - 0.27) * Math.sin(0.5) + (v + 0.62) * Math.cos(0.5)
-    if ((lx * lx) / (0.26 * 0.26) + (ly * ly) / (0.12 * 0.12) <= 1) return 0.33   // leaf
-    for (let k = 0; k < 5; k++) {                            // five round petals
-      const a = Math.PI / 2 + (k * 2 * Math.PI) / 5
-      if (Math.hypot(u - 0.6 * Math.cos(a), v - 0.6 * Math.sin(a)) <= 0.26) return 0.86
-    }
-    if (Math.hypot(u, v) <= 0.22) return 0.14                // yellow centre
-    return -1
+    const r = Math.hypot(u, v)
+    if (r <= 0.24) return 0.14                              // yellow centre
+    const th = Math.atan2(v, u)
+    return r <= 0.28 + 0.62 * Math.abs(Math.cos(2.5 * th)) ? 0.86 : -1 // magenta petals
   } },
   { name: "smile", f: (u, v) => {
     if (Math.hypot(u, v) > 0.94) return -1
