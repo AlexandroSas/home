@@ -97,6 +97,8 @@ const lineMat = new THREE.LineBasicMaterial({
 let COUNT = 0
 let home = new Float32Array(0)
 let pos = new Float32Array(0)
+let rend = new Float32Array(0)   // rendered positions: physics state plus ripple height
+let nrm = new Float32Array(0)    // displacement direction per point
 let vel = new Float32Array(0)
 let aColor = new Float32Array(0)
 let aSize = new Float32Array(0)
@@ -142,6 +144,17 @@ const fillHome = () => {
     home[i * 3] = x
     home[i * 3 + 1] = y
     home[i * 3 + 2] = z
+    // Ripple displacement direction: out of the sheet for the flat spiral, radial for the sphere and random shapes.
+    if (fx.shape === 'spiral') {
+      nrm[i * 3] = 0
+      nrm[i * 3 + 1] = 0
+      nrm[i * 3 + 2] = 1
+    } else {
+      const len = Math.hypot(x, y, z) || 1
+      nrm[i * 3] = x / len
+      nrm[i * 3 + 1] = y / len
+      nrm[i * 3 + 2] = z / len
+    }
   }
 }
 
@@ -153,6 +166,8 @@ const buildGeometry = () => {
   aColor = new Float32Array(COUNT * 3)
   aSize = new Float32Array(COUNT)
   randDirs = new Float32Array(COUNT * 3)
+  nrm = new Float32Array(COUNT * 3)
+  rend = new Float32Array(COUNT * 3)
   for (let i = 0; i < COUNT; i++) {
     const u = Math.random() * 2 - 1
     const th = Math.random() * Math.PI * 2
@@ -165,11 +180,12 @@ const buildGeometry = () => {
   }
   fillHome()
   pos.set(home)
+  rend.set(pos)
 
   if (points) field.remove(points)
   if (lines) field.remove(lines)
   pointGeo = new THREE.BufferGeometry()
-  pointGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage))
+  pointGeo.setAttribute('position', new THREE.BufferAttribute(rend, 3).setUsage(THREE.DynamicDrawUsage))
   pointGeo.setAttribute('aColor', new THREE.BufferAttribute(aColor, 3))
   pointGeo.setAttribute('aSize', new THREE.BufferAttribute(aSize, 1))
   points = new THREE.Points(pointGeo, pointMat)
@@ -272,27 +288,27 @@ const tick = () => {
       vz += dz * fx.pull * f * s
     }
 
-    // Click ripples: each travelling shell pushes points outward.
-    for (const rp of ripples) {
-      const rippleR = (t - rp.t) * fx.rippleSpeed
-      const rx = px - rp.x
-      const ry = py - rp.y
-      const rz = pz - rp.z
-      const dist = Math.sqrt(rx * rx + ry * ry + rz * rz) + 1e-6
-      const diff = (dist - rippleR) / RIPPLE_WIDTH
-      if (Math.abs(diff) < 1) {
-        const w = Math.cos(diff * Math.PI * 0.5) * fx.kick * s / dist
-        vx += rx * w
-        vy += ry * w
-        vz += rz * w
-      }
-    }
-
     vx *= damp; vy *= damp; vz *= damp
     pos[k] = px + vx * s
     pos[k + 1] = py + vy * s
     pos[k + 2] = pz + vz * s
     vel[k] = vx; vel[k + 1] = vy; vel[k + 2] = vz
+
+    // Height field: each shell adds a cosine bump at its front, decaying with distance.
+    // Shells add linearly (superposition), so overlapping fronts sum.
+    let H = 0
+    for (const rp of ripples) {
+      const rx = pos[k] - rp.x
+      const ry = pos[k + 1] - rp.y
+      const rz = pos[k + 2] - rp.z
+      const dist = Math.sqrt(rx * rx + ry * ry + rz * rz)
+      const front = (t - rp.t) * fx.rippleSpeed
+      const diff = (dist - front) / RIPPLE_WIDTH
+      if (Math.abs(diff) < 1) H += (Math.cos(diff * Math.PI * 0.5) * fx.kick) / Math.sqrt(1 + dist)
+    }
+    rend[k] = pos[k] + nrm[k] * H
+    rend[k + 1] = pos[k + 1] + nrm[k + 1] * H
+    rend[k + 2] = pos[k + 2] + nrm[k + 2] * H
   }
   pointGeo.attributes.position.needsUpdate = true
 
@@ -307,8 +323,8 @@ const tick = () => {
         if (j >= COUNT) continue
         const a = i * 3
         const b = j * 3
-        linePos[o++] = pos[a]; linePos[o++] = pos[a + 1]; linePos[o++] = pos[a + 2]
-        linePos[o++] = pos[b]; linePos[o++] = pos[b + 1]; linePos[o++] = pos[b + 2]
+        linePos[o++] = rend[a]; linePos[o++] = rend[a + 1]; linePos[o++] = rend[a + 2]
+        linePos[o++] = rend[b]; linePos[o++] = rend[b + 1]; linePos[o++] = rend[b + 2]
       }
     }
     lineGeo.setDrawRange(0, o / 3)

@@ -465,18 +465,20 @@ demo('c-ray', (d) => {
   ctx.fillText(`${i18n.t('cv.hit')} (${hx.toFixed(2)}, ${hy.toFixed(2)}, 0)   ${i18n.t('cv.move')}`, 12, h - 12)
 }, { pointer: true })
 
-// ---------- 08: Click ripple shells (several at once) ----------
+// ---------- 08: Click ripple height field (superposition) ----------
+// h(x,t) = sum over rings k of A cos(pi/2 (d_k - rho_k)/w) / sqrt(1 + d_k), only where |d_k - rho_k| < w.
+// Rings add linearly, so a crossing point gets the sum of both heights.
 demo('c-ripple', (d) => {
   const { ctx, w, h, t } = d
   const m = Math.min(w, h)
-  const U = m * 0.22      // shell speed, px per second
-  const WID = m * 0.14    // shell width, px
-  const K = 10            // kick strength, px
+  const U = m * 0.22      // ring speed, px per second
+  const WID = m * 0.14    // ring width w, px
+  const A = 14            // amplitude, px
   const LIFE = 3.5
-  const shells = (d.ripples || []).filter((rp) => t - rp.t0 < LIFE)
-  d.ripples = shells
+  const rings = (d.ripples || []).filter((rp) => t - rp.t0 < LIFE)
+  d.ripples = rings
 
-  for (const rp of shells) {
+  for (const rp of rings) {
     ctx.strokeStyle = RGB('accent', 0.3)
     ctx.beginPath()
     ctx.arc(rp.x, rp.y, U * (t - rp.t0), 0, Math.PI * 2)
@@ -485,36 +487,30 @@ demo('c-ripple', (d) => {
 
   const cols = 36
   const rows = 20
+  let peak = 0
   for (let c = 0; c < cols; c++) {
     for (let r = 0; r < rows; r++) {
-      const x0 = (w * (c + 0.5)) / cols
+      const x = (w * (c + 0.5)) / cols
       const y0 = (h * (r + 0.5)) / rows
-      let x = x0
-      let y = y0
-      let kickSum = 0
-      for (const rp of shells) {
-        const Rr = U * (t - rp.t0)
-        const dx = x0 - rp.x
+      let H = 0
+      for (const rp of rings) {
+        const dx = x - rp.x
         const dy = y0 - rp.y
-        const dist = Math.hypot(dx, dy) + 1e-6
-        const diff = (dist - Rr) / WID
-        if (Math.abs(diff) < 1) {
-          const kick = Math.cos((diff * Math.PI) / 2) * K
-          x += (dx / dist) * kick
-          y += (dy / dist) * kick
-          kickSum += Math.abs(kick)
-        }
+        const dist = Math.hypot(dx, dy)
+        const diff = (dist - U * (t - rp.t0)) / WID
+        if (Math.abs(diff) < 1) H += (Math.cos((diff * Math.PI) / 2) * A) / Math.sqrt(1 + (10 * dist) / m)
       }
-      ctx.fillStyle = kickSum > 0.5 ? COL.warm : RGB('accent', 0.45)
+      peak = Math.max(peak, Math.abs(H))
+      ctx.fillStyle = Math.abs(H) > A * 0.5 ? COL.warm : RGB('accent', 0.45)
       ctx.beginPath()
-      ctx.arc(x, y, 1.4 + kickSum * 0.08, 0, Math.PI * 2)
+      ctx.arc(x, y0 - H, 1.4 + Math.abs(H) * 0.08, 0, Math.PI * 2)
       ctx.fill()
     }
   }
 
   ctx.font = FONT
   ctx.fillStyle = COL.text
-  ctx.fillText(shells.length ? `${i18n.t('cv.shell')} × ${shells.length}` : i18n.t('cv.fire'), 12, h - 12)
+  ctx.fillText(rings.length ? `${i18n.t('cv.shell')} × ${rings.length} · max h ${peak.toFixed(1)} px` : i18n.t('cv.fire'), 12, h - 12)
 }, { animate: true, click: true })
 
 // Tilt is off by default. Turn on with tilt.attach() in the console.

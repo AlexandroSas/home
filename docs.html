@@ -338,27 +338,31 @@ field.worldToLocal(cursor)               // into the rotating field's space</cod
 
           <h3 data-i18n="s8.h3" class="pt-6 text-xl font-semibold">Click ripple</h3>
           <p data-i18n="s8.p3" class="leading-relaxed text-gray-300">
-            A click starts a shell that grows at speed <code>u</code>. Points the shell passes get
-            a kick along their radial direction. The kick follows a cosine bump, so it rises and
-            falls smoothly as the shell passes.
+            Each click starts a ring that grows at speed <code>u</code>. A ring adds a cosine height
+            bump to the points it passes, damped by <code>1/√(1+d)</code>. Bumps add linearly, so where
+            two rings cross the height is the sum of both.
           </p>
 
           <div class="tex-grid">
-  <div class="tex-row"><div class="tex">\rho(t) = u\,(t - t_0)</div><p class="tex-say" data-i18n="say.29"></p></div>
-  <div class="tex-row"><div class="tex">\text{kick if } |\text{dist} - \rho| &lt; w</div><p class="tex-say" data-i18n="say.30"></p></div>
-  <div class="tex-row"><div class="tex">K\cos\!\left(\dfrac{\pi}{2}\cdot\dfrac{\text{dist} - \rho}{w}\right)</div><p class="tex-say" data-i18n="say.31"></p></div>
+  <div class="tex-row"><div class="tex">\rho_k(t) = u\,(t - t_k)</div><p class="tex-say" data-i18n="say.29"></p></div>
+  <div class="tex-row"><div class="tex">\text{active if } |d_k - \rho_k| &lt; w</div><p class="tex-say" data-i18n="say.30"></p></div>
+  <div class="tex-row"><div class="tex">h(\mathbf{x},t) = \sum_k \dfrac{A\cos\!\left(\frac{\pi}{2}\cdot\frac{d_k - \rho_k}{w}\right)}{\sqrt{1 + d_k}}</div><p class="tex-say" data-i18n="say.31"></p></div>
           </div>
 <p class="tex-key" data-i18n="key.9"></p>
           <figure class="demo">
             <div class="demo-head"><span data-i18n="dm.rip.h1">Interactive · ripple</span><span data-i18n="dm.rip.h2">click to fire</span></div>
             <canvas id="c-ripple" class="demo-canvas demo-tall"></canvas>
           </figure>
-          <pre><code class="language-javascript">const rippleR = (t - rippleT) * RIPPLE_SPEED
-const diff = (dist - rippleR) / RIPPLE_WIDTH
-if (Math.abs(diff) &lt; 1) {
-  const w = Math.cos(diff * Math.PI * 0.5) * RIPPLE_KICK * s / dist
-  vx += rx * w   // rx = px - ripple.x, pushes outward
-}</code></pre>
+          <pre><code class="language-javascript">// one term per ring k, summed into the height
+let H = 0
+for (const rp of ripples) {
+  const dist = distance(p, rp)          // d_k
+  const diff = (dist - (t - rp.t) * SPEED) / WIDTH
+  if (Math.abs(diff) &lt; 1) {
+    H += Math.cos(diff * Math.PI * 0.5) * KICK / Math.sqrt(1 + dist)
+  }
+}
+p.add(normal.multiplyScalar(H))        // lift along the surface normal</code></pre>
         </section>
 
         <!-- 09 DEPLOY -->
