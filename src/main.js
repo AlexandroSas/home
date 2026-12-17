@@ -621,6 +621,18 @@ lifeGeo.setAttribute("aColor", new THREE.BufferAttribute(lifeCol, 3).setUsage(TH
 lifeGeo.setAttribute("aSize", new THREE.BufferAttribute(lifeSize, 1).setUsage(THREE.DynamicDrawUsage))
 field.add(new THREE.Points(lifeGeo, pointMat))
 
+// Cell edges: one line per row and column of the grid, dim, so the cells read as a grid.
+const lifeEdgePos = new Float32Array((LIFE_N + 1) * 12)
+for (let i = 0; i <= LIFE_N; i++) {
+  const p = (i - LIFE_N / 2) * LIFE_CELL
+  const e = LIFE_EXTENT
+  lifeEdgePos.set([p, -e, 0, p, e, 0, -e, p, 0, e, p, 0], i * 12)
+}
+const lifeEdgeGeo = new THREE.BufferGeometry()
+lifeEdgeGeo.setAttribute("position", new THREE.BufferAttribute(lifeEdgePos, 3))
+const lifeLines = new THREE.LineSegments(lifeEdgeGeo, new THREE.LineBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }))
+field.add(lifeLines)
+
 let lifeT = 0
 let lifeStill = 0
 const lifeSeed = () => {
@@ -685,15 +697,17 @@ const updateLife = (dt) => {
     if (lifeT >= LIFE_STEP) { lifeT -= LIFE_STEP; lifeGeneration() }
     if (lifeDown && toPlane()) lifePaint(field.worldToLocal(hit.clone()))
   }
-  tmp.setHSL(hueOf(0.6), palette.sat, 0.6)
+  tmp.setHSL(hueOf(0.6), palette.sat, 0.72)
+  lifeLines.material.color.setHSL(hueOf(0.6), palette.sat, 0.5)
+  lifeLines.material.opacity = 0.22 * wL
   const r = tmp.r
   const g = tmp.g
   const b = tmp.b
   for (let i = 0; i < LIFE_N * LIFE_N; i++) {
     const on = life[i]
     const fresh = on && lifeAge[i] < 3 ? 1 : 0
-    const k = on ? (fresh ? 1 : 0.55) : 0
-    lifeSize[i] = on ? (1.1 + 0.6 * fresh) * wL : 0
+    const k = on ? (fresh ? 1 : 0.85) : 0
+    lifeSize[i] = on ? (1.4 + 0.6 * fresh) * wL : 0
     lifeCol[i * 3] = r * k
     lifeCol[i * 3 + 1] = g * k
     lifeCol[i * 3 + 2] = b * k

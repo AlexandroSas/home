@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+    <meta name="description" content="How the game of life on the Alexandro Sas homepage is built: Conway's rules on a torus, the drawn grid, reseeding and drawing, with interactive demos." />
+    <title>How the game of life is built · Alexandro Sas</title>
+  </head>
+  <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
+
+    <div class="mx-auto grid max-w-6xl gap-10 px-6 py-10 md:grid-cols-[200px_1fr] md:px-10">
+
+      <!-- SIDEBAR -->
+      <aside class="md:sticky md:top-10 md:self-start">
+        <div class="flex items-center justify-between gap-4">
+          <a href="index.html" data-i18n="nav.home" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
+          <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
+        </div>
+        <div class="mt-3">
+          <select data-setting="theme" class="select select-sm w-full" aria-label="Theme">
+                <option value="violet" data-i18n="theme.violet">Violet &amp; gold</option>
+                <option value="ocean" data-i18n="theme.ocean">Ocean &amp; coral</option>
+                <option value="forest" data-i18n="theme.forest">Forest &amp; mint</option>
+                <option value="contrast" data-i18n="theme.contrast">High contrast</option>
+                <option value="crimson" data-i18n="theme.crimson">Crimson &amp; silver</option>
+                <option value="indigo" data-i18n="theme.indigo">Indigo &amp; rose</option>
+              </select>
+              <select data-setting="cvd" class="select select-sm w-full" aria-label="Colour vision">
+                <option value="none" data-i18n="cvd.none">Colour vision: normal</option>
+                <option value="protanopia" data-i18n="cvd.protan">Protanopia (red-blind)</option>
+                <option value="deuteranopia" data-i18n="cvd.deutan">Deuteranopia (green-blind)</option>
+                <option value="tritanopia" data-i18n="cvd.tritan">Tritanopia (blue-blind)</option>
+                <option value="achromatopsia" data-i18n="cvd.achro">Greyscale</option>
+              </select>
+        </div>
+        <p data-i18n="nav.contents" class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <nav class="mt-3 flex flex-col gap-1 text-sm">
+          <a href="#l1" data-i18n="lf.nav.1" class="navlink">01 Requirements</a>
+          <a href="#l2" data-i18n="lf.nav.2" class="navlink">02 Rules</a>
+          <a href="#l3" data-i18n="lf.nav.3" class="navlink">03 Grid</a>
+          <a href="#l4" data-i18n="lf.nav.4" class="navlink">04 Reseed</a>
+          <a href="#l5" data-i18n="lf.nav.5" class="navlink">05 Draw</a>
+          <a href="#l6" data-i18n="lf.nav.6" class="navlink">06 Deploy</a>
+        </nav>
+      </aside>
+
+      <!-- CONTENT -->
+      <article class="min-w-0 space-y-28">
+
+        <header class="space-y-4">
+          <p data-i18n="lf.kicker" class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 04</p>
+          <h1 data-i18n="lf.title" class="text-4xl md:text-6xl font-bold tracking-tight">How the game of life is built</h1>
+          <p data-i18n="lf.intro" class="max-w-2xl leading-relaxed text-gray-300">
+            The fourth project on the homepage. Conway's rules run on a grid that wraps at the
+            edges, so it is a torus. Each cell is drawn as a point, and the grid is drawn as faint
+            lines, so the structure stays readable on dark. Scroll to it and the grid fades in.
+          </p>
+        </header>
+
+        <!-- 01 REQUIREMENTS -->
+        <section id="l1" class="space-y-6">
+          <div>
+            <p data-i18n="lf.l1" class="step-label">Step 01</p>
+            <h2 data-i18n="lf.s1.h" class="mt-2 text-3xl font-semibold">Requirements</h2>
+            <p data-i18n="lf.s1.p" class="mt-3 leading-relaxed text-gray-300">Four goals for the fourth project.</p>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span data-i18n="lf.c1.t" class="card-title">Real rules</span><span data-i18n="lf.c1.x" class="card-text">Conway's rules, unchanged: births on three neighbours, survival on two or three.</span></li>
+            <li class="card"><span data-i18n="lf.c2.t" class="card-title">No edges</span><span data-i18n="lf.c2.x" class="card-text">The grid wraps, so gliders cross the border and keep going.</span></li>
+            <li class="card"><span data-i18n="lf.c3.t" class="card-title">Visible grid</span><span data-i18n="lf.c3.x" class="card-text">Live cells are points; the cell edges are faint lines. Both fade with the scroll.</span></li>
+            <li class="card"><span data-i18n="lf.c4.t" class="card-title">Hands on</span><span data-i18n="lf.c4.x" class="card-text">Click or drag to draw live cells. A grid that goes still is reseeded.</span></li>
+          </ul>
+        </section>
+
+        <!-- 02 RULES -->
+        <section id="l2" class="space-y-6">
+          <div>
+            <p data-i18n="lf.l2" class="step-label">Step 02</p>
+            <h2 data-i18n="lf.s2.h" class="mt-2 text-3xl font-semibold">Rules: count, then decide</h2>
+            <p data-i18n="lf.s2.p" class="mt-3 leading-relaxed text-gray-300">
+              Each generation counts the live neighbours <code>n</code> of every cell, all at once.
+              Wrapping means the neighbour of a cell on the left edge is on the right edge.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\text{next} = \begin{cases} 1 & \text{if } n = 3 \\ \text{alive} \wedge n = 2 & \\ 0 & \text{otherwise} \end{cases}</div><p class="tex-say" data-i18n="lf.say.1"></p></div>
+            <div class="tex-row"><div class="tex">x' = (x + dx + N) \bmod N</div><p class="tex-say" data-i18n="lf.say.2"></p></div>
+          </div>
+          <pre><code class="language-javascript">let n = 0
+for (let dy = -1; dy &lt;= 1; dy++)
+  for (let dx = -1; dx &lt;= 1; dx++)
+    if (dx || dy) n += life[((y + dy + N) % N) * N + ((x + dx + N) % N)]
+const next = alive ? (n === 2 || n === 3 ? 1 : 0) : (n === 3 ? 1 : 0)</code></pre>
+          <p class="tex-key" data-i18n="lf.key.2"></p>
+        </section>
+
+        <!-- 03 GRID -->
+        <section id="l3" class="space-y-6">
+          <div>
+            <p data-i18n="lf.l3" class="step-label">Step 03</p>
+            <h2 data-i18n="lf.s3.h" class="mt-2 text-3xl font-semibold">Grid: points and lines</h2>
+            <p data-i18n="lf.s3.p" class="mt-3 leading-relaxed text-gray-300">
+              Cell centres are points, spaced evenly over a square of side <code>2E</code>. The cell
+              edges are one line per row and column, drawn dim. Both use the same mix weight as the
+              other projects, so they cross-fade with the scroll.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">s = \dfrac{2E}{N}, \qquad x_i = \left(i - \dfrac{N}{2} + \dfrac{1}{2}\right) s</div><p class="tex-say" data-i18n="lf.say.3"></p></div>
+          </div>
+          <pre><code class="language-javascript">const cell = (2 * EXTENT) / N
+pos[i * 3]     = ((i % N) - N / 2 + 0.5) * cell
+pos[i * 3 + 1] = (Math.floor(i / N) - N / 2 + 0.5) * cell</code></pre>
+        </section>
+
+        <!-- 04 RESEED -->
+        <section id="l4" class="space-y-6">
+          <div>
+            <p data-i18n="lf.l4" class="step-label">Step 04</p>
+            <h2 data-i18n="lf.s4.h" class="mt-2 text-3xl font-semibold">Reseed: never a dead screen</h2>
+            <p data-i18n="lf.s4.p" class="mt-3 leading-relaxed text-gray-300">
+              A random soup starts at 30% density. If the grid empties, or if nothing changes for 40
+              generations (a still life or a frozen mix), the soup is rolled again. The screen always
+              has something moving.
+            </p>
+          </div>
+          <pre><code class="language-javascript">lifeStill = changed === 0 ? lifeStill + 1 : 0
+if (pop === 0 || lifeStill > 40) lifeSeed()</code></pre>
+        </section>
+
+        <!-- 05 DRAW -->
+        <section id="l5" class="space-y-6">
+          <div>
+            <p data-i18n="lf.l5" class="step-label">Step 05</p>
+            <h2 data-i18n="lf.s5.h" class="mt-2 text-3xl font-semibold">Draw: a disc under the pointer</h2>
+            <p data-i18n="lf.s5.p" class="mt-3 leading-relaxed text-gray-300">
+              Pointer down starts drawing. While the button is held, every frame switches on a disc of
+              radius 2 cells at the pointer. The pointer is mapped onto the grid through the plane of
+              the field, so drawing works at any scroll position.
+            </p>
+          </div>
+          <pre><code class="language-javascript">const gx = Math.floor(local.x / cell + N / 2)
+const gy = Math.floor(local.y / cell + N / 2)   // then switch on cells with dx² + dy² ≤ 4</code></pre>
+        </section>
+
+        <!-- 06 DEPLOY -->
+        <section id="l6" class="space-y-6">
+          <div>
+            <p data-i18n="lf.l6" class="step-label">Step 06</p>
+            <h2 data-i18n="lf.s6.h" class="mt-2 text-3xl font-semibold">Deploy</h2>
+            <p data-i18n="lf.s6.p" class="mt-3 leading-relaxed text-gray-300">
+              Four projects, one build. The homepage stage is fixed and the scroll mix moves between
+              them. Each project links to its own build log:
+              <a href="docs.html" class="text-[var(--accent2)] hover:text-white">the sphere</a>,
+              <a href="docs-torus.html" class="text-[var(--accent2)] hover:text-white">the torus</a>,
+              <a href="docs-creatures.html" class="text-[var(--accent2)] hover:text-white">the colony</a>, and this page.
+            </p>
+          </div>
+        </section>
+
+      </article>
+    </div>
+
+    <script type="module" src="./src/docs.js"></script>
+  </body>
+</html>
