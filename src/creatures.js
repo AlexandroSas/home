@@ -391,6 +391,7 @@ export function stepWorld(W, dt) {
       if (!W.foodOn[f]) continue
       if (Math.hypot(W.food[f * 2] - nx, W.food[f * 2 + 1] - ny) < eatR) {
         W.foodOn[f] = 0
+        if (W.carn[k]) W.carn[k] = 0 // carnivore that eats food turns herbivore
         W.hp[k] = Math.min(st.hpMax, W.hp[k] + 30 * st.strength)
         W.eaten[k] += 1
         break
