@@ -8,14 +8,23 @@ import { enhanceSelects } from './dropdown.js'
 const PHI = (1 + Math.sqrt(5)) / 2
 const GOLDEN_ANGLE = 2 * Math.PI * (1 - 1 / PHI)
 const GOLDEN_CONJ = 1 / PHI
+const TAU = Math.PI * 2
+const fract = (x) => x - Math.floor(x)
+const clamp01 = (x) => Math.min(1, Math.max(0, x))
 
 const RADIUS = 3
 const LINKS = [8, 13]              // Fibonacci offsets for neighbour links
 const RIPPLE_WIDTH = 0.6
+const LINK_MAX = 1.5               // links longer than this are hidden
+
+// Project 2: golden torus. Same point count, different maths.
+const TORUS_R = 2.3                // major radius
+const TORUS_r = 0.85               // tube radius
+const TORUS_FLOW = 0.25            // base flow speed, rad/s, sped up on the inner tube
 
 // User-tunable effects. Every value is read live by the animation loop.
 const DEFAULTS = {
-  shape: 'sphere',                 // sphere | spiral | random
+  shape: 'sphere',                 // sphere | spiral | random (project 1 only)
   count: 1597,                     // Fibonacci number
   stepDeg: 137.508,                // spiral step (golden angle)
   pull: 0.02,                      // pull toward cursor
@@ -92,12 +101,19 @@ const lineMat = new THREE.LineBasicMaterial({
   blending: THREE.AdditiveBlending,
 })
 
-// Field state. Rebuilt when count changes; home shape can change any time.
+// Field state. Rebuilt when count changes.
+// homeA / nrmA / colA: project 1 (sphere, spiral or random).
+// colB: project 2 (golden torus) colour. Its positions are evaluated per frame because they flow.
+// home / nrm / aColor: blend of the two projects by mix, used by the physics and the renderer.
 let COUNT = 0
+let homeA = new Float32Array(0)
+let nrmA = new Float32Array(0)
+let colA = new Float32Array(0)
+let colB = new Float32Array(0)
 let home = new Float32Array(0)
+let nrm = new Float32Array(0)
 let pos = new Float32Array(0)
 let rend = new Float32Array(0)   // rendered positions: physics state plus ripple height
-let nrm = new Float32Array(0)    // displacement direction per point
 let vel = new Float32Array(0)
 let aColor = new Float32Array(0)
 let aSize = new Float32Array(0)
@@ -109,15 +125,30 @@ let linePosAttr = null
 let points = null
 let lines = null
 const tmp = new THREE.Color()
+const torusOut = new Float64Array(6)
 
-const colourOf = (i) => {
+// Project mix: 0 = sphere, 1 = torus. Driven by scroll, smoothed for inertia.
+let mix = 0
+let mixTarget = 0
+let lastSide = 0
+
+const colourA = (i) => {
   tmp.setHSL(((palette.hueBase + palette.hueSpan * ((i * GOLDEN_CONJ) % 1)) / 360) % 1, palette.sat, 0.62)
-  aColor[i * 3] = tmp.r
-  aColor[i * 3 + 1] = tmp.g
-  aColor[i * 3 + 2] = tmp.b
+  colA[i * 3] = tmp.r
+  colA[i * 3 + 1] = tmp.g
+  colA[i * 3 + 2] = tmp.b
 }
 
-// Target positions for the current shape.
+// Torus colour follows the tube angle v, so the hue wraps around the tube.
+const colourB = (i) => {
+  const v = TAU * fract(i / (PHI * PHI))
+  tmp.setHSL(((palette.hueBase + palette.hueSpan * (v / TAU)) / 360) % 1, palette.sat, 0.6)
+  colB[i * 3] = tmp.r
+  colB[i * 3 + 1] = tmp.g
+  colB[i * 3 + 2] = tmp.b
+}
+
+// Project 1 target positions for the current shape.
 const fillHome = () => {
   const stepRad = (fx.stepDeg * Math.PI) / 180
   for (let i = 0; i < COUNT; i++) {
@@ -140,32 +171,36 @@ const fillHome = () => {
       y = yy * RADIUS
       z = Math.sin(a) * r * RADIUS
     }
-    home[i * 3] = x
-    home[i * 3 + 1] = y
-    home[i * 3 + 2] = z
-    // Ripple displacement direction: out of the sheet for the flat spiral, radial for the sphere and random shapes.
+    homeA[i * 3] = x
+    homeA[i * 3 + 1] = y
+    homeA[i * 3 + 2] = z
+    // Ripple displacement direction: out of the sheet for the flat spiral, radial otherwise.
     if (fx.shape === 'spiral') {
-      nrm[i * 3] = 0
-      nrm[i * 3 + 1] = 0
-      nrm[i * 3 + 2] = 1
+      nrmA[i * 3] = 0
+      nrmA[i * 3 + 1] = 0
+      nrmA[i * 3 + 2] = 1
     } else {
       const len = Math.hypot(x, y, z) || 1
-      nrm[i * 3] = x / len
-      nrm[i * 3 + 1] = y / len
-      nrm[i * 3 + 2] = z / len
+      nrmA[i * 3] = x / len
+      nrmA[i * 3 + 1] = y / len
+      nrmA[i * 3 + 2] = z / len
     }
   }
 }
 
 const buildGeometry = () => {
   COUNT = fx.count
+  homeA = new Float32Array(COUNT * 3)
+  nrmA = new Float32Array(COUNT * 3)
+  colA = new Float32Array(COUNT * 3)
+  colB = new Float32Array(COUNT * 3)
   home = new Float32Array(COUNT * 3)
+  nrm = new Float32Array(COUNT * 3)
   pos = new Float32Array(COUNT * 3)
   vel = new Float32Array(COUNT * 3)
   aColor = new Float32Array(COUNT * 3)
   aSize = new Float32Array(COUNT)
   randDirs = new Float32Array(COUNT * 3)
-  nrm = new Float32Array(COUNT * 3)
   rend = new Float32Array(COUNT * 3)
   for (let i = 0; i < COUNT; i++) {
     const u = Math.random() * 2 - 1
@@ -175,9 +210,13 @@ const buildGeometry = () => {
     randDirs[i * 3 + 1] = u
     randDirs[i * 3 + 2] = Math.sin(th) * r
     aSize[i] = 0.6 + 0.8 * ((i * PHI) % 1)
-    colourOf(i)
+    colourA(i)
+    colourB(i)
   }
   fillHome()
+  home.set(homeA)
+  nrm.set(nrmA)
+  aColor.set(colA)
   pos.set(home)
   rend.set(pos)
 
@@ -185,7 +224,7 @@ const buildGeometry = () => {
   if (lines) field.remove(lines)
   pointGeo = new THREE.BufferGeometry()
   pointGeo.setAttribute('position', new THREE.BufferAttribute(rend, 3).setUsage(THREE.DynamicDrawUsage))
-  pointGeo.setAttribute('aColor', new THREE.BufferAttribute(aColor, 3))
+  pointGeo.setAttribute('aColor', new THREE.BufferAttribute(aColor, 3).setUsage(THREE.DynamicDrawUsage))
   pointGeo.setAttribute('aSize', new THREE.BufferAttribute(aSize, 1))
   points = new THREE.Points(pointGeo, pointMat)
   field.add(points)
@@ -199,18 +238,61 @@ const buildGeometry = () => {
 }
 buildGeometry()
 
+// Project 2 point i at flow time t: golden spacing on the tube (v) and around it (u).
+// The flow rate depends on the tube angle, so the inner tube turns faster than the outer.
+// Writes point into out[0..2] and surface normal into out[3..5].
+const torusPoint = (i, t, out) => {
+  const u0 = TAU * fract(i / PHI)
+  const v = TAU * fract(i / (PHI * PHI))
+  const u = u0 + TORUS_FLOW * (1 + 0.5 * Math.cos(v)) * t
+  const ring = TORUS_R + TORUS_r * Math.cos(v)
+  out[0] = ring * Math.cos(u)
+  out[1] = ring * Math.sin(u)
+  out[2] = TORUS_r * Math.sin(v)
+  out[3] = Math.cos(v) * Math.cos(u)
+  out[4] = Math.cos(v) * Math.sin(u)
+  out[5] = Math.sin(v)
+}
+
+// Blend project 1 and project 2 into home, nrm and colour.
+const blendHome = (e, t) => {
+  const f = 1 - e
+  for (let i = 0; i < COUNT; i++) {
+    const k = i * 3
+    torusPoint(i, t, torusOut)
+    home[k] = homeA[k] * f + torusOut[0] * e
+    home[k + 1] = homeA[k + 1] * f + torusOut[1] * e
+    home[k + 2] = homeA[k + 2] * f + torusOut[2] * e
+    nrm[k] = nrmA[k] * f + torusOut[3] * e
+    nrm[k + 1] = nrmA[k + 1] * f + torusOut[4] * e
+    nrm[k + 2] = nrmA[k + 2] * f + torusOut[5] * e
+    aColor[k] = colA[k] * f + colB[k] * e
+    aColor[k + 1] = colA[k + 1] * f + colB[k + 1] * e
+    aColor[k + 2] = colA[k + 2] * f + colB[k + 2] * e
+  }
+}
+
 // Pointer state. Cursor is projected to the z=0 plane (field equator).
 const pointer = new THREE.Vector2()
 const raycaster = new THREE.Raycaster()
 const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)
 const hit = new THREE.Vector3()
 const cursor = new THREE.Vector3(1e6, 1e6, 1e6)
-const ripples = [] // {x, y, z, t}: one shell per click, all live at once
+const ripples = [] // {x, y, z, t, reach}: one shell per click or switch, all live at once
 let hasPointer = false
 
 const toPlane = () => {
   raycaster.setFromCamera(pointer, camera)
   return raycaster.ray.intersectPlane(plane, hit)
+}
+
+// Start a shell at a local point. It lives until its front leaves the visible area.
+const addRipple = (p, t) => {
+  const halfH = camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+  const halfW = halfH * camera.aspect
+  const reach = Math.hypot(halfW, halfH) + Math.hypot(p.x, p.y)
+  ripples.push({ x: p.x, y: p.y, z: p.z, t, reach })
+  if (ripples.length > 10) ripples.shift()
 }
 
 window.addEventListener('pointermove', (e) => {
@@ -219,17 +301,9 @@ window.addEventListener('pointermove', (e) => {
 })
 
 window.addEventListener('pointerdown', (e) => {
-  if (e.target.closest && e.target.closest('#fx')) return // panel clicks do not ripple
+  if (e.target.closest && e.target.closest('#fx, #dots, a, button, select')) return // UI clicks do not ripple
   pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1)
-  if (toPlane()) {
-    const p = field.worldToLocal(hit.clone())
-    // Reach: farthest visible point from the click. Ring dies once its front passes it.
-    const halfH = camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
-    const halfW = halfH * camera.aspect
-    const reach = Math.hypot(halfW, halfH) + Math.hypot(p.x, p.y)
-    ripples.push({ x: p.x, y: p.y, z: p.z, t: clock.elapsedTime, reach })
-    if (ripples.length > 10) ripples.shift()
-  }
+  if (toPlane()) addRipple(field.worldToLocal(hit.clone()), clock.elapsedTime)
 })
 
 const resize = () => {
@@ -242,6 +316,27 @@ const resize = () => {
 window.addEventListener('resize', resize)
 resize()
 
+// ---------- Scroll: project switch ----------
+const track = document.querySelector('#track')
+const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2')]
+const dots = [...document.querySelectorAll('#dots button')]
+const scrollMax = () => Math.max(1, track.offsetHeight - window.innerHeight)
+
+dots.forEach((btn, idx) => {
+  btn.addEventListener('click', () => window.scrollTo({ top: idx * scrollMax(), behavior: 'smooth' }))
+})
+
+// Copy and dots follow the mix, so text crossfades with the points.
+const applyCopy = (e) => {
+  copies[0].style.opacity = String(1 - e)
+  copies[0].style.transform = `translateY(${(-e * 18).toFixed(1)}px)`
+  copies[0].style.visibility = e > 0.98 ? 'hidden' : 'visible'
+  copies[1].style.opacity = String(e)
+  copies[1].style.transform = `translateY(${((1 - e) * 18).toFixed(1)}px)`
+  copies[1].style.visibility = e < 0.02 ? 'hidden' : 'visible'
+  dots.forEach((d, idx) => d.classList.toggle('is-on', idx === (e >= 0.5 ? 1 : 0)))
+}
+
 const clock = new THREE.Clock()
 const tiltTarget = new THREE.Vector2()
 
@@ -251,6 +346,19 @@ const tick = () => {
   const t = clock.elapsedTime
   const damp = Math.pow(fx.damping, s)
   const R2 = fx.reach * fx.reach
+
+  // Scroll to mix: the switch happens over the middle of the track, smoothstepped.
+  const p = clamp01(window.scrollY / scrollMax())
+  const u = clamp01((p - 0.3) / 0.4)
+  mixTarget = u * u * (3 - 2 * u)
+  mix += (mixTarget - mix) * Math.min(1, 0.06 * s)
+  if (Math.abs(mixTarget - mix) < 1e-4) mix = mixTarget
+  const side = p >= 0.5 ? 1 : 0
+  if (side !== lastSide) {
+    lastSide = side
+    addRipple({ x: 0, y: 0, z: 0 }, t) // shockwave from the centre on every switch
+  }
+  applyCopy(mix)
 
   // Spin, pointer tilts the whole field.
   tiltTarget.set(-pointer.y * 0.15, pointer.x * 0.15)
@@ -268,6 +376,19 @@ const tick = () => {
     if ((t - ripples[r].t) * fx.rippleSpeed > ripples[r].reach) ripples.splice(r, 1)
   }
 
+  // Target shape: sphere, torus, or a blend of both.
+  if (mix <= 0) {
+    home.set(homeA)
+    nrm.set(nrmA)
+    aColor.set(colA)
+  } else {
+    blendHome(mix, t)
+  }
+  pointGeo.attributes.aColor.needsUpdate = true
+
+  // Project 2 pushes the cursor away; project 1 pulls it in.
+  const pull = fx.pull * (1 - 2 * mix)
+
   for (let k = 0; k < COUNT * 3; k += 3) {
     const i = k / 3
     const px = pos[k], py = pos[k + 1], pz = pos[k + 2]
@@ -279,16 +400,16 @@ const tick = () => {
     vy += (home[k + 1] * br - py) * fx.spring * s
     vz += (home[k + 2] * br - pz) * fx.spring * s
 
-    // Cursor: pull plus vortex swirl.
+    // Cursor: pull (or push) plus vortex swirl.
     const dx = cursor.x - px
     const dy = cursor.y - py
     const dz = cursor.z - pz
     const d2 = dx * dx + dy * dy + dz * dz
     if (d2 < R2) {
       const f = (1 - d2 / R2) ** 2
-      vx += (dx * fx.pull - dy * fx.swirl) * f * s
-      vy += (dy * fx.pull + dx * fx.swirl) * f * s
-      vz += dz * fx.pull * f * s
+      vx += (dx * pull - dy * fx.swirl) * f * s
+      vy += (dy * pull + dx * fx.swirl) * f * s
+      vz += dz * pull * f * s
     }
 
     vx *= damp; vy *= damp; vz *= damp
@@ -326,8 +447,16 @@ const tick = () => {
         if (j >= COUNT) continue
         const a = i * 3
         const b = j * 3
+        // Long links jump across the shape (torus, mid-morph). Collapse them to a point.
+        const lx = rend[b] - rend[a]
+        const ly = rend[b + 1] - rend[a + 1]
+        const lz = rend[b + 2] - rend[a + 2]
+        const far = lx * lx + ly * ly + lz * lz > LINK_MAX * LINK_MAX
+        const ex = far ? rend[a] : rend[b]
+        const ey = far ? rend[a + 1] : rend[b + 1]
+        const ez = far ? rend[a + 2] : rend[b + 2]
         linePos[o++] = rend[a]; linePos[o++] = rend[a + 1]; linePos[o++] = rend[a + 2]
-        linePos[o++] = rend[b]; linePos[o++] = rend[b + 1]; linePos[o++] = rend[b + 2]
+        linePos[o++] = ex; linePos[o++] = ey; linePos[o++] = ez
       }
     }
     lineGeo.setDrawRange(0, o / 3)
@@ -344,8 +473,10 @@ const recolour = () => {
   readPalette()
   renderer.setClearColor(palette.bg)
   lineMat.color.set(palette.link)
-  for (let i = 0; i < COUNT; i++) colourOf(i)
-  pointGeo.attributes.aColor.needsUpdate = true
+  for (let i = 0; i < COUNT; i++) {
+    colourA(i)
+    colourB(i)
+  }
 }
 window.addEventListener('themechange', recolour)
 

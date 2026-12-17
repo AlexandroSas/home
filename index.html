@@ -10,8 +10,8 @@
   <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
     <canvas id="scene"></canvas>
 
-    <!-- HERO -->
-    <main class="pointer-events-none relative z-10 flex h-dvh flex-col justify-between p-6 md:p-10">
+    <!-- STAGE: fixed over the canvas. Scroll switches project. -->
+    <main class="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-6 md:p-10">
       <header class="flex items-start justify-between">
         <p class="text-xs tracking-[0.3em] uppercase text-gray-400">Portfolio</p>
         <div class="flex items-center gap-4">
@@ -37,12 +37,31 @@
 
       <section class="max-w-md">
         <h1 class="text-4xl md:text-6xl font-bold tracking-tight">Alexandro Sas</h1>
-        <p class="mt-3 text-base md:text-lg text-gray-300" data-i18n="hero.tagline">Creative work, built in 3D.</p>
-        <p class="mt-1 text-sm text-gray-500" data-i18n="hero.hint">Move to steer the field. Click to send a ripple.</p>
-        <a href="docs.html" class="pointer-events-auto mt-6 inline-block text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">
-          <span data-i18n="hero.link">How it's built ↓</span>
-        </a>
+        <div class="relative mt-4 min-h-[13rem] md:min-h-[12rem]">
+          <div id="copy-1" class="absolute inset-x-0 top-0 will-change-transform">
+            <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="p1.kicker">01 · Fibonacci sphere</p>
+            <p class="mt-3 text-base md:text-lg text-gray-300" data-i18n="hero.tagline">Creative work, built in 3D.</p>
+            <p class="mt-1 text-sm text-gray-500" data-i18n="hero.hint">Move to steer the field. Click to send a ripple.</p>
+            <a href="docs.html" class="pointer-events-auto mt-6 inline-block text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">
+              <span data-i18n="hero.link">How it's built ↓</span>
+            </a>
+          </div>
+          <div id="copy-2" class="absolute inset-x-0 top-0 will-change-transform" style="opacity:0;visibility:hidden">
+            <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="p2.kicker">02 · Golden torus</p>
+            <p class="mt-3 text-base md:text-lg text-gray-300" data-i18n="p2.tagline">Points flow around a torus, spaced by the golden ratio.</p>
+            <p class="mt-1 text-sm text-gray-500" data-i18n="p2.hint">The flow speeds up on the inner tube. The cursor pushes instead of pulling.</p>
+            <a href="docs-torus.html" class="pointer-events-auto mt-6 inline-block text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">
+              <span data-i18n="p2.link">How the torus is built ↓</span>
+            </a>
+          </div>
+        </div>
       </section>
+
+      <nav id="dots" class="pointer-events-auto fixed right-6 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-3 md:right-10">
+        <button type="button" class="dot" data-i18n-aria="nav.p1" aria-label="01 Sphere"><span data-i18n="nav.p1">01 Sphere</span></button>
+        <button type="button" class="dot" data-i18n-aria="nav.p2" aria-label="02 Torus"><span data-i18n="nav.p2">02 Torus</span></button>
+      </nav>
+      <p class="pointer-events-none fixed bottom-24 left-1/2 -translate-x-1/2 text-[0.65rem] tracking-[0.3em] uppercase text-gray-500" data-i18n="scroll.hint">Scroll to switch project ↓</p>
 
       <footer class="pointer-events-auto flex flex-wrap gap-3">
         <a href="https://github.com/AlexandroSas" target="_blank" rel="noopener"
@@ -57,6 +76,8 @@
            class="rounded-md bg-white/90 px-4 py-2 text-sm font-medium text-gray-900 hover:bg-white">Twitter</a>
       </footer>
     </main>
+
+    <div id="track" aria-hidden="true" style="height: 240dvh"></div>
 
     <div id="fx" class="fx pointer-events-auto">
       <button id="fx-toggle" type="button" class="lang-btn" data-i18n="fx.title" aria-expanded="false">Effects</button>

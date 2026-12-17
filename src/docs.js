@@ -44,8 +44,8 @@ readPalette()
 const FONT = '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
 
 const $ = (id) => document.getElementById(id)
-const val = (id) => Number($(id).value)
-const flag = (id) => $(id).checked
+const val = (id) => { const e = $(id); return e ? Number(e.value) : 0 }
+const flag = (id) => { const e = $(id); return e ? e.checked : false }
 
 // ---------- Demo runner ----------
 // Each demo owns a canvas. Animated demos run only while visible.
@@ -54,6 +54,7 @@ const byId = {}
 
 function demo(id, frame, { animate = false, pointer = false, click = false } = {}) {
   const canvas = $(id)
+  if (!canvas) return null // this canvas is on another page
   const ctx = canvas.getContext('2d')
   const d = { id, canvas, ctx, frame, animate, visible: false, t: 0, t0: 0, w: 0, h: 0, mx: null, my: null }
 
@@ -521,3 +522,107 @@ window.tilt = tilt
 window.addEventListener('langchange', () => list.forEach((d) => { if (!d.animate) d.draw() }))
 
 window.addEventListener('themechange', () => { readPalette(); list.forEach((x) => x.draw()) })
+
+// ---------- Golden torus (project 2 on the homepage) ----------
+// Same constants as src/main.js: R, r, flow rate. Only the maths here, not the render loop.
+const TR = 2.3
+const Tr = 0.85
+const TFLOW = 0.25
+const TAU2 = Math.PI * 2
+const frac = (x) => x - Math.floor(x)
+// Point i on the torus at flow time t. u: around the ring, v: around the tube.
+function torusPt(i, t) {
+  const u0 = TAU2 * frac(i / PHI)
+  const v = TAU2 * frac(i / (PHI * PHI))
+  const u = u0 + TFLOW * (1 + 0.5 * Math.cos(v)) * t
+  const ring = TR + Tr * Math.cos(v)
+  return { x: ring * Math.cos(u), y: ring * Math.sin(u), z: Tr * Math.sin(v), v, u0 }
+}
+// Point i on the sphere, radius 3 (same golden-angle layout as the homepage).
+function spherePt(i, N) {
+  const y = 1 - (2 * i + 1) / N
+  const r = Math.sqrt(1 - y * y)
+  const a = GA * i
+  return { x: Math.cos(a) * r * 3, y: y * 3, z: Math.sin(a) * r * 3 }
+}
+
+// Top view, tilted, slowly turning. Inner and outer tube get different colours.
+demo('c-torus-param', (d) => {
+  const { ctx, w, h, t } = d
+  const N = 610
+  const sc = (Math.min(w, h) * 0.36) / 3.2
+  const cx = w / 2
+  const cy = h / 2
+  const tilt = 0.7
+  const spin = t * 0.15
+  const pts = []
+  for (let i = 0; i < N; i++) {
+    const p = torusPt(i, 0)
+    const x = p.x * Math.cos(spin) - p.y * Math.sin(spin)
+    const y = p.x * Math.sin(spin) + p.y * Math.cos(spin)
+    const ya = y * Math.cos(tilt) - p.z * Math.sin(tilt)
+    const depth = y * Math.sin(tilt) + p.z * Math.cos(tilt)
+    pts.push({ sx: cx + x * sc, sy: cy - ya * sc, depth, v: p.v })
+  }
+  pts.sort((a, b) => a.depth - b.depth)
+  for (const q of pts) {
+    ctx.fillStyle = Math.cos(q.v) > 0 ? RGB('accent', 0.85) : RGB('accent2', 0.7)
+    ctx.beginPath()
+    ctx.arc(q.sx, q.sy, 1.6, 0, TAU2)
+    ctx.fill()
+  }
+  ctx.font = FONT
+  ctx.fillStyle = COL.text
+  ctx.fillText(`N = ${N} · R = ${TR} · r = ${Tr}`, 12, h - 12)
+}, { animate: true })
+
+// Flat top view: each point drifts around the ring at its own speed.
+demo('c-torus-flow', (d) => {
+  const { ctx, w, h, t } = d
+  const N = 610
+  const sc = (Math.min(w, h) * 0.36) / 3.2
+  const cx = w / 2
+  const cy = h / 2
+  // Guide rings at the inner and outer edge of the tube.
+  ctx.strokeStyle = RGB('link', 0.25)
+  for (const rr of [TR - Tr, TR + Tr]) {
+    ctx.beginPath()
+    ctx.arc(cx, cy, rr * sc, 0, TAU2)
+    ctx.stroke()
+  }
+  for (let i = 0; i < N; i++) {
+    const p = torusPt(i, t)
+    const inner = Math.cos(p.v) < 0
+    ctx.fillStyle = inner ? COL.warm : RGB('accent', 0.8)
+    ctx.beginPath()
+    ctx.arc(cx + p.x * sc, cy - p.y * sc, inner ? 1.9 : 1.5, 0, TAU2)
+    ctx.fill()
+  }
+  ctx.font = FONT
+  ctx.fillStyle = COL.text
+  ctx.fillText('ω(v) = 0.25 · (1 + ½ cos v) rad/s · inner in warm', 12, h - 12)
+}, { animate: true })
+
+// Morph: front projection, blend of sphere and torus driven by the slider.
+const morphDemo = demo('c-torus-morph', (d) => {
+  const { ctx, w, h } = d
+  const N = 610
+  const e = val('torus-mix')
+  const sc = (Math.min(w, h) * 0.36) / 3.2
+  const cx = w / 2
+  const cy = h / 2
+  for (let i = 0; i < N; i++) {
+    const s0 = spherePt(i, N)
+    const t0 = torusPt(i, 0)
+    const x = s0.x * (1 - e) + t0.x * e
+    const y = s0.y * (1 - e) + t0.y * e
+    ctx.fillStyle = e < 0.5 ? RGB('accent', 0.8) : COL.warm
+    ctx.beginPath()
+    ctx.arc(cx + x * sc, cy - y * sc, 1.6, 0, TAU2)
+    ctx.fill()
+  }
+  ctx.font = FONT
+  ctx.fillStyle = COL.text
+  ctx.fillText(`e = ${e.toFixed(2)} · ${e < 0.5 ? 'sphere' : 'torus'}`, 12, h - 12)
+})
+if (morphDemo && $('torus-mix')) $('torus-mix').addEventListener('input', () => morphDemo.draw())

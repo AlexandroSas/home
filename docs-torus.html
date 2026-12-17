@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+    <meta name="description" content="How the golden torus on the Alexandro Sas homepage is built: the parametric maths, the flow, the morph and the interaction, with interactive demos." />
+    <title>How the torus is built · Alexandro Sas</title>
+  </head>
+  <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
+
+    <div class="mx-auto grid max-w-6xl gap-10 px-6 py-10 md:grid-cols-[200px_1fr] md:px-10">
+
+      <!-- SIDEBAR -->
+      <aside class="md:sticky md:top-10 md:self-start">
+        <div class="flex items-center justify-between gap-4">
+          <a href="index.html" data-i18n="nav.home" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
+          <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
+        </div>
+        <div class="mt-3">
+          <select data-setting="theme" class="select select-sm w-full" aria-label="Theme">
+                <option value="violet" data-i18n="theme.violet">Violet &amp; gold</option>
+                <option value="ocean" data-i18n="theme.ocean">Ocean &amp; coral</option>
+                <option value="forest" data-i18n="theme.forest">Forest &amp; mint</option>
+                <option value="contrast" data-i18n="theme.contrast">High contrast</option>
+                <option value="crimson" data-i18n="theme.crimson">Crimson &amp; silver</option>
+                <option value="indigo" data-i18n="theme.indigo">Indigo &amp; rose</option>
+              </select>
+              <select data-setting="cvd" class="select select-sm w-full" aria-label="Colour vision">
+                <option value="none" data-i18n="cvd.none">Colour vision: normal</option>
+                <option value="protanopia" data-i18n="cvd.protan">Protanopia (red-blind)</option>
+                <option value="deuteranopia" data-i18n="cvd.deutan">Deuteranopia (green-blind)</option>
+                <option value="tritanopia" data-i18n="cvd.tritan">Tritanopia (blue-blind)</option>
+                <option value="achromatopsia" data-i18n="cvd.achro">Greyscale</option>
+              </select>
+        </div>
+        <p data-i18n="nav.contents" class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <nav class="mt-3 flex flex-col gap-1 text-sm">
+          <a href="#t1" data-i18n="tt.nav.1" class="navlink">01 Requirements</a>
+          <a href="#t2" data-i18n="tt.nav.2" class="navlink">02 Maths</a>
+          <a href="#t3" data-i18n="tt.nav.3" class="navlink">03 Flow</a>
+          <a href="#t4" data-i18n="tt.nav.4" class="navlink">04 Morph</a>
+          <a href="#t5" data-i18n="tt.nav.5" class="navlink">05 Mouse</a>
+          <a href="#t6" data-i18n="tt.nav.6" class="navlink">06 Deploy</a>
+        </nav>
+      </aside>
+
+      <!-- CONTENT -->
+      <article class="min-w-0 space-y-28">
+
+        <header class="space-y-4">
+          <p data-i18n="tt.kicker" class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 02</p>
+          <h1 data-i18n="tt.title" class="text-4xl md:text-6xl font-bold tracking-tight">How the torus is built</h1>
+          <p data-i18n="tt.intro" class="max-w-2xl leading-relaxed text-gray-300">
+            The second project on the homepage. Same points, same renderer, different maths: the
+            points sit on a torus, spaced by the golden ratio, and they flow around it. Scroll on
+            the homepage to morph the sphere into this shape.
+          </p>
+        </header>
+
+        <!-- 01 REQUIREMENTS -->
+        <section id="t1" class="space-y-6">
+          <div>
+            <p data-i18n="tt.l1" class="step-label">Step 01</p>
+            <h2 data-i18n="tt.s1.h" class="mt-2 text-3xl font-semibold">Requirements</h2>
+            <p data-i18n="tt.s1.p" class="mt-3 leading-relaxed text-gray-300">Four goals for the second project.</p>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span data-i18n="tt.c1.t" class="card-title">Same engine</span><span data-i18n="tt.c1.x" class="card-text">Same points, shader and link network as the sphere. Only the target changes.</span></li>
+            <li class="card"><span data-i18n="tt.c2.t" class="card-title">Different maths</span><span data-i18n="tt.c2.x" class="card-text">A parametric torus with two golden spacings, not a sphere.</span></li>
+            <li class="card"><span data-i18n="tt.c3.t" class="card-title">Scroll drives it</span><span data-i18n="tt.c3.x" class="card-text">The switch follows the scroll, with inertia, and a shockwave at the cut.</span></li>
+            <li class="card"><span data-i18n="tt.c4.t" class="card-title">Opposite behaviour</span><span data-i18n="tt.c4.x" class="card-text">The cursor pushes here. The points also keep flowing while you rest.</span></li>
+          </ul>
+        </section>
+
+        <!-- 02 MATHS -->
+        <section id="t2" class="space-y-6">
+          <div>
+            <p data-i18n="tt.l2" class="step-label">Step 02</p>
+            <h2 data-i18n="tt.s2.h" class="mt-2 text-3xl font-semibold">Maths: a golden torus</h2>
+            <p data-i18n="tt.s2.p" class="mt-3 leading-relaxed text-gray-300">
+              A torus is a circle of radius <code>r</code> swept around a larger circle of radius
+              <code>R</code>. Each point gets two angles. Both are spaced by the golden ratio, so no
+              two points line up around the ring or around the tube.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">u_i = 2\pi\,\mathrm{frac}\!\left(\dfrac{i}{\varphi}\right)</div><p class="tex-say" data-i18n="tt.say.1"></p></div>
+            <div class="tex-row"><div class="tex">v_i = 2\pi\,\mathrm{frac}\!\left(\dfrac{i}{\varphi^2}\right)</div><p class="tex-say" data-i18n="tt.say.2"></p></div>
+            <div class="tex-row"><div class="tex">\mathbf{p}(u,v) = \big((R + r\cos v)\cos u,\ (R + r\cos v)\sin u,\ r\sin v\big)</div><p class="tex-say" data-i18n="tt.say.3"></p></div>
+          </div>
+          <p class="tex-key" data-i18n="tt.key.2"></p>
+          <figure class="demo">
+            <div class="demo-head"><span data-i18n="tt.d2.h1">Interactive · torus</span><span data-i18n="tt.d2.h2">top view, golden spacing</span></div>
+            <canvas id="c-torus-param" class="demo-canvas demo-tall"></canvas>
+          </figure>
+          <pre><code class="language-javascript">const u0 = TAU * frac(i / PHI)
+const v  = TAU * frac(i / (PHI * PHI))
+const ring = TORUS_R + TORUS_r * Math.cos(v)
+out[0] = ring * Math.cos(u0)   // x
+out[1] = ring * Math.sin(u0)   // y
+out[2] = TORUS_r * Math.sin(v) // z</code></pre>
+        </section>
+
+        <!-- 03 FLOW -->
+        <section id="t3" class="space-y-6">
+          <div>
+            <p data-i18n="tt.l3" class="step-label">Step 03</p>
+            <h2 data-i18n="tt.s3.h" class="mt-2 text-3xl font-semibold">Flow: the inner tube turns faster</h2>
+            <p data-i18n="tt.s3.p" class="mt-3 leading-relaxed text-gray-300">
+              Each point drifts around the ring at its own speed. Speed depends on the tube angle,
+              so the inner side of the tube (where cos v is negative) turns faster than the outer
+              side. That difference is what makes the torus look like it is flowing.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">u_i(t) = u_i + \omega(v_i)\, t</div><p class="tex-say" data-i18n="tt.say.4"></p></div>
+            <div class="tex-row"><div class="tex">\omega(v) = \omega_0\left(1 + \tfrac{1}{2}\cos v\right)</div><p class="tex-say" data-i18n="tt.say.5"></p></div>
+          </div>
+          <figure class="demo">
+            <div class="demo-head"><span data-i18n="tt.d3.h1">Interactive · flow</span><span data-i18n="tt.d3.h2">top view, animated</span></div>
+            <canvas id="c-torus-flow" class="demo-canvas demo-tall"></canvas>
+          </figure>
+          <pre><code class="language-javascript">const u = u0 + FLOW * (1 + 0.5 * Math.cos(v)) * t</code></pre>
+        </section>
+
+        <!-- 04 MORPH -->
+        <section id="t4" class="space-y-6">
+          <div>
+            <p data-i18n="tt.l4" class="step-label">Step 04</p>
+            <h2 data-i18n="tt.s4.h" class="mt-2 text-3xl font-semibold">Morph: sphere to torus</h2>
+            <p data-i18n="tt.s4.p" class="mt-3 leading-relaxed text-gray-300">
+              The scroll position sets one number, <code>e</code>, from 0 (sphere) to 1 (torus).
+              Each point is a straight blend of its two targets. The blend is smoothstepped, so the
+              switch starts and ends slowly.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\mathbf{h}_i(t) = (1 - e)\,\mathbf{s}_i + e\,\mathbf{p}(u_i(t), v_i)</div><p class="tex-say" data-i18n="tt.say.6"></p></div>
+            <div class="tex-row"><div class="tex">e = 3x^2 - 2x^3,\quad x = \mathrm{clamp}\!\left(\tfrac{p - 0.3}{0.4}\right)</div><p class="tex-say" data-i18n="tt.say.7"></p></div>
+          </div>
+          <figure class="demo">
+            <div class="demo-head"><span data-i18n="tt.d4.h1">Interactive · morph</span><span data-i18n="tt.d4.h2">drag the mix</span></div>
+            <canvas id="c-torus-morph" class="demo-canvas demo-tall"></canvas>
+            <div class="demo-controls">
+              <label class="ctl"><span data-i18n="tt.d4.mix">Mix e</span>
+                <input id="torus-mix" type="range" min="0" max="1" step="0.01" value="0" /></label>
+            </div>
+          </figure>
+        </section>
+
+        <!-- 05 MOUSE -->
+        <section id="t5" class="space-y-6">
+          <div>
+            <p data-i18n="tt.l5" class="step-label">Step 05</p>
+            <h2 data-i18n="tt.s5.h" class="mt-2 text-3xl font-semibold">Mouse: push, not pull</h2>
+            <p data-i18n="tt.s5.p" class="mt-3 leading-relaxed text-gray-300">
+              On the sphere the cursor pulls points in. On the torus the sign flips, so the points
+              move away. The sign comes from the same mix <code>e</code>, so it fades smoothly while
+              you scroll.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">P(e) = P_0\,(1 - 2e)</div><p class="tex-say" data-i18n="tt.say.8"></p></div>
+          </div>
+          <pre><code class="language-javascript">const pull = fx.pull * (1 - 2 * mix)   // + on the sphere, - on the torus</code></pre>
+        </section>
+
+        <!-- 06 DEPLOY -->
+        <section id="t6" class="space-y-6">
+          <div>
+            <p data-i18n="tt.l6" class="step-label">Step 06</p>
+            <h2 data-i18n="tt.s6.h" class="mt-2 text-3xl font-semibold">Deploy</h2>
+            <p data-i18n="tt.s6.p" class="mt-3 leading-relaxed text-gray-300">
+              Both projects are one build. The homepage stage is fixed; a tall empty track gives the
+              scroll range. Each project links to its own build log: this page for the torus, and
+              <a href="docs.html" class="text-[var(--accent2)] hover:text-white">the sphere's log</a>.
+            </p>
+          </div>
+        </section>
+
+      </article>
+    </div>
+
+    <script type="module" src="./src/docs.js"></script>
+  </body>
+</html>
