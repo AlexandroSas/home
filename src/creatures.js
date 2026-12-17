@@ -28,7 +28,8 @@ export const OUTPUT_NAMES = ["steer x", "steer y", "breath", "bend", "reshape", 
 const B3 = N_OUT
 export const NW = W1 + B1 + W2 + B2 + W3 + B3            // 4*6+6+6*6+6+6*9+9 = 135
 export const EDGES = W1 + W2 + W3                          // 114 synapses drawn per creature
-export const BOUND = 3.8
+// Half-size of the square play area. main.js sets it from the visible frustum, so bodies stay on screen.
+export const arena = { h: 3.8 }
 const ACC = 10                         // steering acceleration: strong enough that outputs move bodies
 const FOOD_HUE = 0.09
 const GEN_PERIOD = 20                  // sim seconds per generation: the weaker half dies, survivors breed
@@ -132,7 +133,7 @@ export function createWorld() {
     carnUnlocks: 0,
   }
   for (let k = 0; k < 10; k++) spawnFounder(W, k)
-  for (let f = 0; f < 10; f++) spawnFoodAt(W, (Math.random() * 2 - 1) * BOUND, (Math.random() * 2 - 1) * BOUND)
+  for (let f = 0; f < 10; f++) spawnFoodAt(W, (Math.random() * 2 - 1) * arena.h, (Math.random() * 2 - 1) * arena.h)
   return W
 }
 
@@ -163,8 +164,8 @@ function spawnFoodAt(W, x, y) {
   for (let f = 0; f < FOOD_MAX; f++) {
     if (!W.foodOn[f]) {
       W.foodOn[f] = 1
-      W.food[f * 2] = clamp(x, -BOUND, BOUND)
-      W.food[f * 2 + 1] = clamp(y, -BOUND, BOUND)
+      W.food[f * 2] = clamp(x, -arena.h, arena.h)
+      W.food[f * 2 + 1] = clamp(y, -arena.h, arena.h)
       return
     }
   }
@@ -197,8 +198,8 @@ function spawnChild(W) {
   W.lastHit[c] = -1
   W.vx[c] = 0
   W.vy[c] = 0
-  W.x[c] = clamp(W.x[p] + gauss() * 0.35, -BOUND, BOUND)
-  W.y[c] = clamp(W.y[p] + gauss() * 0.35, -BOUND, BOUND)
+  W.x[c] = clamp(W.x[p] + gauss() * 0.35, -arena.h, arena.h)
+  W.y[c] = clamp(W.y[p] + gauss() * 0.35, -arena.h, arena.h)
   W.th[c] = W.th[p]
   W.spread[c] = clamp(W.spread[p] + gauss() * 0.02, 0.3, 0.45)
   W.hue[c] = (W.hue[p] + gauss() * 0.03 + 1) % 1
@@ -258,8 +259,8 @@ function separate(W) {
       }
     }
     for (let k = 0; k < MAX; k++) {
-      W.x[k] = clamp(W.x[k], -BOUND, BOUND)
-      W.y[k] = clamp(W.y[k], -BOUND, BOUND)
+      W.x[k] = clamp(W.x[k], -arena.h, arena.h)
+      W.y[k] = clamp(W.y[k], -arena.h, arena.h)
     }
   }
 }
@@ -300,7 +301,7 @@ export function stepWorld(W, dt) {
   W.foodT += dt
   if (W.foodT > 2.5) {
     W.foodT = 0
-    spawnFoodAt(W, (Math.random() * 2 - 1) * BOUND, (Math.random() * 2 - 1) * BOUND)
+    spawnFoodAt(W, (Math.random() * 2 - 1) * arena.h, (Math.random() * 2 - 1) * arena.h)
   }
 
   for (let k = 0; k < MAX; k++) {
@@ -341,8 +342,8 @@ export function stepWorld(W, dt) {
     if (sp > ms) { vx *= ms / sp; vy *= ms / sp }
     let nx = W.x[k] + vx * dt
     let ny = W.y[k] + vy * dt
-    if (Math.abs(nx) > BOUND) { nx = clamp(nx, -BOUND, BOUND); vx = -vx * 0.5 }
-    if (Math.abs(ny) > BOUND) { ny = clamp(ny, -BOUND, BOUND); vy = -vy * 0.5 }
+    if (Math.abs(nx) > arena.h) { nx = clamp(nx, -arena.h, arena.h); vx = -vx * 0.5 }
+    if (Math.abs(ny) > arena.h) { ny = clamp(ny, -arena.h, arena.h); vy = -vy * 0.5 }
     W.travel[k] += Math.hypot(nx - W.x[k], ny - W.y[k])
     W.x[k] = nx
     W.y[k] = ny

@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { i18n } from './i18n.js'
 import './theme.js'
 import { enhanceSelects } from './dropdown.js'
-import {
+import { arena,
   MAX, G as BODY, N_IN, H1, H2, N_OUT, NEURONS, NW, OUT_BASE, OUT, FOOD_MAX, OFF2, OFF3,
   INPUT_NAMES, OUTPUT_NAMES, TRIGGER, createWorld, stepWorld, census, statsOf, explain,
   neuronLayout, synapses, templateOf,
@@ -488,6 +488,9 @@ const resize = () => {
   renderer.setSize(w, h, false)
   camera.aspect = w / h
   camera.updateProjectionMatrix()
+  // Play area: square inside the visible frustum, minus a margin for body and brain.
+  const halfH = camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+  arena.h = Math.max(1.2, Math.min(halfH * camera.aspect, halfH) - 0.8)
 }
 window.addEventListener('resize', resize)
 resize()
@@ -641,6 +644,9 @@ const updateCells = (t) => {
   cellsToggle.setAttribute("aria-expanded", String(cellsOpen))
   cellsGen.textContent = String(census(world).gen)
 
+  // Default selection: first living creature.
+  if (!selName) for (let g = 0; g < MAX; g++) if (world.alive[g]) { selName = world.names[g]; break }
+
   // Creature list: one row per fixed slot. Empty slots keep their row. Rebuilt only when content changes.
   let rows = ""
   selG = -1
@@ -662,10 +668,14 @@ const updateCells = (t) => {
   }
 
   if (selG < 0) {
-    cellsStats.innerHTML = "<p>" + i18n.t(selName ? "cells.gone" : "cells.pick") + "</p>"
-    cellsReason.innerHTML = ""
+    // Selected creature is dead: keep its last stats and brain on screen, add a dead marker.
+    if (!cellsStats.dataset.dead) {
+      cellsStats.dataset.dead = "1"
+      cellsStats.insertAdjacentHTML("afterbegin", '<p class="dead">' + i18n.t("cells.dead") + "</p>")
+    }
     return
   }
+  delete cellsStats.dataset.dead
   const st = statsOf(world.spread[selG])
   const sp = Math.hypot(world.vx[selG], world.vy[selG])
   const sizeKey = st.size < 0.8 ? "cells.small" : st.size < 1.1 ? "cells.medium" : "cells.large"
@@ -691,7 +701,7 @@ cellsToggle.addEventListener("click", () => {
 cellsList.addEventListener("click", (e) => {
   const li = e.target.closest("li[data-name]:not(.is-empty)")
   if (!li) return
-  selName = selName === li.dataset.name ? "" : li.dataset.name
+  selName = li.dataset.name
   cellsT = -1
   updateCells(clock.elapsedTime)
 })
