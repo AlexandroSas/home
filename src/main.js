@@ -1210,7 +1210,7 @@ const updateMaze = (dt) => {
 // ---------- Project 08: nonogram. Famous shapes, coloured. Image -> clues -> solver -> image ----------
 const NG_N = 17
 const NG_SP = 0.27                     // spacing between cell centres
-const NG_OX = 0.9                      // shift right: row clues stay clear of the title
+const NG_OX = 0                        // grid centred; row clues sit to its right
 const NG_SHAPE_S = 0.82                // shapes use 82% of the grid: a margin around the image
 const NG_LINE_TIME = 0.4               // seconds per solver line, so the steps can be followed
 const NG_V = NG_N * NG_N
@@ -1354,10 +1354,10 @@ const layoutClues = () => {
   }
   for (let r = 0; r < NG_N; r++) {
     const y = ngY(r * NG_N)
-    let cursor = -ngHalf + NG_OX - 0.2
-    for (const run of ngRuns.rows[r].slice().reverse()) {
-      for (let k = 0; k < run.len; k++) { put(cursor, y, run.hue, r, r * NG_N + run.start + k); cursor -= 0.1 }
-      cursor -= 0.12
+    let cursor = ngHalf + NG_OX + 0.2           // row clues to the right, read left to right
+    for (const run of ngRuns.rows[r]) {
+      for (let k = 0; k < run.len; k++) { put(cursor, y, run.hue, r, r * NG_N + run.start + k); cursor += 0.1 }
+      cursor += 0.12
     }
   }
   for (let c = 0; c < NG_N; c++) {
