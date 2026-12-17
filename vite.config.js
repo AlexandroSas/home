@@ -22,6 +22,7 @@ export default defineConfig({
         docsNono: page('./docs-nono.html'),
         archive: page('./archive.html'),
         lsystem: page('./lsystem.html'),
+        docsLsystem: page('./docs-lsystem.html'),
         docsFourier: page('./docs-fourier.html'),
         docsThreebody: page('./docs-threebody.html'),
       },

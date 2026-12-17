@@ -1854,6 +1854,9 @@ const tbTrails = new THREE.Points(tbTrailGeo, pointMat)
 field.add(tbTrails)
 
 const tbHud = document.getElementById("tb-hud")
+const tbTrailOut = document.getElementById("tb-trail-out")
+const tbSizeOut = document.getElementById("tb-size-out")
+const tbSpeedOut = document.getElementById("tb-speed-out")
 let tbHudT = 0
 const tbHue = [0.02, 0.38, 0.68]       // one hue per body
 
@@ -1954,6 +1957,9 @@ const updateTB = (dt) => {
   tbHudT += dt
   if (tbHud && tbHudT > 0.25) {
     tbHudT = 0
+    if (tbTrailOut) tbTrailOut.textContent = String(tbCfg.trail)
+    if (tbSizeOut) tbSizeOut.textContent = tbCfg.size.toFixed(1) + '×'
+    if (tbSpeedOut) tbSpeedOut.textContent = tbCfg.speed.toFixed(2) + '×'
     const drift = Math.abs((tbEnergy(tbS) - tbE0) / tbE0)
     tbHud.textContent = (tbIsFig ? "figure-eight" : "random start") + " · t " + tbT.toFixed(1)
       + (tbCfg.paused ? " · paused" : "") + " · energy drift " + drift.toExponential(1)
