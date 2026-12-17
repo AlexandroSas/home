@@ -2022,6 +2022,20 @@ kbLineGeo.setAttribute("color", new THREE.BufferAttribute(kbLineCol, 3).setUsage
 const kbLines = new THREE.LineSegments(kbLineGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.35, depthWrite: false }))
 kbLines.visible = false
 scene.add(kbLines)
+// Filled sticker quads: one per sticker, slightly inset so a hairline gap shows between them.
+const KB_FILL_H = 0.495
+const KB_FILL_CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
+const kbFillPos = new Float32Array(kbStickers.length * 12)
+const kbFillCol = new Float32Array(kbStickers.length * 12)
+const kbFillIdx = new Uint16Array(kbStickers.length * 6)
+kbStickers.forEach((_, s) => { const b = 4 * s; kbFillIdx.set([b, b + 1, b + 2, b, b + 2, b + 3], 6 * s) })
+const kbFillGeo = new THREE.BufferGeometry()
+kbFillGeo.setAttribute("position", new THREE.BufferAttribute(kbFillPos, 3).setUsage(THREE.DynamicDrawUsage))
+kbFillGeo.setAttribute("color", new THREE.BufferAttribute(kbFillCol, 3).setUsage(THREE.DynamicDrawUsage))
+kbFillGeo.setIndex(new THREE.BufferAttribute(kbFillIdx, 1))
+const kbFill = new THREE.Mesh(kbFillGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }))
+kbFill.visible = false
+scene.add(kbFill)
 const kbStatusEl = document.getElementById("kb-status")
 const kbHudEl = document.getElementById("kb-hud")
 const kbSpeedOut = document.getElementById("kb-speed-out")
@@ -2089,6 +2103,30 @@ const updateKube = (dt) => {
   kbLineGeo.attributes.position.needsUpdate = true
   kbLineGeo.attributes.color.needsUpdate = true
   kbLines.material.opacity = 0.35 * wK
+  for (let s = 0; s < kbStickers.length; s++) {
+    const st = kbStickers[s]
+    const c = kbCube[st.cubie]
+    const na = st.n[0] !== 0 ? 0 : st.n[1] !== 0 ? 1 : 2
+    const t1 = (na + 1) % 3, t2 = (na + 2) % 3
+    const moving = kbAnim !== null && kbAnim.set.has(st.cubie)
+    const th = moving ? -kbAnim.turn * (Math.PI / 2) * (1 - kbAnim.p) : 0
+    const col = KB_COLOUR[st.colour]
+    for (let k = 0; k < 4; k++) {
+      const [cu, cv] = KB_FILL_CORNERS[k]
+      const loc = [0, 0, 0]
+      loc[na] = st.n[na] * 0.5; loc[t1] = cu * KB_FILL_H; loc[t2] = cv * KB_FILL_H
+      let w = matVecK(c.m, loc)
+      w = [w[0] + c.p[0], w[1] + c.p[1], w[2] + c.p[2]]
+      if (moving) w = kbRot(w, kbAnim.a, th)
+      w = kbRot(kbRot(w, 1, yaw), 0, pitch)
+      const o = (4 * s + k) * 3
+      kbFillPos[o] = w[0] * KB_SPAN; kbFillPos[o + 1] = w[1] * KB_SPAN; kbFillPos[o + 2] = w[2] * KB_SPAN
+      kbFillCol[o] = col[0]; kbFillCol[o + 1] = col[1]; kbFillCol[o + 2] = col[2]
+    }
+  }
+  kbFillGeo.attributes.position.needsUpdate = true
+  kbFillGeo.attributes.color.needsUpdate = true
+  kbFill.material.opacity = 0.9 * wK
 
   kbHudT += dt
   if (kbHudT > 0.25) {
@@ -2513,7 +2551,8 @@ const tick = () => {
   foTrace.visible = wG > 0.001
   tbBodies.visible = wB > 0.001
   tbTrails.visible = wB > 0.001
-  kbPoints.visible = wK > 0.001
+  kbPoints.visible = false // replaced by filled quads
+  kbFill.visible = wK > 0.001
   kbLines.visible = wK > 0.001
   nonoActive.visible = wN > 0.001 && ngPhase === "solve" && nonoActive.visible
   updateCells(t)
