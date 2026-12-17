@@ -1992,6 +1992,35 @@ kbGeo.setAttribute("aSize", new THREE.BufferAttribute(kbSize, 1).setUsage(THREE.
 const kbPoints = new THREE.Points(kbGeo, pointMat)
 kbPoints.visible = false
 scene.add(kbPoints)
+// Links: sample pairs of the same colour that sit next to each other on the solved cube. Endpoints follow the points each frame.
+const kbSolved = []
+kbStickers.forEach((st, s) => {
+  const c = kbCube[st.cubie]
+  const na = st.n[0] !== 0 ? 0 : st.n[1] !== 0 ? 1 : 2
+  const t1 = (na + 1) % 3, t2 = (na + 2) % 3
+  for (const u of KB_SUB) for (const v of KB_SUB) {
+    const loc = [0, 0, 0]
+    loc[na] = st.n[na] * 0.5; loc[t1] = u; loc[t2] = v
+    kbSolved.push([loc[0] + c.home[0], loc[1] + c.home[1], loc[2] + c.home[2]])
+  }
+})
+const kbEdges = []
+for (let i = 0; i < KB_PTS; i++) for (let j = i + 1; j < KB_PTS; j++) {
+  if (kbStickers[Math.floor(i / 9)].colour !== kbStickers[Math.floor(j / 9)].colour) continue
+  const a = kbSolved[i], b = kbSolved[j]
+  const d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+  if (d > 0.5) continue
+  kbEdges.push(i, j)
+}
+const KB_EDGES = kbEdges.length / 2
+const kbLinePos = new Float32Array(KB_EDGES * 6)
+const kbLineCol = new Float32Array(KB_EDGES * 6)
+const kbLineGeo = new THREE.BufferGeometry()
+kbLineGeo.setAttribute("position", new THREE.BufferAttribute(kbLinePos, 3).setUsage(THREE.DynamicDrawUsage))
+kbLineGeo.setAttribute("color", new THREE.BufferAttribute(kbLineCol, 3).setUsage(THREE.DynamicDrawUsage))
+const kbLines = new THREE.LineSegments(kbLineGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.35, depthWrite: false }))
+kbLines.visible = false
+scene.add(kbLines)
 const kbStatusEl = document.getElementById("kb-status")
 const kbHudEl = document.getElementById("kb-hud")
 const kbSpeedOut = document.getElementById("kb-speed-out")
@@ -2049,6 +2078,16 @@ const updateKube = (dt) => {
   kbGeo.attributes.position.needsUpdate = true
   kbGeo.attributes.aColor.needsUpdate = true
   kbGeo.attributes.aSize.needsUpdate = true
+  for (let e = 0; e < KB_EDGES; e++) {
+    const i = kbEdges[2 * e], j = kbEdges[2 * e + 1]
+    for (let k = 0; k < 3; k++) {
+      kbLinePos[6 * e + k] = kbPos[3 * i + k]; kbLinePos[6 * e + 3 + k] = kbPos[3 * j + k]
+      kbLineCol[6 * e + k] = kbCol[3 * i + k]; kbLineCol[6 * e + 3 + k] = kbCol[3 * j + k]
+    }
+  }
+  kbLineGeo.attributes.position.needsUpdate = true
+  kbLineGeo.attributes.color.needsUpdate = true
+  kbLines.material.opacity = 0.35 * wK
 
   kbHudT += dt
   if (kbHudT > 0.25) {
@@ -2474,6 +2513,7 @@ const tick = () => {
   tbBodies.visible = wB > 0.001
   tbTrails.visible = wB > 0.001
   kbPoints.visible = wK > 0.001
+  kbLines.visible = wK > 0.001
   nonoActive.visible = wN > 0.001 && ngPhase === "solve" && nonoActive.visible
   updateCells(t)
   updateWin(t)
