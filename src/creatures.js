@@ -30,6 +30,7 @@ export const NW = W1 + B1 + W2 + B2 + W3 + B3            // 4*6+6+6*6+6+6*9+9 = 
 export const EDGES = W1 + W2 + W3                          // 114 synapses drawn per creature
 // Half-size of the square play area. main.js sets it from the visible frustum, so bodies stay on screen.
 export const arena = { h: 3.8 }
+export const MIN_BODY_R = 0.45      // smallest drawn body radius: no body shrinks under this circle
 const ACC = 10                         // steering acceleration: strong enough that outputs move bodies
 const FOOD_HUE = 0.09
 const MUT_SIGMA = 0.18
@@ -60,7 +61,7 @@ export function statsOf(spread) {
   const size = spread / 0.45
   return {
     size,
-    maxSpeed: 1.3 * Math.pow(0.45 / spread, 0.8),
+    maxSpeed: 1.6 * Math.pow(0.45 / spread, 2.2), // close-to-brain (small spread) = fast
     strength: Math.pow(size, 1.2),
     hpMax: 100 * Math.pow(size, 1.2),
   }
@@ -126,8 +127,9 @@ export function createWorld() {
     deaths: 0,
     kills: 0,
     hits: 0,
-    hvx: new Float32Array(MAX),
-    hvy: new Float32Array(MAX),
+    feed: new Float32Array(MAX),
+    feedBy: new Int32Array(MAX),
+    running: new Float32Array(MAX),
     carnUnlocks: 0,
   }
   for (let k = 0; k < 10; k++) spawnFounder(W, k)
@@ -190,8 +192,8 @@ function spawnChild(W) {
   W.age[c] = 0
   W.eaten[c] = 0
   W.travel[c] = 0
-  W.hvx[c] = 0
-  W.hvy[c] = 0
+  W.feed[c] = 0
+  W.running[c] = 0
   W.dying[c] = 0
   W.lastHit[c] = -1
   W.vx[c] = 0
@@ -342,6 +344,7 @@ export function stepWorld(W, dt) {
     W.y[k] = ny
     W.vx[k] = vx
     W.vy[k] = vy
+    W.running[k] += ((run ? 1 : 0) - W.running[k]) * Math.min(1, 6 * dt)
     if (Math.hypot(vx, vy) > 0.03) W.th[k] += wrapA(Math.atan2(vy, vx) - W.th[k]) * Math.min(1, 6 * dt)
 
     // Metabolism: bigger bodies, faster moves, running and attacking cost more. Standing still saves.
@@ -353,9 +356,9 @@ export function stepWorld(W, dt) {
     W.shape[k] = clamp(W.shape[k] + aOut[OUT.RESHAPE] * 0.8 * dt, -1, 1)
 
     // Attack: carnivores only. Hit the nearest creature in reach and feed on it.
-    // Attack: a carnivore brain leaves its body and flies to the nearest prey.
-    // Damage lands only while the brain hovers over the prey body. Otherwise the brain drifts home.
-    let seeking = false
+    // Attack: a carnivore body chases the nearest prey and bites when touching.
+    // Bitten prey feed decays over time; its points are drawn drifting into the predator.
+    W.feed[k] *= Math.exp(-0.8 * dt)
     if (W.carn[k] && aOut[OUT.ATTACK] > ATK_TRIGGER) {
       let tgt = -1
       let best = HUNT_RANGE
@@ -365,25 +368,21 @@ export function stepWorld(W, dt) {
         if (d < best) { best = d; tgt = j }
       }
       if (tgt >= 0) {
-        seeking = true
-        const ease = Math.min(1, 5 * dt)
-        W.hvx[k] += (W.x[tgt] - nx - W.hvx[k]) * ease
-        W.hvy[k] += (W.y[tgt] - ny - W.hvy[k]) * ease
-        const bx = nx + W.hvx[k]
-        const by = ny + W.hvy[k]
-        if (Math.hypot(W.x[tgt] - bx, W.y[tgt] - by) < reach(W, tgt) + 0.1) {
+        const dx = W.x[tgt] - nx
+        const dy = W.y[tgt] - ny
+        const d = Math.hypot(dx, dy) || 1
+        W.vx[k] += (dx / d) * ACC * 0.8 * dt
+        W.vy[k] += (dy / d) * ACC * 0.8 * dt
+        if (d - (reach(W, k) + reach(W, tgt)) < 0.1) {
           const hit = 28 * st.strength * dt
           W.hp[tgt] -= hit
           W.hits++
           W.lastHit[tgt] = k
           W.hp[k] = Math.min(st.hpMax, W.hp[k] + hit * 0.7)
+          W.feed[tgt] = 1
+          W.feedBy[tgt] = k
         }
       }
-    }
-    if (!seeking) {
-      const back = 1 - Math.min(1, 5 * dt)
-      W.hvx[k] *= back
-      W.hvy[k] *= back
     }
 
     // Eat: one food item per step at most, if in reach.

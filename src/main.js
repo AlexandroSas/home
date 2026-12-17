@@ -4,7 +4,7 @@ import { i18n } from './i18n.js'
 import './theme.js'
 import { enhanceSelects } from './dropdown.js'
 import { arena,
-  MAX, G as BODY, N_IN, H1, H2, N_OUT, NEURONS, NW, OUT_BASE, OUT, FOOD_MAX, OFF2, OFF3,
+  MAX, G as BODY, MIN_BODY_R, N_IN, H1, H2, N_OUT, NEURONS, NW, OUT_BASE, OUT, FOOD_MAX, OFF2, OFF3,
   INPUT_NAMES, OUTPUT_NAMES, TRIGGER, createWorld, stepWorld, generation, census, statsOf, explain,
   neuronLayout, synapses, templateOf,
 } from './creatures.js'
@@ -334,8 +334,8 @@ const updateCreatures = () => {
     cY[g] = world.y[g]
     cCs[g] = Math.cos(th)
     cSn[g] = Math.sin(th)
-    cR[g] = world.spread[g] * BODY_SCALE * (1 + 0.12 * breath)
-    cSx[g] = 1 + 0.4 * bend + 0.3 * shape
+    cR[g] = Math.max(MIN_BODY_R, world.spread[g] * BODY_SCALE * (1 + 0.12 * breath))
+    cSx[g] = (1 + 0.4 * bend + 0.3 * shape) * (1 + 0.9 * world.running[g]) // running: body stretches along heading
     cSy[g] = Math.max(0.2, 1 - 0.3 * bend - 0.3 * shape)
     cSz[g] = 1 + 0.25 * breath
     tmp.setHSL(hueOf(world.hue[g]), palette.sat, 0.58)
@@ -367,8 +367,15 @@ const blendHome = (t) => {
     const rx = cCs[g] * lx - cSn[g] * ly
     const ry = cSn[g] * lx + cCs[g] * ly
     const len = Math.hypot(rx, ry, lz) || 1
-    const bx = cX[g] + rx
-    const by = cY[g] + ry
+    let bx = cX[g] + rx
+    let by = cY[g] + ry
+    // Prey being bitten: its points are eaten one by one, drifting into the predator.
+    const pe = Math.max(0, Math.min(1, world.feed[g] * 1.6 - ((j * 0.618) % 1)))
+    if (pe > 0) {
+      const pr = world.feedBy[g]
+      bx += (cX[pr] - bx) * pe * 0.8
+      by += (cY[pr] - by) * pe * 0.8
+    }
 
     home[k] = homeA[k] * wS + torusOut[0] * wT + bx * wC
     home[k + 1] = homeA[k + 1] * wS + torusOut[1] * wT + by * wC
@@ -379,7 +386,7 @@ const blendHome = (t) => {
     aColor[k] = colA[k] * wS + colB[k] * wT + colC[g * 3] * cFade[g] * wC
     aColor[k + 1] = colA[k + 1] * wS + colB[k + 1] * wT + colC[g * 3 + 1] * cFade[g] * wC
     aColor[k + 2] = colA[k + 2] * wS + colB[k + 2] * wT + colC[g * 3 + 2] * cFade[g] * wC
-    aSize[i] = (base * (1 - wC) + base * wC * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1)
+    aSize[i] = (base * (1 - wC) + base * wC * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wC)
   }
 }
 
@@ -392,8 +399,8 @@ const updateNet = () => {
     const fade = cFade[g] * wC
     const cs = cCs[g]
     const sn = cSn[g]
-    const ox = cX[g] + world.hvx[g] // brain follows its hover offset
-    const oy = cY[g] + world.hvy[g]
+    const ox = cX[g] // brain stays inside its body
+    const oy = cY[g]
     const cr = colC[g * 3]
     const cg = colC[g * 3 + 1]
     const cb = colC[g * 3 + 2]
@@ -529,6 +536,39 @@ const applyCopy = (m) => {
 // ---------- Generations: real-time timer ----------
 const GEN_SECONDS = 10
 let genClock = 0
+
+// ---------- Minimum body circle: a faint ring at MIN_BODY_R, so small cells stay visible ----------
+const RING_N = 24
+const ringPos = new Float32Array(NC * RING_N * 6)
+const ringCol = new Float32Array(NC * RING_N * 6)
+const ringGeo = new THREE.BufferGeometry()
+ringGeo.setAttribute("position", new THREE.BufferAttribute(ringPos, 3).setUsage(THREE.DynamicDrawUsage))
+ringGeo.setAttribute("color", new THREE.BufferAttribute(ringCol, 3).setUsage(THREE.DynamicDrawUsage))
+field.add(new THREE.LineSegments(ringGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })))
+
+const updateRings = () => {
+  for (let g = 0; g < NC; g++) {
+    const on = 0.5 * wC * cFade[g]
+    for (let s = 0; s < RING_N; s++) {
+      const a0 = (s / RING_N) * Math.PI * 2
+      const a1 = ((s + 1) / RING_N) * Math.PI * 2
+      const v = (g * RING_N + s) * 6
+      ringPos[v] = cX[g] + MIN_BODY_R * Math.cos(a0)
+      ringPos[v + 1] = cY[g] + MIN_BODY_R * Math.sin(a0)
+      ringPos[v + 2] = 0
+      ringPos[v + 3] = cX[g] + MIN_BODY_R * Math.cos(a1)
+      ringPos[v + 4] = cY[g] + MIN_BODY_R * Math.sin(a1)
+      ringPos[v + 5] = 0
+      for (let q = 0; q < 6; q += 3) {
+        ringCol[v + q] = colC[g * 3] * on
+        ringCol[v + q + 1] = colC[g * 3 + 1] * on
+        ringCol[v + q + 2] = colC[g * 3 + 2] * on
+      }
+    }
+  }
+  ringGeo.attributes.position.needsUpdate = true
+  ringGeo.attributes.color.needsUpdate = true
+}
 
 // ---------- Food: small bright points where the world has food ----------
 const foodPos = new Float32Array(FOOD_MAX * 3)
@@ -771,6 +811,7 @@ const tick = () => {
   updateCreatures()
   blendHome(t)
   updateNet()
+  updateRings()
   updateFood()
   updateCells(t)
   pointGeo.attributes.aColor.needsUpdate = true
