@@ -274,7 +274,9 @@ const SYN = synapses()
 const NS = SYN.length
 let wS = 1                             // weight of sphere
 let wT = 0                             // weight of torus
-let wC = 0                             // weight of creatures
+let wC = 0                             // weight of creatures (archived: only on index.html?solo=colony)
+const SOLO_COLONY = new URLSearchParams(location.search).get('solo') === 'colony'
+if (SOLO_COLONY) document.body.classList.add('solo')
 let wL = 0                             // weight of the game of life
 let wF = 0                             // weight of the flock
 let wR = 0                             // weight of reaction-diffusion
@@ -516,10 +518,10 @@ resize()
 
 // ---------- Scroll: project switch ----------
 const track = document.querySelector('#track')
-const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-3'), document.querySelector('#copy-4'), document.querySelector('#copy-5'), document.querySelector('#copy-6'), document.querySelector('#copy-7'), document.querySelector('#copy-8'), document.querySelector('#copy-9'), document.querySelector('#copy-10')]
+const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-4'), document.querySelector('#copy-5'), document.querySelector('#copy-6'), document.querySelector('#copy-7'), document.querySelector('#copy-8'), document.querySelector('#copy-9'), document.querySelector('#copy-10')]
 const dots = [...document.querySelectorAll('#dots button')]
 const scrollMax = () => Math.max(1, track.offsetHeight - window.innerHeight)
-const P_AT = [0.01, 0.12, 0.22, 0.33, 0.43, 0.54, 0.65, 0.76, 0.87, 0.96] // scroll position of each project
+const P_AT = [0.01, 0.13, 0.25, 0.37, 0.48, 0.6, 0.72, 0.84, 0.96] // scroll position of each project (the colony is archived)
 dots.forEach((btn, idx) => {
   btn.addEventListener('click', () => window.scrollTo({ top: P_AT[idx] * scrollMax(), behavior: 'smooth' }))
 })
@@ -537,7 +539,7 @@ const dotIdx = (m) => Math.round(m)
 
 // Copy and dots follow the three weights, so text crossfades with the points.
 const applyCopy = (m) => {
-  const w = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => Math.max(0, 1 - Math.abs(m - i)))
+  const w = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => Math.max(0, 1 - Math.abs(m - i)))
   copies.forEach((el, idx) => {
     el.style.opacity = String(w[idx])
     el.style.transform = `translateY(${((1 - w[idx]) * 18).toFixed(1)}px)`
@@ -2224,7 +2226,8 @@ const tick = () => {
     addRipple({ x: 0, y: 0, z: 0 }, t) // shockwave from the centre on every switch
   }
   const w = applyCopy(mix)
-  wS = w[0]; wT = w[1]; wC = w[2]; wL = w[3]; wF = w[4]; wR = w[5]; wM = w[6]; wN = w[7]; wG = w[8]; wB = w[9]
+  if (SOLO_COLONY) { wS = wT = wL = wF = wR = wM = wN = wG = wB = 0; wC = 1 }
+  else { wS = w[0]; wT = w[1]; wL = w[2]; wF = w[3]; wR = w[4]; wM = w[5]; wN = w[6]; wG = w[7]; wB = w[8]; wC = 0 }
   updateHud(t)
 
   // Spin, pointer tilts the whole field.
