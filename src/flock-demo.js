@@ -9,6 +9,9 @@ if (cv) {
   const CH = 420
   cv.width = CW * DPR
   cv.height = CH * DPR
+  // .demo-canvas sets a fixed height; override it so the drawing keeps its aspect ratio (top view, not squashed).
+  cv.style.width = "100%"
+  cv.style.height = "auto"
   cv.style.aspectRatio = `${CW} / ${CH}`
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0)
 
