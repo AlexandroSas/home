@@ -280,7 +280,6 @@ let wF = 0                             // weight of the flock
 let wR = 0                             // weight of reaction-diffusion
 let wM = 0                             // weight of the maze
 let wN = 0                             // weight of the nonogram
-let wP = 0                             // weight of the L-system plant
 
 // Per-creature pose, written once per frame.
 const cX = new Float32Array(NC)
@@ -395,7 +394,7 @@ const blendHome = (t) => {
     aColor[k] = colA[k] * wS + colB[k] * wT + colC[g * 3] * cFade[g] * wCg
     aColor[k + 1] = colA[k + 1] * wS + colB[k + 1] * wT + colC[g * 3 + 1] * cFade[g] * wCg
     aColor[k + 2] = colA[k + 2] * wS + colB[k + 2] * wT + colC[g * 3 + 2] * cFade[g] * wCg
-    aSize[i] = (base * Math.max(0, 1 - wC - wL - wF - wR - wM - wN - wP) + base * wCg * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wCg)
+    aSize[i] = (base * Math.max(0, 1 - wC - wL - wF - wR - wM - wN) + base * wCg * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wCg)
   }
 }
 
@@ -515,10 +514,10 @@ resize()
 
 // ---------- Scroll: project switch ----------
 const track = document.querySelector('#track')
-const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-3'), document.querySelector('#copy-4'), document.querySelector('#copy-5'), document.querySelector('#copy-6'), document.querySelector('#copy-7'), document.querySelector('#copy-8'), document.querySelector('#copy-9')]
+const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-3'), document.querySelector('#copy-4'), document.querySelector('#copy-5'), document.querySelector('#copy-6'), document.querySelector('#copy-7'), document.querySelector('#copy-8')]
 const dots = [...document.querySelectorAll('#dots button')]
 const scrollMax = () => Math.max(1, track.offsetHeight - window.innerHeight)
-const P_AT = [0.01, 0.13, 0.25, 0.37, 0.49, 0.61, 0.73, 0.85, 0.96] // scroll position of each project
+const P_AT = [0.015, 0.155, 0.295, 0.435, 0.575, 0.715, 0.855, 0.96] // scroll position of each project
 dots.forEach((btn, idx) => {
   btn.addEventListener('click', () => window.scrollTo({ top: P_AT[idx] * scrollMax(), behavior: 'smooth' }))
 })
@@ -536,7 +535,7 @@ const dotIdx = (m) => Math.round(m)
 
 // Copy and dots follow the three weights, so text crossfades with the points.
 const applyCopy = (m) => {
-  const w = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => Math.max(0, 1 - Math.abs(m - i)))
+  const w = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => Math.max(0, 1 - Math.abs(m - i)))
   copies.forEach((el, idx) => {
     el.style.opacity = String(w[idx])
     el.style.transform = `translateY(${((1 - w[idx]) * 18).toFixed(1)}px)`
@@ -1571,115 +1570,6 @@ const updateNono = (dt) => {
   }
 }
 
-// ---------- Project 09: L-system plant. F -> F[+F]F[-F]F, drawn by a turtle, grows, sways ----------
-const LS_RULE = "F[+F]F[-F]F"
-const LS_ITER = 3                      // 5^3 = 125 segments; the main axis is 27 steps tall
-const LS_MAX = 625
-const LS_GROW = 14                     // seconds to grow
-const LS_HOLD = 5                      // seconds held before the next plant
-const LS_BASE = -3.6                   // ground level
-const lsString = (n) => {
-  let s = "F"
-  for (let k = 0; k < n; k++) s = s.replace(/F/g, LS_RULE)
-  return s
-}
-
-// Turtle: F draws forward, + and - turn, [ pushes the state, ] pops it. Each push shrinks the step.
-const lsBuild = () => {
-  const ang = (22 + Math.random() * 8) * Math.PI / 180
-  const str = lsString(LS_ITER)
-  let x = 0, y = LS_BASE, a = Math.PI / 2, len = 0.2, depth = 0
-  const st = []
-  const raw = []
-  for (const ch of str) {
-    if (ch === "F") {
-      const nx = x + Math.cos(a) * len
-      const ny = y + Math.sin(a) * len
-      raw.push([x, y, nx, ny, depth])
-      x = nx
-      y = ny
-    } else if (ch === "+") a += ang
-    else if (ch === "-") a -= ang
-    else if (ch === "[") { st.push([x, y, a, len, depth]); depth++; len *= 0.8 }
-    else if (ch === "]") { [x, y, a, len, depth] = st.pop() }
-  }
-  raw.sort((p, q) => p[4] - q[4])      // trunk first, then branches by depth
-  return raw
-}
-
-let lsSegs = []
-let lsLeafSeg = []                     // sorted segment index of each leaf (its tip)
-let lsT = 0
-const lsPos = new Float32Array(LS_MAX * 6)
-const lsCol = new Float32Array(LS_MAX * 6)
-const lsLineGeo = new THREE.BufferGeometry()
-lsLineGeo.setAttribute("position", new THREE.BufferAttribute(lsPos, 3).setUsage(THREE.DynamicDrawUsage))
-lsLineGeo.setAttribute("color", new THREE.BufferAttribute(lsCol, 3).setUsage(THREE.DynamicDrawUsage))
-const lsLines = new THREE.LineSegments(lsLineGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))
-field.add(lsLines)
-
-const lsLeafPos = new Float32Array(LS_MAX * 3)
-const lsLeafCol = new Float32Array(LS_MAX * 3)
-const lsLeafSize = new Float32Array(LS_MAX)
-const lsLeafGeo = new THREE.BufferGeometry()
-lsLeafGeo.setAttribute("position", new THREE.BufferAttribute(lsLeafPos, 3).setUsage(THREE.DynamicDrawUsage))
-lsLeafGeo.setAttribute("aColor", new THREE.BufferAttribute(lsLeafCol, 3).setUsage(THREE.DynamicDrawUsage))
-lsLeafGeo.setAttribute("aSize", new THREE.BufferAttribute(lsLeafSize, 1).setUsage(THREE.DynamicDrawUsage))
-const lsLeaves = new THREE.Points(lsLeafGeo, pointMat)
-field.add(lsLeaves)
-
-const lsPlant = () => {
-  lsSegs = lsBuild()
-  lsLeafSeg = []
-  for (let k = 0; k < lsSegs.length; k++) if (lsSegs[k][4] >= 3) lsLeafSeg.push(k)
-  lsLeafSeg = lsLeafSeg.slice(0, LS_MAX)
-}
-lsPlant()
-
-// Sway: the higher a point, the more it moves.
-const lsSway = (y, t) => Math.sin(t * 0.9 + y * 0.6) * 0.06 * (y - LS_BASE)
-
-const updateLS = (dt) => {
-  if (wP > 0.001) {
-    lsT += dt
-    if (lsT > LS_GROW + LS_HOLD) { lsPlant(); lsT = 0 }
-  }
-  const g = Math.min(1, lsT / LS_GROW)
-  const ge = g * g * (3 - 2 * g)                 // ease in and out
-  const vis = Math.floor(ge * lsSegs.length)
-  const t = clock.elapsedTime
-  for (let i = 0; i < lsSegs.length; i++) {
-    const s = lsSegs[i]
-    const sw0 = lsSway(s[1], t)
-    const sw1 = lsSway(s[3], t)
-    const v = i * 6
-    lsPos[v] = s[0] + sw0; lsPos[v + 1] = s[1]; lsPos[v + 2] = 0
-    lsPos[v + 3] = s[2] + sw1; lsPos[v + 4] = s[3]; lsPos[v + 5] = 0
-    tmp.setHSL(hueOf(0.22 + 0.05 * s[4]), palette.sat, 0.62)  // green, lighter with depth
-    const k = wP * (i < vis ? 1 : 0)
-    lsCol[v] = lsCol[v + 3] = tmp.r * k
-    lsCol[v + 1] = lsCol[v + 4] = tmp.g * k
-    lsCol[v + 2] = lsCol[v + 5] = tmp.b * k
-  }
-  lsLineGeo.setDrawRange(0, vis * 2)
-  lsLineGeo.attributes.position.needsUpdate = true
-  lsLineGeo.attributes.color.needsUpdate = true
-
-  for (let j = 0; j < lsLeafSeg.length; j++) {
-    const k = lsLeafSeg[j]
-    const s = lsSegs[k]
-    const sw = lsSway(s[3], t)
-    lsLeafPos[j * 3] = s[2] + sw; lsLeafPos[j * 3 + 1] = s[3]; lsLeafPos[j * 3 + 2] = 0.02
-    tmp.setHSL(hueOf(0.3), palette.sat, 0.68)
-    lsLeafCol[j * 3] = tmp.r * wP; lsLeafCol[j * 3 + 1] = tmp.g * wP; lsLeafCol[j * 3 + 2] = tmp.b * wP
-    lsLeafSize[j] = k < vis ? wP * 1.8 : 0
-  }
-  lsLeafGeo.setDrawRange(0, lsLeafSeg.length)
-  lsLeafGeo.attributes.position.needsUpdate = true
-  lsLeafGeo.attributes.aColor.needsUpdate = true
-  lsLeafGeo.attributes.aSize.needsUpdate = true
-}
-
 // ---------- Cell menu: names, stats, live brain and reasoning of one creature ----------
 const cellsEl = document.querySelector("#cells")
 const cellsList = document.querySelector("#cells-list")
@@ -1984,12 +1874,12 @@ const tick = () => {
     addRipple({ x: 0, y: 0, z: 0 }, t) // shockwave from the centre on every switch
   }
   const w = applyCopy(mix)
-  wS = w[0]; wT = w[1]; wC = w[2]; wL = w[3]; wF = w[4]; wR = w[5]; wM = w[6]; wN = w[7]; wP = w[8]
+  wS = w[0]; wT = w[1]; wC = w[2]; wL = w[3]; wF = w[4]; wR = w[5]; wM = w[6]; wN = w[7]
   updateHud(t)
 
   // Spin, pointer tilts the whole field.
   // Creatures swim in the xy plane, so the field stops turning as the colony takes over.
-  const still3d = Math.max(0, 1 - wC - wL - wF - wR - wM - wN - wP)
+  const still3d = Math.max(0, 1 - wC - wL - wF - wR - wM - wN)
   tiltTarget.set(-pointer.y * 0.15 * still3d, pointer.x * 0.15 * still3d)
   field.rotation.y += (t * fx.spin * still3d + tiltTarget.y - field.rotation.y) * 0.05
   field.rotation.x += (tiltTarget.x - field.rotation.x) * 0.05
@@ -2021,7 +1911,6 @@ const tick = () => {
   updateRD(dt)
   updateMaze(dt)
   updateNono(dt)
-  updateLS(dt)
   // Hidden projects must not draw: a zero point size can still rasterise as a 1 px dot on some GPUs.
   points.visible = wS + wT + wC > 0.001 // sphere, torus and colony bodies share this cloud
   lifePoints.visible = wL > 0.001
@@ -2033,8 +1922,6 @@ const tick = () => {
   nonoPoints.visible = wN > 0.001
   nonoLines.visible = wN > 0.001
   nonoClues.visible = wN > 0.001
-  lsLines.visible = wP > 0.001
-  lsLeaves.visible = wP > 0.001
   nonoActive.visible = wN > 0.001 && ngPhase === "solve" && nonoActive.visible
   updateCells(t)
   updateWin(t)
@@ -2100,7 +1987,7 @@ const tick = () => {
       for (const step of LINKS) {
         const j = i + step
         if (j >= COUNT) continue
-        if (wC > 0.5 || wL > 0.5 || wF > 0.5 || wR > 0.5 || wM > 0.5 || wN > 0.5 || wP > 0.5) continue // creatures and life draw their own points, no body links
+        if (wC > 0.5 || wL > 0.5 || wF > 0.5 || wR > 0.5 || wM > 0.5 || wN > 0.5) continue // creatures and life draw their own points, no body links
         const a = i * 3
         const b = j * 3
         // Long links jump across the shape (torus, mid-morph). Collapse them to a point.

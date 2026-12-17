@@ -20,6 +20,7 @@ export default defineConfig({
         docsRd: page('./docs-rd.html'),
         docsMaze: page('./docs-maze.html'),
         docsNono: page('./docs-nono.html'),
+        archive: page('./archive.html'),
       },
     },
   },
