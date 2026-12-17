@@ -434,20 +434,14 @@ export function stepWorld(W, dt) {
     const acc = still ? 0.4 : 1
     // Velocity follows the steer command: steer output sets the target velocity, the body eases toward it.
     const cmd = still ? 0.3 : 1
-    const tx = aOut[OUT.SX] * st.maxSpeed * cmd
-    const ty = aOut[OUT.SY] * st.maxSpeed * cmd
+    let tx = aOut[OUT.SX] * st.maxSpeed * cmd
+    let ty = aOut[OUT.SY] * st.maxSpeed * cmd
+    // Near an edge, drop the outward part of the target: the cell slides along the wall instead of pinning.
+    if (Math.abs(W.x[k]) > 0.75 * arena.h && Math.sign(tx) === Math.sign(W.x[k])) tx = 0
+    if (Math.abs(W.y[k]) > 0.75 * arena.h && Math.sign(ty) === Math.sign(W.y[k])) ty = 0
     const ease = Math.min(1, STEER_RATE * dt)
     let vx = (W.vx[k] + (tx - W.vx[k]) * ease) * damp
     let vy = (W.vy[k] + (ty - W.vy[k]) * ease) * damp
-    // Walls: a soft push back inside as a cell nears an edge, so no cell stays pinned to a wall.
-    for (const [p, v] of [[W.x[k], 0], [W.y[k], 1]]) {
-      const e = Math.abs(p) / arena.h
-      if (e > 0.75) {
-        const push = -Math.sign(p) * ACC * 2 * dt * Math.min(1, (e - 0.75) / 0.25)
-        if (v === 0) vx += push
-        else vy += push
-      }
-    }
     // Run: a real push along heading, strength from the run output. Still: brakes hard, so the body stops.
     if (run) {
       const push = Math.min(1, (aOut[OUT.RUN] - TRIGGER) / (1 - TRIGGER))
