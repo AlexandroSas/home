@@ -126,8 +126,7 @@ document.querySelectorAll('[data-preset]').forEach((btn) => {
 })
 
 // ---------- 04: Fibonacci ratio zig-zag over bars ----------
-// The ratio axis is zoomed on the band around phi so the zig-zag is visible.
-// Points outside the band are clamped to the edge and marked with an arrow.
+// Full ratio range 1 .. 2, tall canvas, no clamping.
 demo('c-fib', (d) => {
   const { ctx, w, h } = d
   const n = val('fib-n')
@@ -137,27 +136,27 @@ demo('c-fib', (d) => {
   const bw = (w - pad * 2) / n
   const xOf = (i) => pad + i * bw + bw / 2
 
-  const LO = 1.5
-  const HI = 1.75
+  const LO = 1
+  const HI = 2
   const top = 34
-  const bandH = h * 0.6
-  const yR = (r) => top + (HI - Math.min(HI, Math.max(LO, r))) / (HI - LO) * bandH
+  const bandH = h * 0.7
+  const yR = (r) => top + (HI - r) / (HI - LO) * bandH
   const yBase = h - 24
-  const maxH = h * 0.16
+  const maxH = h * 0.12
 
   ctx.font = FONT
   ctx.textBaseline = 'middle'
 
-  // Scale lines every 0.05 inside the band.
+  // Scale lines every 0.1.
   ctx.strokeStyle = COL.grid
   ctx.lineWidth = 1
   ctx.fillStyle = COL.text
-  for (let r = LO; r <= HI + 1e-9; r += 0.05) {
+  for (let r = LO; r <= HI + 1e-9; r += 0.1) {
     ctx.beginPath()
     ctx.moveTo(pad, yR(r))
     ctx.lineTo(w - pad, yR(r))
     ctx.stroke()
-    ctx.fillText(r.toFixed(2), 4, yR(r))
+    ctx.fillText(r.toFixed(1), 4, yR(r))
   }
 
   // Dashed phi reference line.
@@ -191,10 +190,7 @@ demo('c-fib', (d) => {
     ctx.arc(x, y, 3.5, 0, Math.PI * 2)
     ctx.fill()
     ctx.fillStyle = COL.text
-    const off = r > HI ? 'above' : r < LO ? 'below' : 'side'
-    if (off === 'above') ctx.fillText('▲ ' + r.toFixed(2), x + 6, top + 4)
-    else if (off === 'below') ctx.fillText('▼ ' + r.toFixed(2), x + 6, top + bandH - 4)
-    else ctx.fillText(r.toFixed(3), x + 6, y - 10)
+    ctx.fillText(r.toFixed(3), x + 6, y - 10)
   }
 
   // Bars: the Fibonacci numbers, aligned under the ratio points.
