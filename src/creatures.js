@@ -137,7 +137,7 @@ export function createWorld() {
     carnUnlocks: 0,
   }
   // Ten founders, ten food each, dropped around them.
-  for (let k = 0; k < 10; k++) {
+  for (let k = 0; k < MAX; k++) {
     spawnFounder(W, k)
     for (let f = 0; f < 10; f++) spawnFoodAt(W, W.x[k] + gauss() * 0.3, W.y[k] + gauss() * 0.3)
   }
@@ -187,7 +187,7 @@ function spawnChildOf(W, p) {
 
   const c = slot
   W.alive[c] = 1
-  W.gen[c] = W.gen[p] + 1
+  W.gen[c] = W.generation
   W.names[c] = randName()
   W.age[c] = 0
   W.eaten[c] = 0
@@ -213,7 +213,6 @@ function spawnChildOf(W, p) {
   W.hp[c] = REPRO_FRAC * statsOf(W.spread[c]).hpMax
   W.repro[c] = REPRO_COOL
   W.births++
-  if (W.gen[c] > W.generation) W.generation = W.gen[c]
   return true
 }
 
@@ -301,7 +300,7 @@ function restore(W, c, s, sigma) {
   W.hue[c] = (s.hue + sigma * gauss() * 0.05 + 1) % 1
   W.shape[c] = s.shape
   W.carn[c] = s.carn
-  W.gen[c] = s.gen + (sigma > 0 ? 1 : 0)
+  W.gen[c] = W.generation
   W.names[c] = sigma > 0 ? randName() : s.name
   for (let j = 0; j < NW; j++) W.net[c * NW + j] = s.net[j] + sigma * gauss()
   W.hp[c] = statsOf(W.spread[c]).hpMax
@@ -310,10 +309,14 @@ function restore(W, c, s, sigma) {
 // All dead: survivors back as they were, one mutant child per survivor, one random founder.
 function respawnFromSnap(W) {
   const S = W.snap
+  W.generation++
   S.forEach((s, i) => restore(W, i, s, 0))
   S.forEach((s, i) => restore(W, S.length + i, s, MUT_SIGMA * 0.5))
   const r = 2 * S.length
-  if (r < MAX) spawnFounder(W, r)
+  if (r < MAX) {
+    spawnFounder(W, r)
+    W.gen[r] = W.generation
+  }
 }
 
 // One simulation step. Creatures sense, decide, act, eat, age, die and reproduce.
