@@ -1971,6 +1971,8 @@ const updateTB = (dt) => {
 // ---------- Project 10 (number follows the copy order): Rubik's cube. Stickers are points. ----------
 // Moves, scramble and Solve live in rubik.js. Solve replays the recorded moves in reverse; it is not a general solver.
 const KB_COLOUR = [[0.9, 0.2, 0.2], [0.95, 0.5, 0.12], [0.93, 0.93, 0.93], [0.95, 0.85, 0.2], [0.2, 0.7, 0.35], [0.2, 0.4, 0.9]] // +x -x +y -y +z -z
+// Linear copies for vertex colours on MeshBasicMaterial (three colour management converts them back to sRGB).
+const KB_COLOUR_LIN = KB_COLOUR.map(([r, g, b]) => { const c = new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace); return [c.r, c.g, c.b] })
 const KB_SUB = [-0.26, 0, 0.26]        // 3x3 sample grid per sticker
 const KB_SPAN = 1.0                    // cubie spacing in world units (1 = blocks touch)
 const kbStickers = stickerList(createCube())
@@ -2034,7 +2036,7 @@ const kbFillGeo = new THREE.BufferGeometry()
 kbFillGeo.setAttribute("position", new THREE.BufferAttribute(kbFillPos, 3).setUsage(THREE.DynamicDrawUsage))
 kbFillGeo.setAttribute("color", new THREE.BufferAttribute(kbFillCol, 3).setUsage(THREE.DynamicDrawUsage))
 kbFillGeo.setIndex(new THREE.BufferAttribute(kbFillIdx, 1))
-const kbFill = new THREE.Mesh(kbFillGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }))
+const kbFill = new THREE.Mesh(kbFillGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: true }))
 kbFill.visible = false
 scene.add(kbFill)
 const kbStatusEl = document.getElementById("kb-status")
@@ -2078,7 +2080,7 @@ const updateKube = (dt) => {
     const col = KB_COLOUR[st.colour]
     for (const u of KB_SUB) for (const v of KB_SUB) {
       const loc = [0, 0, 0]
-      loc[na] = st.n[na] * 0.5
+      loc[na] = st.n[na] * 0.53 // dots sit just outside the fill so they draw over it
       loc[t1] = u
       loc[t2] = v
       const mv = matVecK(c.m, loc)
@@ -2111,7 +2113,7 @@ const updateKube = (dt) => {
     const t1 = (na + 1) % 3, t2 = (na + 2) % 3
     const moving = kbAnim !== null && kbAnim.set.has(st.cubie)
     const th = moving ? -kbAnim.turn * (Math.PI / 2) * (1 - kbAnim.p) : 0
-    const col = KB_COLOUR[st.colour]
+    const col = KB_COLOUR_LIN[st.colour]
     kbFillZ[s] = 0
     for (let k = 0; k < 4; k++) {
       const [cu, cv] = KB_FILL_CORNERS[k]
@@ -2558,7 +2560,7 @@ const tick = () => {
   foTrace.visible = wG > 0.001
   tbBodies.visible = wB > 0.001
   tbTrails.visible = wB > 0.001
-  kbPoints.visible = false // replaced by filled quads
+  kbPoints.visible = wK > 0.001
   kbFill.visible = wK > 0.001
   kbLines.visible = wK > 0.001
   nonoActive.visible = wN > 0.001 && ngPhase === "solve" && nonoActive.visible
