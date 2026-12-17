@@ -6,7 +6,7 @@
 export const MAX = 15                  // creatures alive at once, at most
 export const G = 80                    // body points per creature
 export const MAXP = MAX * G            // 1600 body points in total
-export const FOOD_MAX = 120
+export const FOOD_MAX = 30
 export const N_IN = 4                  // senses: distance to closest, its hue, own speed, own health
 export const H1 = 4                    // hidden layer 1
 export const H2 = 4                    // hidden layer 2
@@ -31,7 +31,7 @@ export const EDGES = W1 + W2 + W3                          // 114 synapses drawn
 export const BOUND = 3.4
 const ACC = 2.4
 const FOOD_HUE = 0.09
-const REPRO_T = 1.6                    // seconds between births
+const GEN_PERIOD = 10                  // sim seconds per generation: the weaker half dies, survivors breed
 const MUT_SIGMA = 0.12
 export const CARN_ODDS = 10            // attack unlocks with probability 1 / 10 per birth
 export const TRIGGER = 0.4
@@ -97,7 +97,8 @@ export function forward(w, off, x, a) {
 export function createWorld() {
   const W = {
     t: 0,
-    reproT: 0,
+    genT: 0,
+    generation: 0,
     foodT: 0,
     alive: new Uint8Array(MAX),
     carn: new Uint8Array(MAX),
@@ -126,7 +127,7 @@ export function createWorld() {
     carnUnlocks: 0,
   }
   for (let k = 0; k < 10; k++) spawnFounder(W, k)
-  for (let f = 0; f < 30; f++) spawnFoodAt(W, (Math.random() * 2 - 1) * BOUND, (Math.random() * 2 - 1) * BOUND)
+  for (let f = 0; f < 10; f++) spawnFoodAt(W, (Math.random() * 2 - 1) * BOUND, (Math.random() * 2 - 1) * BOUND)
   return W
 }
 
@@ -213,7 +214,7 @@ function kill(W, k) {
     W.kills++
   }
   // The body feeds the rest: four food items drop where it died.
-  for (let f = 0; f < 4; f++) spawnFoodAt(W, W.x[k] + gauss() * 0.25, W.y[k] + gauss() * 0.25)
+  for (let f = 0; f < 2; f++) spawnFoodAt(W, W.x[k] + gauss() * 0.25, W.y[k] + gauss() * 0.25)
   W.lastHit[k] = -1
 }
 
@@ -254,6 +255,22 @@ function separate(W) {
   }
 }
 
+// Generation change: the weaker half (by health) dies, survivors breed the rest up to MAX.
+function generation(W) {
+  W.generation++
+  const alive = []
+  for (let k = 0; k < MAX; k++) if (W.alive[k]) alive.push(k)
+  alive.sort((p, q) => W.hp[p] - W.hp[q])
+  for (let i = 0; i < Math.floor(alive.length / 2); i++) kill(W, alive[i])
+  if (W.alive.reduce((n, v) => n + v, 0) === 0) for (let k = 0; k < 3; k++) spawnFounder(W, k)
+  while (W.alive.reduce((n, v) => n + v, 0) < MAX) {
+    const before = W.births
+    spawnChild(W)
+    if (W.births === before) break // no free slot
+  }
+  separate(W)
+}
+
 // One simulation step. Creatures sense, decide, act, eat, age, die and reproduce.
 const aOut = new Float32Array(N_OUT)
 const aAct = new Float32Array(NEURONS)
@@ -261,13 +278,18 @@ const ins = new Float32Array(N_IN)
 
 export function stepWorld(W, dt) {
   W.t += dt
+  W.genT += dt
+  if (W.genT >= GEN_PERIOD) {
+    W.genT -= GEN_PERIOD
+    generation(W)
+  }
   const s = dt * 60
   const damp = Math.pow(0.97, s)
   const slow = Math.pow(0.6, s)
 
   // Food supply: a steady drip, capped by FOOD_MAX.
   W.foodT += dt
-  if (W.foodT > 0.6) {
+  if (W.foodT > 2.5) {
     W.foodT = 0
     spawnFoodAt(W, (Math.random() * 2 - 1) * BOUND, (Math.random() * 2 - 1) * BOUND)
   }
@@ -371,18 +393,13 @@ export function stepWorld(W, dt) {
     if (!W.alive[k] && W.dying[k] > 0) W.dying[k] = Math.max(0, W.dying[k] - dt * 0.8)
   }
 
-  // Births: a steady pulse while the colony has room. If everyone is gone, found new ones.
+  // If everyone is gone, found new ones.
   let alive = 0
   for (let k = 0; k < MAX; k++) alive += W.alive[k]
   if (alive === 0) {
     for (let k = 0; k < 3; k++) spawnFounder(W, k)
   }
-  W.reproT -= dt
-  if (W.reproT <= 0 && alive < MAX) {
-    spawnChild(W)
-    W.reproT = REPRO_T
-  }
-  separate(W) // a newborn may land on a neighbour
+  separate(W)
 
 }
 
@@ -400,7 +417,7 @@ export function census(W) {
     }
   }
   for (let f = 0; f < FOOD_MAX; f++) food += W.foodOn[f]
-  return { alive, carn, gen, food, births: W.births, deaths: W.deaths, kills: W.kills }
+  return { alive, carn, gen: W.generation, food, births: W.births, deaths: W.deaths, kills: W.kills }
 }
 
 // Template points for one body, on a small golden-spaced sphere of the given radius.
