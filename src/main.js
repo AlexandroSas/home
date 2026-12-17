@@ -278,6 +278,7 @@ let wC = 0                             // weight of creatures
 let wL = 0                             // weight of the game of life
 let wF = 0                             // weight of the flock
 let wR = 0                             // weight of reaction-diffusion
+let wM = 0                             // weight of the maze
 
 // Per-creature pose, written once per frame.
 const cX = new Float32Array(NC)
@@ -392,7 +393,7 @@ const blendHome = (t) => {
     aColor[k] = colA[k] * wS + colB[k] * wT + colC[g * 3] * cFade[g] * wCg
     aColor[k + 1] = colA[k + 1] * wS + colB[k + 1] * wT + colC[g * 3 + 1] * cFade[g] * wCg
     aColor[k + 2] = colA[k + 2] * wS + colB[k + 2] * wT + colC[g * 3 + 2] * cFade[g] * wCg
-    aSize[i] = (base * Math.max(0, 1 - wC - wL - wF - wR) + base * wCg * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wCg)
+    aSize[i] = (base * Math.max(0, 1 - wC - wL - wF - wR - wM) + base * wCg * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wCg)
   }
 }
 
@@ -512,10 +513,10 @@ resize()
 
 // ---------- Scroll: project switch ----------
 const track = document.querySelector('#track')
-const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-3'), document.querySelector('#copy-4'), document.querySelector('#copy-5'), document.querySelector('#copy-6')]
+const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-3'), document.querySelector('#copy-4'), document.querySelector('#copy-5'), document.querySelector('#copy-6'), document.querySelector('#copy-7')]
 const dots = [...document.querySelectorAll('#dots button')]
 const scrollMax = () => Math.max(1, track.offsetHeight - window.innerHeight)
-const P_AT = [0.025, 0.21, 0.395, 0.58, 0.765, 0.96] // scroll position of each project
+const P_AT = [0.02, 0.18, 0.34, 0.5, 0.66, 0.82, 0.96] // scroll position of each project
 dots.forEach((btn, idx) => {
   btn.addEventListener('click', () => window.scrollTo({ top: P_AT[idx] * scrollMax(), behavior: 'smooth' }))
 })
@@ -533,7 +534,7 @@ const dotIdx = (m) => Math.round(m)
 
 // Copy and dots follow the three weights, so text crossfades with the points.
 const applyCopy = (m) => {
-  const w = [0, 1, 2, 3, 4, 5].map((i) => Math.max(0, 1 - Math.abs(m - i)))
+  const w = [0, 1, 2, 3, 4, 5, 6].map((i) => Math.max(0, 1 - Math.abs(m - i)))
   copies.forEach((el, idx) => {
     el.style.opacity = String(w[idx])
     el.style.transform = `translateY(${((1 - w[idx]) * 18).toFixed(1)}px)`
@@ -879,8 +880,8 @@ const updateFlock = (dt) => {
 }
 
 // ---------- Project 06: reaction-diffusion (Gray-Scott). Two chemicals on a torus, one equation ----------
-const RD_N = 100
-const RD_EXT = 4.6
+const RD_N = 120
+const RD_EXT = 5.4
 const RD_CELL = (2 * RD_EXT) / RD_N
 const RD_DU = 0.16                     // diffusion of U
 const RD_DV = 0.08                     // diffusion of V
@@ -896,6 +897,13 @@ const rdSize = new Float32Array(RD_N * RD_N)
 for (let i = 0; i < RD_N * RD_N; i++) {
   rdPos[i * 3] = ((i % RD_N) - RD_N / 2 + 0.5) * RD_CELL
   rdPos[i * 3 + 1] = (((i / RD_N) | 0) - RD_N / 2 + 0.5) * RD_CELL
+}
+// Same radial mask as project 04, computed for this grid size.
+const rdMask = new Float32Array(RD_N * RD_N)
+for (let i = 0; i < RD_N * RD_N; i++) {
+  const r = Math.pow(Math.pow(Math.abs(rdPos[i * 3]), 5) + Math.pow(Math.abs(rdPos[i * 3 + 1]), 5), 1 / 5) / RD_EXT
+  const t = 1 - Math.min(1, r)
+  rdMask[i] = t * t * (3 - 2 * t)
 }
 const rdGeo = new THREE.BufferGeometry()
 rdGeo.setAttribute("position", new THREE.BufferAttribute(rdPos, 3).setUsage(THREE.DynamicDrawUsage))
@@ -977,15 +985,199 @@ const updateRD = (dt) => {
   for (let i = 0; i < RD_N * RD_N; i++) {
     // V sits mostly below 0.5: stretch it so patterns read, and keep empty ground nearly invisible.
     const v = Math.min(1, rdV[i] * 2.2)
-    rdSize[i] = wR * (0.15 + 2.6 * v * v) * lifeMask[i] // same radial mask as project 04
+    rdSize[i] = wR * (0.15 + 2.6 * v * v) * rdMask[i]
     tmp.setHSL(hueOf(0.3 + 0.4 * v), palette.sat, 0.1 + 0.65 * v)
-    rdCol[i * 3] = tmp.r * wR * lifeMask[i]
-    rdCol[i * 3 + 1] = tmp.g * wR * lifeMask[i]
-    rdCol[i * 3 + 2] = tmp.b * wR * lifeMask[i]
+    rdCol[i * 3] = tmp.r * wR * rdMask[i]
+    rdCol[i * 3 + 1] = tmp.g * wR * rdMask[i]
+    rdCol[i * 3 + 2] = tmp.b * wR * rdMask[i]
   }
   rdGeo.attributes.position.needsUpdate = true
   rdGeo.attributes.aColor.needsUpdate = true
   rdGeo.attributes.aSize.needsUpdate = true
+}
+
+// ---------- Project 07: maze built by graph algorithms. Kruskal (union-find) grows a spanning tree,
+// a few loops are kept, BFS solves it. Cells are nodes, open passages are edges. ----------
+const MZ_N = 26
+const MZ_CELL = 0.32
+const MZ_LOOP_P = 0.03               // chance that a rejected edge is kept as a loop (a cycle)
+const MZ_EDGES_PER_FRAME = 5         // Kruskal steps per frame while building
+const MZ_PATH_SPEED = 22             // cells per second while solving
+const MZ_V = MZ_N * MZ_N
+const mzCx = (i) => i % MZ_N
+const mzCy = (i) => (i / MZ_N) | 0
+const mzX = (i) => (mzCx(i) - (MZ_N - 1) / 2) * MZ_CELL
+const mzY = (i) => ((MZ_N - 1) / 2 - mzCy(i)) * MZ_CELL
+
+// Passages: pid 2i = right neighbour of cell i, pid 2i+1 = neighbour below cell i.
+const MZ_PIDS = 2 * MZ_V
+const mzOpen = new Uint8Array(MZ_PIDS)
+const mzEdges = []
+for (let i = 0; i < MZ_V; i++) {
+  if (mzCx(i) < MZ_N - 1) mzEdges.push([i, i + 1, 2 * i])
+  if (mzCy(i) < MZ_N - 1) mzEdges.push([i, i + MZ_N, 2 * i + 1])
+}
+const mzParent = new Int32Array(MZ_V)
+const mzFind = (a) => { while (mzParent[a] !== a) { mzParent[a] = mzParent[mzParent[a]]; a = mzParent[a] } return a }
+
+// Wall segments: right and bottom boundary of each cell, plus the left and top border.
+const mzSegPid = []
+const mzSegPos = []
+const addSeg = (x0, y0, x1, y1, pid) => { mzSegPos.push(x0, y0, 0, x1, y1, 0); mzSegPid.push(pid) }
+for (let i = 0; i < MZ_V; i++) {
+  const x = mzX(i)
+  const y = mzY(i)
+  const h = MZ_CELL / 2
+  addSeg(x + h, y - h, x + h, y + h, mzCx(i) < MZ_N - 1 ? 2 * i : -1)     // right
+  addSeg(x - h, y - h, x + h, y - h, mzCy(i) < MZ_N - 1 ? 2 * i + 1 : -1) // bottom
+  if (mzCx(i) === 0) addSeg(x - h, y - h, x - h, y + h, -1)              // left border
+  if (mzCy(i) === 0) addSeg(x - h, y + h, x + h, y + h, -1)              // top border
+}
+const mzWallPos = new Float32Array(mzSegPos)
+const mzWallCol = new Float32Array(mzSegPos.length)
+const mzWallGeo = new THREE.BufferGeometry()
+mzWallGeo.setAttribute("position", new THREE.BufferAttribute(mzWallPos, 3))
+mzWallGeo.setAttribute("color", new THREE.BufferAttribute(mzWallCol, 3).setUsage(THREE.DynamicDrawUsage))
+const mazeWalls = new THREE.LineSegments(mzWallGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))
+field.add(mazeWalls)
+
+// Cell nodes: points coloured by degree (dead end, passage, junction), path and head highlighted.
+const mzCellPos = new Float32Array(MZ_V * 3)
+const mzCellCol = new Float32Array(MZ_V * 3)
+const mzCellSize = new Float32Array(MZ_V)
+for (let i = 0; i < MZ_V; i++) { mzCellPos[i * 3] = mzX(i); mzCellPos[i * 3 + 1] = mzY(i) }
+const mzCellGeo = new THREE.BufferGeometry()
+mzCellGeo.setAttribute("position", new THREE.BufferAttribute(mzCellPos, 3))
+mzCellGeo.setAttribute("aColor", new THREE.BufferAttribute(mzCellCol, 3).setUsage(THREE.DynamicDrawUsage))
+mzCellGeo.setAttribute("aSize", new THREE.BufferAttribute(mzCellSize, 1).setUsage(THREE.DynamicDrawUsage))
+const mazeCells = new THREE.Points(mzCellGeo, pointMat)
+field.add(mazeCells)
+
+const mzHud = document.getElementById('maze-hud')
+let mzPhase = 'build'
+let mzNext = 0                       // next Kruskal edge to consider
+let mzLast = -1                      // passage opened most recently (drawn bright)
+let mzPath = []
+let mzHead = 0
+let mzHold = 0
+let mzLoops = 0
+let mzDeg = new Uint8Array(MZ_V)
+let mzHudT = 0
+
+const mzDegree = (i) => {
+  let d = 0
+  if (mzCx(i) < MZ_N - 1 && mzOpen[2 * i]) d++
+  if (mzCx(i) > 0 && mzOpen[2 * (i - 1)]) d++
+  if (mzCy(i) < MZ_N - 1 && mzOpen[2 * i + 1]) d++
+  if (mzCy(i) > 0 && mzOpen[2 * (i - MZ_N) + 1]) d++
+  return d
+}
+const mzNeighbours = (i) => {
+  const out = []
+  if (mzCx(i) < MZ_N - 1 && mzOpen[2 * i]) out.push(i + 1)
+  if (mzCx(i) > 0 && mzOpen[2 * (i - 1)]) out.push(i - 1)
+  if (mzCy(i) < MZ_N - 1 && mzOpen[2 * i + 1]) out.push(i + MZ_N)
+  if (mzCy(i) > 0 && mzOpen[2 * (i - MZ_N) + 1]) out.push(i - MZ_N)
+  return out
+}
+
+const mzSeed = () => {
+  mzOpen.fill(0)
+  for (let i = 0; i < MZ_V; i++) mzParent[i] = i
+  mzEdges.sort(() => Math.random() - 0.5) // Fisher-Yates would be fine; sort gives an equivalent shuffle here
+  mzNext = 0
+  mzLast = -1
+  mzLoops = 0
+  mzPhase = 'build'
+}
+mzSeed()
+
+// BFS over open passages from cell 0 to the last cell; returns the cell path.
+const mzSolve = () => {
+  const start = 0
+  const goal = MZ_V - 1
+  const prev = new Int32Array(MZ_V).fill(-1)
+  const seen = new Uint8Array(MZ_V)
+  const q = [start]
+  seen[start] = 1
+  for (let qi = 0; qi < q.length; qi++) {
+    const c = q[qi]
+    if (c === goal) break
+    for (const n of mzNeighbours(c)) if (!seen[n]) { seen[n] = 1; prev[n] = c; q.push(n) }
+  }
+  const path = []
+  for (let c = goal; c !== -1; c = prev[c]) path.push(c)
+  return path.reverse()
+}
+
+const updateMaze = (dt) => {
+  if (wM > 0.001) {
+    if (mzPhase === 'build') {
+      for (let s = 0; s < MZ_EDGES_PER_FRAME && mzNext < mzEdges.length; s++) {
+        const [a, b, pid] = mzEdges[mzNext++]
+        const ra = mzFind(a)
+        const rb = mzFind(b)
+        if (ra !== rb) { mzParent[ra] = rb; mzOpen[pid] = 1; mzLast = pid }
+        else if (Math.random() < MZ_LOOP_P) { mzOpen[pid] = 1; mzLast = pid; mzLoops++ }
+      }
+      if (mzNext >= mzEdges.length) {
+        mzPath = mzSolve()
+        mzHead = 0
+        mzHold = 0
+        mzPhase = 'solve'
+      }
+    } else {
+      mzHead += dt * MZ_PATH_SPEED
+      if (mzHead >= mzPath.length) {
+        mzHold += dt
+        if (mzHold > 2.5) mzSeed()
+      }
+    }
+  }
+  // Walls: closed passages are lines, open ones vanish; the newest passage flashes.
+  for (let s = 0; s < mzSegPid.length; s++) {
+    const pid = mzSegPid[s]
+    const isOpen = pid >= 0 && mzOpen[pid]
+    const bright = pid >= 0 && pid === mzLast && mzPhase === 'build' ? 1 : 0
+    const k = isOpen ? (bright ? 0.9 : 0) : 0.35
+    mzWallCol[s * 6] = mzWallCol[s * 6 + 3] = 0.45 * k * wM + bright * 0.5 * wM
+    mzWallCol[s * 6 + 1] = mzWallCol[s * 6 + 4] = 0.4 * k * wM + bright * 0.5 * wM
+    mzWallCol[s * 6 + 2] = mzWallCol[s * 6 + 5] = 0.7 * k * wM + bright * 0.5 * wM
+  }
+  mzWallGeo.attributes.color.needsUpdate = true
+
+  // Nodes: degree-coloured. Dead ends red, junctions amber, path cyan, head white.
+  const inPath = new Int32Array(MZ_V).fill(-1)
+  for (let p = 0; p < mzPath.length; p++) inPath[mzPath[p]] = p
+  for (let i = 0; i < MZ_V; i++) {
+    const d = mzDegree(i)
+    mzDeg[i] = d
+    let r = 0.35, g = 0.4, b = 0.7, size = 0.9
+    if (d === 1) { r = 1.0; g = 0.35; b = 0.35; size = 1.6 }
+    else if (d >= 3) { r = 1.0; g = 0.8; b = 0.35; size = 1.6 }
+    if (inPath[i] >= 0 && inPath[i] <= mzHead) { r = 0.3; g = 1.0; b = 0.9; size = 2.2 }
+    if (mzPhase === 'solve' && Math.abs(inPath[i] - mzHead) < 1.5 && inPath[i] >= 0) { r = 1; g = 1; b = 1; size = 3 }
+    mzCellCol[i * 3] = r * wM
+    mzCellCol[i * 3 + 1] = g * wM
+    mzCellCol[i * 3 + 2] = b * wM
+    mzCellSize[i] = size * wM
+  }
+  mzCellGeo.attributes.aColor.needsUpdate = true
+  mzCellGeo.attributes.aSize.needsUpdate = true
+
+  // Graph readout: V nodes, E open passages, cycles = E - (V - 1) for a connected graph.
+  mzHudT += dt
+  if (mzHud && mzHudT > 0.25) {
+    mzHudT = 0
+    let e = 0
+    for (let p = 0; p < MZ_PIDS; p++) e += mzOpen[p]
+    let dead = 0, junc = 0
+    for (let i = 0; i < MZ_V; i++) { if (mzDeg[i] === 1) dead++; else if (mzDeg[i] >= 3) junc++ }
+    const cycles = Math.max(0, e - (MZ_V - 1))
+    mzHud.textContent = mzPhase === 'build'
+      ? `V ${MZ_V} · E ${e}/${mzEdges.length} · cycles ${cycles} · building`
+      : `V ${MZ_V} · E ${e} · cycles ${cycles} · dead ends ${dead} · junctions ${junc} · path ${mzPath.length}`
+  }
 }
 
 // ---------- Cell menu: names, stats, live brain and reasoning of one creature ----------
@@ -1292,12 +1484,12 @@ const tick = () => {
     addRipple({ x: 0, y: 0, z: 0 }, t) // shockwave from the centre on every switch
   }
   const w = applyCopy(mix)
-  wS = w[0]; wT = w[1]; wC = w[2]; wL = w[3]; wF = w[4]; wR = w[5]
+  wS = w[0]; wT = w[1]; wC = w[2]; wL = w[3]; wF = w[4]; wR = w[5]; wM = w[6]
   updateHud(t)
 
   // Spin, pointer tilts the whole field.
   // Creatures swim in the xy plane, so the field stops turning as the colony takes over.
-  const still3d = Math.max(0, 1 - wC - wL - wF - wR)
+  const still3d = Math.max(0, 1 - wC - wL - wF - wR - wM)
   tiltTarget.set(-pointer.y * 0.15 * still3d, pointer.x * 0.15 * still3d)
   field.rotation.y += (t * fx.spin * still3d + tiltTarget.y - field.rotation.y) * 0.05
   field.rotation.x += (tiltTarget.x - field.rotation.x) * 0.05
@@ -1327,12 +1519,15 @@ const tick = () => {
   updateLife(dt)
   updateFlock(dt)
   updateRD(dt)
+  updateMaze(dt)
   // Hidden projects must not draw: a zero point size can still rasterise as a 1 px dot on some GPUs.
   points.visible = wS + wT > 0.001
   lifePoints.visible = wL > 0.001
   lifeLines.visible = wL > 0.001
   flockMesh.visible = wF > 0.001
   rdPoints.visible = wR > 0.001
+  mazeWalls.visible = wM > 0.001
+  mazeCells.visible = wM > 0.001
   updateCells(t)
   updateWin(t)
   pointGeo.attributes.aColor.needsUpdate = true
@@ -1397,7 +1592,7 @@ const tick = () => {
       for (const step of LINKS) {
         const j = i + step
         if (j >= COUNT) continue
-        if (wC > 0.5 || wL > 0.5 || wF > 0.5 || wR > 0.5) continue // creatures and life draw their own points, no body links
+        if (wC > 0.5 || wL > 0.5 || wF > 0.5 || wR > 0.5 || wM > 0.5) continue // creatures and life draw their own points, no body links
         const a = i * 3
         const b = j * 3
         // Long links jump across the shape (torus, mid-morph). Collapse them to a point.
