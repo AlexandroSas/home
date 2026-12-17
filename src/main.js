@@ -2028,7 +2028,8 @@ const KB_FILL_CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
 const kbFillPos = new Float32Array(kbStickers.length * 12)
 const kbFillCol = new Float32Array(kbStickers.length * 12)
 const kbFillIdx = new Uint16Array(kbStickers.length * 6)
-kbStickers.forEach((_, s) => { const b = 4 * s; kbFillIdx.set([b, b + 1, b + 2, b, b + 2, b + 3], 6 * s) })
+const kbFillZ = new Float32Array(kbStickers.length)
+const kbFillOrder = kbStickers.map((_, s) => s)
 const kbFillGeo = new THREE.BufferGeometry()
 kbFillGeo.setAttribute("position", new THREE.BufferAttribute(kbFillPos, 3).setUsage(THREE.DynamicDrawUsage))
 kbFillGeo.setAttribute("color", new THREE.BufferAttribute(kbFillCol, 3).setUsage(THREE.DynamicDrawUsage))
@@ -2111,6 +2112,7 @@ const updateKube = (dt) => {
     const moving = kbAnim !== null && kbAnim.set.has(st.cubie)
     const th = moving ? -kbAnim.turn * (Math.PI / 2) * (1 - kbAnim.p) : 0
     const col = KB_COLOUR[st.colour]
+    kbFillZ[s] = 0
     for (let k = 0; k < 4; k++) {
       const [cu, cv] = KB_FILL_CORNERS[k]
       const loc = [0, 0, 0]
@@ -2122,8 +2124,13 @@ const updateKube = (dt) => {
       const o = (4 * s + k) * 3
       kbFillPos[o] = w[0] * KB_SPAN; kbFillPos[o + 1] = w[1] * KB_SPAN; kbFillPos[o + 2] = w[2] * KB_SPAN
       kbFillCol[o] = col[0]; kbFillCol[o + 1] = col[1]; kbFillCol[o + 2] = col[2]
+      kbFillZ[s] += kbFillPos[o + 2] / 4
     }
   }
+  // Transparent quads: draw far to near (camera on +z, so smaller z is farther) so blending reads right.
+  kbFillOrder.sort((a, b) => kbFillZ[a] - kbFillZ[b])
+  for (let i = 0; i < kbFillOrder.length; i++) { const b = 4 * kbFillOrder[i]; kbFillIdx.set([b, b + 1, b + 2, b, b + 2, b + 3], 6 * i) }
+  kbFillGeo.index.needsUpdate = true
   kbFillGeo.attributes.position.needsUpdate = true
   kbFillGeo.attributes.color.needsUpdate = true
   kbFill.material.opacity = 0.9 * wK
