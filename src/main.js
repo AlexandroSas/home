@@ -1972,7 +1972,7 @@ const updateTB = (dt) => {
 // Moves, scramble and Solve live in rubik.js. Solve replays the recorded moves in reverse; it is not a general solver.
 const KB_COLOUR = [[0.9, 0.2, 0.2], [0.95, 0.5, 0.12], [0.93, 0.93, 0.93], [0.95, 0.85, 0.2], [0.2, 0.7, 0.35], [0.2, 0.4, 0.9]] // +x -x +y -y +z -z
 const KB_SUB = [-0.26, 0, 0.26]        // 3x3 sample grid per sticker
-const KB_SPAN = 1.1                    // cubie spacing in world units
+const KB_SPAN = 1.0                    // cubie spacing in world units (1 = blocks touch)
 const kbStickers = stickerList(createCube())
 const KB_PTS = kbStickers.length * 9
 let kbCube = createCube()
@@ -2006,7 +2006,8 @@ kbStickers.forEach((st, s) => {
 })
 const kbEdges = []
 for (let i = 0; i < KB_PTS; i++) for (let j = i + 1; j < KB_PTS; j++) {
-  if (kbStickers[Math.floor(i / 9)].colour !== kbStickers[Math.floor(j / 9)].colour) continue
+  const si = kbStickers[Math.floor(i / 9)], sj = kbStickers[Math.floor(j / 9)]
+  if (si.colour !== sj.colour || si.cubie !== sj.cubie) continue // links stay inside one small block
   const a = kbSolved[i], b = kbSolved[j]
   const d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
   if (d > 0.5) continue
