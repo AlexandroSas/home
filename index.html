@@ -96,6 +96,14 @@
       </div>
       <button id="cells-toggle" type="button" class="lang-btn" aria-expanded="false" data-i18n="cells.title">Creatures</button>
     </aside>
+    <aside id="win" class="win" hidden>
+      <header id="win-head" class="win-head"><span id="win-title"></span><button id="win-close" type="button" class="lang-btn" aria-label="Close">×</button></header>
+      <div class="win-body">
+        <div id="win-stats" class="cells-stats"></div>
+        <canvas id="win-brain" width="420" height="220"></canvas>
+        <ul id="win-reason" class="cells-reason"></ul>
+      </div>
+    </aside>
     <div id="track" aria-hidden="true" style="height: 340dvh"></div>
 
     <div id="fx" class="fx pointer-events-auto">

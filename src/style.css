@@ -596,3 +596,10 @@ html:has(#track)::-webkit-scrollbar { display: none; }
 .cells-reason li { display: flex; flex-direction: column; }
 .cells-reason li span { opacity: 0.75; font-family: ui-monospace, Consolas, monospace; font-size: 0.68rem; }
 .cells-reason li.none { opacity: 0.6; }
+
+/* ---------- Floating creature window (click a brain) ---------- */
+.win { position: fixed; z-index: 60; width: 21rem; max-width: calc(100vw - 2rem); padding: 0.6rem; border-radius: 0.6rem; background: rgba(10, 8, 20, 0.9); border: 1px solid rgba(255, 255, 255, 0.18); backdrop-filter: blur(6px); }
+.win[hidden] { display: none; }
+.win-head { display: flex; justify-content: space-between; align-items: center; cursor: move; font-weight: 600; user-select: none; }
+.win-body canvas { width: 100%; height: auto; display: block; margin-top: 0.4rem; }
+.win .dead { color: var(--accent2); font-weight: 600; }

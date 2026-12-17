@@ -484,7 +484,7 @@ window.addEventListener('pointermove', (e) => {
 })
 
 window.addEventListener('pointerdown', (e) => {
-  if (e.target.closest && e.target.closest('#fx, #dots, #cells, a, button, select')) return // UI clicks do not ripple
+  if (e.target.closest && e.target.closest('#fx, #dots, #cells, #win, a, button, select')) return // UI clicks do not ripple
   pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1)
   if (toPlane()) addRipple(field.worldToLocal(hit.clone()), clock.elapsedTime)
 })
@@ -620,8 +620,8 @@ const nodeXY = (col, i) => [COLS[col], ((i + 0.5) * BRAIN_H) / COL_N[col]]
 const hue = (h, s, l, a) => "hsla(" + ((palette.hueBase + palette.hueSpan * h) % 360) + ", " + s + "%, " + l + "%, " + a + ")"
 
 // Draw one creature's net. Edge brightness = |sender activation * weight|: the signal it carries now.
-const drawBrain = (g) => {
-  const c = brainCtx
+const drawBrain = (g, ctx = brainCtx) => {
+  const c = ctx
   const A = world.acts
   const net = world.net
   const base = g * NW
@@ -750,6 +750,102 @@ cellsList.addEventListener("click", (e) => {
   updateCells(clock.elapsedTime)
 })
 
+// ---------- Floating creature window: click a body to open its stats and net ----------
+const winEl = document.querySelector("#win")
+const winHead = document.querySelector("#win-head")
+const winTitle = document.querySelector("#win-title")
+const winStats = document.querySelector("#win-stats")
+const winCv = document.querySelector("#win-brain")
+const winCtx = winCv.getContext("2d")
+const winReason = document.querySelector("#win-reason")
+let winName = ""
+let winT = -1
+
+const statsHTML = (g) => {
+  const st = statsOf(world.spread[g])
+  const sp = Math.hypot(world.vx[g], world.vy[g])
+  const sizeKey = st.size < 0.8 ? "cells.small" : st.size < 1.1 ? "cells.medium" : "cells.large"
+  return "<dl>" +
+    "<dt>" + i18n.t("cells.type") + "</dt><dd>" + (world.carn[g] ? i18n.t("cells.carn") : i18n.t("cells.herb")) + " · " + i18n.t(sizeKey) + "</dd>" +
+    "<dt>" + i18n.t("cells.life") + "</dt><dd>" + Math.round(world.hp[g]) + " / " + Math.round(st.hpMax) + "</dd>" +
+    "<dt>" + i18n.t("cells.speed") + "</dt><dd>" + sp.toFixed(2) + " / " + st.maxSpeed.toFixed(2) + "</dd>" +
+    "<dt>" + i18n.t("cells.gen") + "</dt><dd>" + world.gen[g] + "</dd>" +
+    "<dt>" + i18n.t("cells.age") + "</dt><dd>" + Math.round(world.age[g]) + " s</dd>" +
+    "<dt>" + i18n.t("cells.eaten") + "</dt><dd>" + world.eaten[g] + "</dd></dl>"
+}
+
+const openWin = (g, x, y) => {
+  winName = world.names[g]
+  delete winEl.dataset.dead
+  winEl.hidden = false
+  winEl.style.left = Math.max(8, Math.min(x + 16, innerWidth - 340)) + "px"
+  winEl.style.top = Math.max(8, Math.min(y + 16, innerHeight - 460)) + "px"
+  winT = -1
+}
+
+// Live while the creature lives; on death the last stats and brain stay, marked dead.
+const updateWin = (t) => {
+  if (!winName || winT >= 0 && t - winT < 0.3) return
+  winT = t
+  let g = -1
+  for (let k = 0; k < MAX; k++) if (world.alive[k] && world.names[k] === winName) { g = k; break }
+  winTitle.textContent = winName
+  if (g < 0) {
+    if (!winEl.dataset.dead) {
+      winEl.dataset.dead = "1"
+      winStats.insertAdjacentHTML("afterbegin", '<p class="dead">' + i18n.t("cells.dead") + "</p>")
+    }
+    return
+  }
+  delete winEl.dataset.dead
+  winStats.innerHTML = statsHTML(g)
+  drawBrain(g, winCtx)
+  const rs = explain(world, g)
+  winReason.innerHTML = rs.length ? rs.map(reasonLine).join("") : ""
+}
+
+document.querySelector("#win-close").addEventListener("click", () => {
+  winEl.hidden = true
+  winName = ""
+})
+
+let winDrag = null
+winHead.addEventListener("pointerdown", (e) => {
+  winDrag = { x: e.clientX - winEl.offsetLeft, y: e.clientY - winEl.offsetTop }
+  winHead.setPointerCapture(e.pointerId)
+})
+winHead.addEventListener("pointermove", (e) => {
+  if (!winDrag) return
+  winEl.style.left = e.clientX - winDrag.x + "px"
+  winEl.style.top = e.clientY - winDrag.y + "px"
+})
+winHead.addEventListener("pointerup", () => { winDrag = null })
+
+// Pick: nearest living body under the click, within its drawn radius (at least 18 px).
+const pickV = new THREE.Vector3()
+const screenOf = (x, y) => {
+  pickV.set(x, y, 0)
+  field.localToWorld(pickV)
+  pickV.project(camera)
+  return [((pickV.x + 1) / 2) * innerWidth, ((1 - pickV.y) / 2) * innerHeight]
+}
+window.addEventListener("click", (e) => {
+  if (wC <= 0.5) return
+  if (e.target.closest && e.target.closest("#win, #fx, #dots, #cells, a, button, select")) return
+  field.updateMatrixWorld(true)
+  let best = -1
+  let bestD = Infinity
+  for (let g = 0; g < NC; g++) {
+    if (!world.alive[g]) continue
+    const [sx, sy] = screenOf(cX[g], cY[g])
+    const d = Math.hypot(sx - e.clientX, sy - e.clientY)
+    const [rx] = screenOf(cX[g] + cR[g], cY[g])
+    const r = Math.max(18, Math.abs(rx - sx))
+    if (d < r && d < bestD) { bestD = d; best = g }
+  }
+  if (best >= 0) openWin(best, e.clientX, e.clientY)
+})
+
 const hud = document.querySelector('#hud')
 let hudT = -1
 const updateHud = (t) => {
@@ -814,6 +910,7 @@ const tick = () => {
   updateRings()
   updateFood()
   updateCells(t)
+  updateWin(t)
   pointGeo.attributes.aColor.needsUpdate = true
   pointGeo.attributes.aSize.needsUpdate = true
 
