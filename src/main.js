@@ -1588,7 +1588,7 @@ const lsString = (n) => {
 const lsBuild = () => {
   const ang = (22 + Math.random() * 8) * Math.PI / 180
   const str = lsString(LS_ITER)
-  let x = 0, y = LS_BASE, a = Math.PI / 2, len = 0.55, depth = 0
+  let x = 0, y = LS_BASE, a = Math.PI / 2, len = 0.3, depth = 0
   const st = []
   const raw = []
   for (const ch of str) {
