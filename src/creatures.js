@@ -42,6 +42,7 @@ const FOOD_HUE = 0.09
 const MUT_SIGMA = 0.18
 export const CARN_ODDS = 10            // attack unlocks with probability 1 / 10 per birth
 export const TRIGGER = 0.4
+const STEER_RATE = 3                  // how fast velocity moves toward the steer target, per second
 const RUN_ACC = 9                    // run push along heading, per second
 const HUNT_RANGE = 2.5               // a carnivore brain looks this far for prey
 const ATK_TRIGGER = 0.15            // attack fires at a lower bar: hunting is rarer than moving
@@ -406,8 +407,13 @@ export function stepWorld(W, dt) {
     const run = aOut[OUT.RUN] > TRIGGER && W.hp[k] > 5
     const ms = st.maxSpeed * (run ? 1.8 : 1)
     const acc = still ? 0.4 : 1
-    let vx = (W.vx[k] + aOut[OUT.SX] * ACC * acc * dt) * damp
-    let vy = (W.vy[k] + aOut[OUT.SY] * ACC * acc * dt) * damp
+    // Velocity follows the steer command: steer output sets the target velocity, the body eases toward it.
+    const cmd = still ? 0.3 : 1
+    const tx = aOut[OUT.SX] * st.maxSpeed * cmd
+    const ty = aOut[OUT.SY] * st.maxSpeed * cmd
+    const ease = Math.min(1, STEER_RATE * dt)
+    let vx = (W.vx[k] + (tx - W.vx[k]) * ease) * damp
+    let vy = (W.vy[k] + (ty - W.vy[k]) * ease) * damp
     // Walls: a soft push back inside as a cell nears an edge, so no cell stays pinned to a wall.
     for (const [p, v] of [[W.x[k], 0], [W.y[k], 1]]) {
       const e = Math.abs(p) / arena.h
