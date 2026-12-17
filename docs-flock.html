@@ -119,7 +119,9 @@ vx += fx * dt</code></pre>
             <button type="button" class="lang-btn" data-f="radius" data-i18n="fl.d.radius">Neighbour radius</button>
             <button type="button" class="lang-btn" data-f="collide" data-i18n="fl.d.collide">Collisions</button>
             <button type="button" class="lang-btn" data-f="ray" data-i18n="fl.d.ray">Pointer ray</button>
+            <button type="button" class="lang-btn" data-f="colour" data-i18n="fl.d.colour">Colour by heading</button>
           </div>
+          <p id="f-readout" class="text-sm text-gray-400 font-mono"></p>
           <p class="text-sm text-gray-500" data-i18n="fl.d.cap">Move over the flock to cast the pointer ray. Click a boid to select it and scatter the flock. Green boids are seen, dashed ones are behind the 30 degree blind spot.</p>
         </section>
 
@@ -141,6 +143,18 @@ vx += fx * dt</code></pre>
 tip  = [x + ux * L,        y + uy * L]
 left = [bx - uy * W,       by + ux * W]
 right = [bx + uy * W,      by - ux * W]</code></pre>
+          <h3 data-i18n="fl.c.h" class="text-xl font-semibold">Colour from heading</h3>
+          <p data-i18n="fl.c.p" class="leading-relaxed text-gray-300">
+            The heading angle becomes a fraction of a turn, shifted so it runs from 0 to 1. That fraction
+            maps onto the palette's hue wheel. A boid that turns shifts colour; a flock that turns together
+            sweeps through the wheel. The base of the triangle is drawn at a lower lightness.
+          </p>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">h = \dfrac{\operatorname{atan2}(v_y, v_x)}{2\pi} + \dfrac{1}{2}</div><p class="tex-say" data-i18n="fl.say.6"></p></div>
+            <div class="tex-row"><div class="tex">\text{hue} = (\text{hueBase} + \text{hueSpan}\cdot h) \bmod 360</div><p class="tex-say" data-i18n="fl.say.7"></p></div>
+          </div>
+          <pre><code class="language-javascript">const h = Math.atan2(vy, vx) / (2 * Math.PI) + 0.5
+tri.setHSL(hueOf(h), palette.sat, 0.66)   // tip; base at 0.66 * 0.5 brightness</code></pre>
         </section>
 
         <!-- 05 WALLS -->

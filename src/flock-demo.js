@@ -39,7 +39,7 @@ if (cv) {
     vy[i] = (Math.random() * 2 - 1) * 0.8
   }
 
-  const on = { fov: true, radius: true, collide: true, ray: true }
+  const on = { fov: true, radius: true, collide: true, ray: true, colour: true }
   let sel = 0
   let pointer = null          // world coords of the pointer, null when outside
   let kick = null             // pending scatter at world coords
@@ -129,6 +129,14 @@ if (cv) {
     }
   }
 
+  // Heading -> hue, same mapping as the homepage: h = heading / 2pi + 1/2, hue = base + span * h.
+  // The demo uses base 250 and span 110 so the wheel stays in blues and violets.
+  const headingOf = (i) => Math.atan2(vy[i], vx[i])
+  const hOf = (i) => headingOf(i) / (2 * Math.PI) + 0.5
+  const boidFill = (i, light) => on.colour
+    ? `hsl(${(250 + 110 * hOf(i)) % 360}, 75%, ${light}%)`
+    : 'rgb(190,180,230)'
+
   const drawBoid = (i, colour, alpha) => {
     const sp = Math.hypot(vx[i], vy[i]) || 1e-6
     const ux = vx[i] / sp
@@ -214,7 +222,7 @@ if (cv) {
     }
 
     // Boids.
-    for (let i = 0; i < N; i++) if (i !== sel) drawBoid(i, 'rgb(190,180,230)', 0.75)
+    for (let i = 0; i < N; i++) if (i !== sel) drawBoid(i, boidFill(i, 66), 0.75)
 
     // Selected boid: field of view, neighbour radius, neighbour links.
     const sp = Math.hypot(vx[sel], vy[sel]) || 1e-6
@@ -257,10 +265,16 @@ if (cv) {
       ctx.lineTo(qx, qy)
       ctx.stroke()
       ctx.setLineDash([])
-      if (seen) drawBoid(j, 'rgb(120,255,160)', 0.9)
+      if (seen) drawBoid(j, boidFill(j, 66), 0.9)
     }
-    drawBoid(sel, 'rgb(255,220,120)', 1)
+    drawBoid(sel, boidFill(sel, 80), 1)
     label('selected', x[sel] + 0.25, y[sel] + 0.25, 'rgba(255,220,120,0.9)')
+    const ro = document.getElementById('f-readout')
+    if (ro) {
+      const deg = ((heading * 180 / Math.PI) + 360) % 360
+      const hv = hOf(sel)
+      ro.textContent = `selected heading ${deg.toFixed(0)}°  →  h ${hv.toFixed(2)}  →  hue ${((250 + 110 * hv) % 360).toFixed(0)}°`
+    }
     label('330° view · green seen · dashed ignored', -HX + 0.2, -HY + 0.3, 'rgba(255,255,255,0.5)')
   }
 
