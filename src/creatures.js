@@ -404,12 +404,6 @@ export function stepWorld(W, dt) {
     }
   }
 
-  // If everyone is gone, found new ones.
-  let alive = 0
-  for (let k = 0; k < MAX; k++) alive += W.alive[k]
-  if (alive === 0) {
-    for (let k = 0; k < 3; k++) spawnFounder(W, k)
-  }
   separate(W)
 
 }
