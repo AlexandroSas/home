@@ -2295,6 +2295,10 @@ const tick = () => {
   tiltTarget.set(-pointer.y * 0.15 * still3d, pointer.x * 0.15 * still3d)
   field.rotation.y += (t * fx.spin * still3d + tiltTarget.y - field.rotation.y) * 0.05
   field.rotation.x += (tiltTarget.x - field.rotation.x) * 0.05
+  // Flat projects (life grid and the other xy-plane ones) stay unrotated: the turn is cancelled as they take over.
+  const flat = Math.min(1, wL + wF + wR + wM + wN + wG + wB)
+  field.rotation.y *= 1 - flat
+  field.rotation.x *= 1 - flat
 
   if (hasPointer && toPlane()) {
     cursor.copy(hit)
