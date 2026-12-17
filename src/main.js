@@ -754,8 +754,8 @@ const flockX = new Float32Array(FLOCK_N)
 const flockY = new Float32Array(FLOCK_N)
 const flockVX = new Float32Array(FLOCK_N)
 const flockVY = new Float32Array(FLOCK_N)
-const flockPos = new Float32Array(FLOCK_N * 3)
-const flockCol = new Float32Array(FLOCK_N * 3)
+const flockPos = new Float32Array(FLOCK_N * 9) // 3 vertices per boid
+const flockCol = new Float32Array(FLOCK_N * 9)
 const flockSize = new Float32Array(FLOCK_N)
 for (let i = 0; i < FLOCK_N; i++) {
   flockX[i] = (Math.random() * 2 - 1) * 3
@@ -765,9 +765,9 @@ for (let i = 0; i < FLOCK_N; i++) {
 }
 const flockGeo = new THREE.BufferGeometry()
 flockGeo.setAttribute("position", new THREE.BufferAttribute(flockPos, 3).setUsage(THREE.DynamicDrawUsage))
-flockGeo.setAttribute("aColor", new THREE.BufferAttribute(flockCol, 3).setUsage(THREE.DynamicDrawUsage))
-flockGeo.setAttribute("aSize", new THREE.BufferAttribute(flockSize, 1).setUsage(THREE.DynamicDrawUsage))
-field.add(new THREE.Points(flockGeo, pointMat))
+flockGeo.setAttribute("color", new THREE.BufferAttribute(flockCol, 3).setUsage(THREE.DynamicDrawUsage))
+const FLOCK_FOV_COS = Math.cos((330 / 2) * Math.PI / 180) // 330 degree field of view: boids ignore what is directly behind
+field.add(new THREE.Mesh(flockGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })))
 
 let flockKick = false
 window.addEventListener('pointerdown', (e) => {
@@ -791,6 +791,9 @@ const flockStep = (dt) => {
   for (let i = 0; i < FLOCK_N; i++) {
     const x = flockX[i]
     const y = flockY[i]
+    const hs = Math.hypot(flockVX[i], flockVY[i]) || 1e-6
+    const hx = flockVX[i] / hs
+    const hy = flockVY[i] / hs
     let n = 0
     let ax = 0, ay = 0, cx = 0, cy = 0, sx = 0, sy = 0
     for (let j = 0; j < FLOCK_N; j++) {
@@ -799,6 +802,7 @@ const flockStep = (dt) => {
       const dy = flockY[j] - y
       const d2 = dx * dx + dy * dy
       if (d2 >= R2 || d2 === 0) continue
+      if (dx * hx + dy * hy < FLOCK_FOV_COS * Math.sqrt(d2)) continue // outside the field of view
       n++
       ax += flockVX[j]
       ay += flockVY[j]
@@ -844,22 +848,31 @@ const flockStep = (dt) => {
   }
 }
 
+// Triangles: tip ahead, base behind, oriented by heading.
+const FLOCK_L = 0.17
+const FLOCK_W = 0.065
 const updateFlock = (dt) => {
   if (wF > 0.001) flockStep(dt)
   for (let i = 0; i < FLOCK_N; i++) {
-    flockPos[i * 3] = flockX[i]
-    flockPos[i * 3 + 1] = flockY[i]
-    flockPos[i * 3 + 2] = 0
-    const a = Math.atan2(flockVY[i], flockVX[i])
-    tmp.setHSL(hueOf(a / (2 * Math.PI) + 0.5), palette.sat, 0.66)
-    flockCol[i * 3] = tmp.r * wF
-    flockCol[i * 3 + 1] = tmp.g * wF
-    flockCol[i * 3 + 2] = tmp.b * wF
-    flockSize[i] = 1.5 * wF
+    const x = flockX[i]
+    const y = flockY[i]
+    const sp = Math.hypot(flockVX[i], flockVY[i]) || 1e-6
+    const ux = flockVX[i] / sp
+    const uy = flockVY[i] / sp
+    const tx = x + ux * FLOCK_L
+    const ty = y + uy * FLOCK_L
+    const bx = x - ux * FLOCK_L * 0.4
+    const by = y - uy * FLOCK_L * 0.4
+    const v = i * 9
+    flockPos.set([tx, ty, 0, bx - uy * FLOCK_W, by + ux * FLOCK_W, 0, bx + uy * FLOCK_W, by - ux * FLOCK_W, 0], v)
+    tmp.setHSL(hueOf(Math.atan2(uy, ux) / (2 * Math.PI) + 0.5), palette.sat, 0.66)
+    const r = tmp.r * wF
+    const g = tmp.g * wF
+    const b2 = tmp.b * wF
+    flockCol.set([r, g, b2, r * 0.5, g * 0.5, b2 * 0.5, r * 0.5, g * 0.5, b2 * 0.5], v)
   }
   flockGeo.attributes.position.needsUpdate = true
-  flockGeo.attributes.aColor.needsUpdate = true
-  flockGeo.attributes.aSize.needsUpdate = true
+  flockGeo.attributes.color.needsUpdate = true
 }
 
 // ---------- Cell menu: names, stats, live brain and reasoning of one creature ----------
