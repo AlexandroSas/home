@@ -140,6 +140,7 @@ export function createWorld() {
     repro: new Float32Array(MAX),
     snap: [],
     kids: new Int32Array(MAX),
+    on: new Float32Array(MAX * N_OUT), // 1 = this output may act until the next think (one action at a time)
     think: new Float32Array(MAX), // sim seconds until the next thought
     flash: new Float32Array(MAX), // input flash after a think, decays
     sex: new Uint8Array(MAX), // 0 female, 1 male
@@ -355,6 +356,29 @@ const aOut = new Float32Array(N_OUT)
 const aAct = new Float32Array(NEURONS)
 const ins = new Float32Array(N_IN)
 
+// One action at a time. At each think the strongest candidate above TRIGGER wins; every other
+// output is switched off until the next think. No candidate above TRIGGER means idle.
+function pickAction(W, k) {
+  const b = k * NEURONS + OUT_BASE
+  const v = (o) => W.acts[b + o]
+  const cand = [
+    [Math.hypot(v(OUT.SX), v(OUT.SY)) / Math.SQRT2, [OUT.SX, OUT.SY]],          // move
+    [v(OUT.STILL), [OUT.STILL]],
+    [v(OUT.RUN), [OUT.RUN, OUT.SX, OUT.SY]],                                    // run = move fast
+    [v(OUT.COLOR), [OUT.COLOR]],
+    [W.carn[k] ? v(OUT.ATTACK) : -1, [OUT.ATTACK]],
+    [v(OUT.RESHAPE), [OUT.RESHAPE]],
+    [v(OUT.BEND), [OUT.BEND]],
+    [v(OUT.BREATH), [OUT.BREATH]],
+  ]
+  let best = -1
+  let bestS = TRIGGER
+  for (let i = 0; i < cand.length; i++) if (cand[i][0] > bestS) { bestS = cand[i][0]; best = i }
+  const on = W.on.subarray(k * N_OUT, k * N_OUT + N_OUT)
+  on.fill(0)
+  if (best >= 0) for (const o of cand[best][1]) on[o] = 1
+}
+
 export function stepWorld(W, dt) {
   W.t += dt
   snapshotBest(W)
@@ -400,7 +424,8 @@ export function stepWorld(W, dt) {
     forward(W.net, k * NW, ins, aAct)
     for (let n = 0; n < NEURONS; n++) W.acts[k * NEURONS + n] = aAct[n]
     }
-    for (let o = 0; o < N_OUT; o++) aOut[o] = W.acts[k * NEURONS + OUT_BASE + o]
+    if (tick) pickAction(W, k)
+    for (let o = 0; o < N_OUT; o++) aOut[o] = W.acts[k * NEURONS + OUT_BASE + o] * W.on[k * N_OUT + o]
 
     // Movement: steer, stay still, run.
     const still = aOut[OUT.STILL] > TRIGGER

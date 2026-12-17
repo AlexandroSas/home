@@ -326,8 +326,8 @@ const updateCreatures = () => {
     const st = statsOf(world.spread[g])
     cSize[g] = st.size
     const o = g * NEURONS + OUT_BASE
-    const bend = A[o + OUT.BEND]
-    const breath = A[o + OUT.BREATH]
+    const bend = A[o + OUT.BEND] * world.on[g * N_OUT + OUT.BEND]
+    const breath = A[o + OUT.BREATH] * world.on[g * N_OUT + OUT.BREATH]
     const shape = world.shape[g]
     const th = world.th[g]
     cX[g] = world.x[g]
@@ -665,7 +665,7 @@ const drawBrain = (g, ctx = brainCtx) => {
   for (let o = 0; o < N_OUT; o++) {
     const a = A[act + OUT_BASE + o]
     const p = nodeXY(3, o)
-    const fired = a > TRIGGER && !(o === OUT.ATTACK && !world.carn[g])
+    const fired = a > TRIGGER && world.on[g * N_OUT + o] > 0 && !(o === OUT.ATTACK && !world.carn[g])
     c.fillStyle = fired ? "rgba(255,255,255,1)" : "rgba(160,160,170,0.6)"
     c.textAlign = "left"
     c.fillText(OUTPUT_NAMES[o] + " " + a.toFixed(2), p[0] + 10, p[1])
