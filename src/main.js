@@ -1970,7 +1970,10 @@ const updateTB = (dt) => {
 
 // ---------- Project 10 (number follows the copy order): Rubik's cube. Stickers are points. ----------
 // Moves, scramble and Solve live in rubik.js. Solve replays the recorded moves in reverse; it is not a general solver.
-const KB_COLOUR = [[0.9, 0.2, 0.2], [0.95, 0.5, 0.12], [0.93, 0.93, 0.93], [0.95, 0.85, 0.2], [0.2, 0.7, 0.35], [0.2, 0.4, 0.9]] // +x -x +y -y +z -z
+const KB_COLOUR_RAW = [[0.9, 0.2, 0.2], [0.95, 0.5, 0.12], [0.93, 0.93, 0.93], [0.95, 0.85, 0.2], [0.2, 0.7, 0.35], [0.2, 0.4, 0.9]] // +x -x +y -y +z -z
+// Saturation boost around each colour's own mean: 1 = original, 1.2 = a bit more vivid.
+const KB_SAT = 1.2
+const KB_COLOUR = KB_COLOUR_RAW.map((c) => { const mean = (c[0] + c[1] + c[2]) / 3; return c.map((v) => Math.min(1, Math.max(0, mean + (v - mean) * KB_SAT))) })
 // Linear copies for vertex colours on MeshBasicMaterial (three colour management converts them back to sRGB).
 const KB_COLOUR_LIN = KB_COLOUR.map(([r, g, b]) => { const c = new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace); return [c.r, c.g, c.b] })
 const KB_SUB = [-0.46, 0, 0.46]        // 3x3 sample grid per sticker
@@ -2109,7 +2112,7 @@ const updateKube = (dt) => {
       w = kbRot(kbRot(w, 1, yaw), 0, pitch)
       kbPos[o] = w[0] * KB_SPAN; kbPos[o + 1] = w[1] * KB_SPAN; kbPos[o + 2] = w[2] * KB_SPAN
       kbCol[o] = col[0] * wK; kbCol[o + 1] = col[1] * wK; kbCol[o + 2] = col[2] * wK
-      kbSize[o / 3] = wK * 2.6
+      kbSize[o / 3] = wK * 2.0
       o += 3
     }
   }
