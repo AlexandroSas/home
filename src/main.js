@@ -1319,6 +1319,7 @@ const ngClueCol = new Float32Array(ngClueMax * 3)
 const ngClueSize = new Float32Array(ngClueMax)
 const ngClueHue = new Float32Array(ngClueMax)
 const ngClueLine = new Int16Array(ngClueMax)   // which line (0..2N-1) a dot belongs to
+const ngClueCell = new Int16Array(ngClueMax)   // the grid cell a dot stands for: it goes black once that cell is drawn
 let ngClueCount = 0
 ngClueGeo.setAttribute("position", new THREE.BufferAttribute(ngClueArr, 3).setUsage(THREE.DynamicDrawUsage))
 ngClueGeo.setAttribute("aColor", new THREE.BufferAttribute(ngClueCol, 3).setUsage(THREE.DynamicDrawUsage))
@@ -1330,10 +1331,11 @@ field.add(nonoClues)
 const ngRunsOf = (idx) => {
   const out = []
   let cur = null
-  for (const i of idx) {
+  for (let t = 0; t < idx.length; t++) {
+    const i = idx[t]
     if (ngPic[i]) {
       if (cur) cur.len++
-      else { cur = { len: 1, hue: ngHue[i] }; out.push(cur) }
+      else { cur = { len: 1, hue: ngHue[i], start: t }; out.push(cur) }
     } else cur = null
   }
   return out
@@ -1341,15 +1343,15 @@ const ngRunsOf = (idx) => {
 
 const layoutClues = () => {
   let q = 0
-  const put = (x, y, hue, line) => {
+  const put = (x, y, hue, line, cell) => {
     ngClueArr[q * 3] = x; ngClueArr[q * 3 + 1] = y; ngClueArr[q * 3 + 2] = 0
-    ngClueHue[q] = hue; ngClueLine[q] = line; q++
+    ngClueHue[q] = hue; ngClueLine[q] = line; ngClueCell[q] = cell; q++
   }
   for (let r = 0; r < NG_N; r++) {
     const y = ngY(r * NG_N)
     let cursor = -ngHalf + NG_OX - 0.2
     for (const run of ngRuns.rows[r].slice().reverse()) {
-      for (let k = 0; k < run.len; k++) { put(cursor, y, run.hue, r); cursor -= 0.1 }
+      for (let k = 0; k < run.len; k++) { put(cursor, y, run.hue, r, r * NG_N + run.start + k); cursor -= 0.1 }
       cursor -= 0.12
     }
   }
@@ -1357,7 +1359,7 @@ const layoutClues = () => {
     const x = ngX(c)
     let cursor = ngHalf + 0.2
     for (const run of ngRuns.cols[c].slice().reverse()) {
-      for (let k = 0; k < run.len; k++) { put(x, cursor, run.hue, NG_N + c); cursor += 0.1 }
+      for (let k = 0; k < run.len; k++) { put(x, cursor, run.hue, NG_N + c, (run.start + k) * NG_N + c); cursor += 0.1 }
       cursor += 0.12
     }
   }
@@ -1533,7 +1535,8 @@ const updateNono = (dt) => {
   for (let q = 0; q < ngClueCount; q++) {
     const line = ngClueLine[q]
     const hot = sol && ngActive >= 0 && line === ngActive
-    const used = sol && ngLineDone[line] && !hot // scanned: clue goes black
+    const cell = ngClueCell[q]
+    const used = sol && !hot && ngKnown[cell] >= 0 && ngStamp[cell] <= ngTime // this dot's cell is drawn: black
     tmp.setHSL(hueOf(ngClueHue[q]), palette.sat, hot ? 0.9 : 0.6)
     const k = used ? 0 : hot ? 1 : 0.8 * clueA
     ngClueCol[q * 3] = (hot ? 1 : tmp.r) * k * wN
