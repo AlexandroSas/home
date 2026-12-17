@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+    <meta name="description" content="How the reaction-diffusion field on the Alexandro Sas homepage is built: the Gray-Scott equations, the torus Laplacian, the feed and kill parameters, and an interactive demo." />
+    <title>How the reaction is built · Alexandro Sas</title>
+  </head>
+  <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
+
+    <div class="mx-auto grid max-w-6xl gap-10 px-6 py-10 md:grid-cols-[200px_1fr] md:px-10">
+
+      <!-- SIDEBAR -->
+      <aside class="md:sticky md:top-10 md:self-start">
+        <div class="flex items-center justify-between gap-4">
+          <a href="index.html" data-i18n="nav.home" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
+          <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
+        </div>
+        <div class="mt-3">
+          <select data-setting="theme" class="select select-sm w-full" aria-label="Theme">
+                <option value="violet" data-i18n="theme.violet">Violet &amp; gold</option>
+                <option value="ocean" data-i18n="theme.ocean">Ocean &amp; coral</option>
+                <option value="forest" data-i18n="theme.forest">Forest &amp; mint</option>
+                <option value="contrast" data-i18n="theme.contrast">High contrast</option>
+                <option value="crimson" data-i18n="theme.crimson">Crimson &amp; silver</option>
+                <option value="indigo" data-i18n="theme.indigo">Indigo &amp; rose</option>
+              </select>
+              <select data-setting="cvd" class="select select-sm w-full" aria-label="Colour vision">
+                <option value="none" data-i18n="cvd.none">Colour vision: normal</option>
+                <option value="protanopia" data-i18n="cvd.protan">Protanopia (red-blind)</option>
+                <option value="deuteranopia" data-i18n="cvd.deutan">Deuteranopia (green-blind)</option>
+                <option value="tritanopia" data-i18n="cvd.tritan">Tritanopia (blue-blind)</option>
+                <option value="achromatopsia" data-i18n="cvd.achro">Greyscale</option>
+              </select>
+        </div>
+        <p data-i18n="nav.contents" class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <nav class="mt-3 flex flex-col gap-1 text-sm">
+          <a href="#r1" data-i18n="rd.nav.1" class="navlink">01 Requirements</a>
+          <a href="#r2" data-i18n="rd.nav.2" class="navlink">02 Equations</a>
+          <a href="#r3" data-i18n="rd.nav.3" class="navlink">03 Laplacian</a>
+          <a href="#r4" data-i18n="rd.nav.4" class="navlink">04 Parameters</a>
+          <a href="#r5" data-i18n="rd.nav.5" class="navlink">05 Drift</a>
+          <a href="#r6" data-i18n="rd.nav.6" class="navlink">06 Rendering</a>
+          <a href="#r7" data-i18n="rd.nav.7" class="navlink">07 Deploy</a>
+        </nav>
+      </aside>
+
+      <!-- CONTENT -->
+      <article class="min-w-0 space-y-28">
+
+        <header class="space-y-4">
+          <p data-i18n="rd.kicker" class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 06</p>
+          <h1 data-i18n="rd.title" class="text-4xl md:text-6xl font-bold tracking-tight">How the reaction is built</h1>
+          <p data-i18n="rd.intro" class="max-w-2xl leading-relaxed text-gray-300">
+            The sixth project on the homepage. Two chemicals, U and V, react and diffuse on a grid
+            that wraps at the edges. Spots, stripes and moving cells come out of one pair of equations.
+            Scroll to it and the grid fills with the pattern.
+          </p>
+        </header>
+
+        <!-- 01 REQUIREMENTS -->
+        <section id="r1" class="space-y-6">
+          <div>
+            <p data-i18n="rd.l1" class="step-label">Step 01</p>
+            <h2 data-i18n="rd.s1.h" class="mt-2 text-3xl font-semibold">Requirements</h2>
+            <p data-i18n="rd.s1.p" class="mt-3 leading-relaxed text-gray-300">Four goals for the sixth project.</p>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span data-i18n="rd.c1.t" class="card-title">One equation</span><span data-i18n="rd.c1.x" class="card-text">Gray-Scott: two fields, four parameters, no special cases.</span></li>
+            <li class="card"><span data-i18n="rd.c2.t" class="card-title">Living pattern</span><span data-i18n="rd.c2.x" class="card-text">The feed rate drifts, so the pattern changes kind over time.</span></li>
+            <li class="card"><span data-i18n="rd.c3.t" class="card-title">Readable on dark</span><span data-i18n="rd.c3.x" class="card-text">Chemical V drives size and colour. Empty ground stays almost invisible.</span></li>
+            <li class="card"><span data-i18n="rd.c4.t" class="card-title">Hands on</span><span data-i18n="rd.c4.x" class="card-text">Drag to paint V. An extinct field is seeded again.</span></li>
+          </ul>
+        </section>
+
+        <!-- 02 EQUATIONS -->
+        <section id="r2" class="space-y-6">
+          <div>
+            <p data-i18n="rd.l2" class="step-label">Step 02</p>
+            <h2 data-i18n="rd.s2.h" class="mt-2 text-3xl font-semibold">Equations: react and diffuse</h2>
+            <p data-i18n="rd.s2.p" class="mt-3 leading-relaxed text-gray-300">
+              U is fed into the system and V is consumed. Where V is present, U and V react as
+              <code>uv²</code>. Each field also diffuses to its neighbours at its own rate. The feed term
+              refills U toward 1; the kill term removes V at rate <code>F + k</code>.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\frac{\partial u}{\partial t} = D_u\,\nabla^2 u - uv^2 + F\,(1 - u)</div><p class="tex-say" data-i18n="rd.say.1"></p></div>
+            <div class="tex-row"><div class="tex">\frac{\partial v}{\partial t} = D_v\,\nabla^2 v + uv^2 - (F + k)\,v</div><p class="tex-say" data-i18n="rd.say.2"></p></div>
+          </div>
+          <pre><code class="language-javascript">const uvv = u * v * v
+U2[i] = clamp01(u + DU * lapU - uvv + F * (1 - u))
+V2[i] = clamp01(v + DV * lapV + uvv - (F + K) * v)</code></pre>
+        </section>
+
+        <!-- 03 LAPLACIAN -->
+        <section id="r3" class="space-y-6">
+          <div>
+            <p data-i18n="rd.l3" class="step-label">Step 03</p>
+            <h2 data-i18n="rd.s3.h" class="mt-2 text-3xl font-semibold">Laplacian on a torus</h2>
+            <p data-i18n="rd.s3.p" class="mt-3 leading-relaxed text-gray-300">
+              The Laplacian compares each cell with its neighbours. A 9-point stencil is smoother than the
+              plain 5-point one: 0.2 for the four orthogonal neighbours, 0.05 for the diagonals, minus the
+              centre. Indices wrap, so the grid has no edges.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\nabla^2 u \approx 0.2\,\textstyle\sum_{\text{orth}} u_n + 0.05\,\textstyle\sum_{\text{diag}} u_n - u</div><p class="tex-say" data-i18n="rd.say.3"></p></div>
+          </div>
+          <pre><code class="language-javascript">const lapU = 0.2 * (U[ym + x] + U[yp + x] + U[yc + xm] + U[yc + xp])
+           + 0.05 * (U[ym + xm] + U[ym + xp] + U[yp + xm] + U[yp + xp]) - u</code></pre>
+        </section>
+
+        <!-- 04 PARAMETERS -->
+        <section id="r4" class="space-y-6">
+          <div>
+            <p data-i18n="rd.l4" class="step-label">Step 04</p>
+            <h2 data-i18n="rd.s4.h" class="mt-2 text-3xl font-semibold">Parameters: feed and kill</h2>
+            <p data-i18n="rd.s4.p" class="mt-3 leading-relaxed text-gray-300">
+              F and k decide the pattern. Low feed gives sparse spots that die out; higher feed gives
+              labyrinths, stripes and moving cells. The demo below runs the same equations on a 120 by 120
+              grid. Move the sliders, or drag on the canvas to paint V.
+            </p>
+          </div>
+          <figure class="demo">
+            <div class="demo-head"><span data-i18n="rd.d.h1">Interactive · reaction</span><span data-i18n="rd.d.h2">Gray-Scott, drag to paint</span></div>
+            <canvas id="rd-demo" class="demo-canvas"></canvas>
+          </figure>
+          <div class="grid gap-4 md:grid-cols-2">
+            <label class="flex flex-col gap-2 text-sm text-gray-300">
+              <span data-i18n="rd.d.F">Feed rate F</span>
+              <input id="rd-F" type="range" min="0.01" max="0.08" step="0.001" value="0.037" class="w-full" />
+            </label>
+            <label class="flex flex-col gap-2 text-sm text-gray-300">
+              <span data-i18n="rd.d.k">Kill rate k</span>
+              <input id="rd-k" type="range" min="0.04" max="0.07" step="0.001" value="0.060" class="w-full" />
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <button id="rd-reset" type="button" class="lang-btn" data-i18n="rd.d.reset">Reseed</button>
+            <p id="rd-readout" class="text-sm text-gray-400 font-mono"></p>
+          </div>
+          <p class="text-sm text-gray-500" data-i18n="rd.d.cap">Try F 0.030 with k 0.062 for separated spots, and F 0.037 with k 0.060 for the homepage mix.</p>
+        </section>
+
+        <!-- 05 DRIFT -->
+        <section id="r5" class="space-y-6">
+          <div>
+            <p data-i18n="rd.l5" class="step-label">Step 05</p>
+            <h2 data-i18n="rd.s5.h" class="mt-2 text-3xl font-semibold">Drift and seeding</h2>
+            <p data-i18n="rd.s5.p" class="mt-3 leading-relaxed text-gray-300">
+              On the homepage the feed rate moves on a slow sine, so the field passes through several
+              pattern types without a reset. If the mean V falls below 0.004 the field has died out, and
+              the grid is seeded again with random blobs.
+            </p>
+          </div>
+          <pre><code class="language-javascript">const F = 0.037 + 0.012 * Math.sin(rdT * 0.07)   // drifts 0.025 to 0.049
+if (sum / (N * N) &lt; 0.004) rdSeed()             // died out: seed again</code></pre>
+        </section>
+
+        <!-- 06 RENDERING -->
+        <section id="r6" class="space-y-6">
+          <div>
+            <p data-i18n="rd.l6" class="step-label">Step 06</p>
+            <h2 data-i18n="rd.s6.h" class="mt-2 text-3xl font-semibold">Rendering: V as size and colour</h2>
+            <p data-i18n="rd.s6.p" class="mt-3 leading-relaxed text-gray-300">
+              V rarely passes 0.5, so it is stretched before use. Size and colour both follow the stretched
+              value, so active cells grow and warm up while empty ground stays nearly invisible.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">v' = \min(1,\ 2.2\,v), \qquad \text{size} = 0.15 + 2.6\,v'^2</div><p class="tex-say" data-i18n="rd.say.4"></p></div>
+          </div>
+          <pre><code class="language-javascript">const v = Math.min(1, rdV[i] * 2.2)
+rdSize[i] = wR * (0.15 + 2.6 * v * v)
+tmp.setHSL(hueOf(0.3 + 0.4 * v), palette.sat, 0.1 + 0.65 * v)</code></pre>
+        </section>
+
+        <!-- 07 DEPLOY -->
+        <section id="r7" class="space-y-6">
+          <div>
+            <p data-i18n="rd.l7" class="step-label">Step 07</p>
+            <h2 data-i18n="rd.s7.h" class="mt-2 text-3xl font-semibold">Deploy</h2>
+            <p data-i18n="rd.s7.p" class="mt-3 leading-relaxed text-gray-300">
+              Six projects, one build. The homepage stage is fixed and the scroll mix moves between them.
+              Each project links to its own build log:
+              <a href="docs.html" class="text-[var(--accent2)] hover:text-white">the sphere</a>,
+              <a href="docs-torus.html" class="text-[var(--accent2)] hover:text-white">the torus</a>,
+              <a href="docs-creatures.html" class="text-[var(--accent2)] hover:text-white">the colony</a>,
+              <a href="docs-life.html" class="text-[var(--accent2)] hover:text-white">the game of life</a>,
+              <a href="docs-flock.html" class="text-[var(--accent2)] hover:text-white">the flock</a>, and this page.
+            </p>
+          </div>
+        </section>
+
+      </article>
+    </div>
+
+    <script type="module" src="./src/docs.js"></script>
+    <script type="module" src="./src/rd-demo.js"></script>
+  </body>
+</html>
