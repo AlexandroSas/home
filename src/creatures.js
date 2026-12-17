@@ -31,11 +31,11 @@ export const EDGES = W1 + W2 + W3                          // 114 synapses drawn
 export const BOUND = 3.8
 const ACC = 10                         // steering acceleration: strong enough that outputs move bodies
 const FOOD_HUE = 0.09
-const GEN_PERIOD = 10                  // sim seconds per generation: the weaker half dies, survivors breed
+const GEN_PERIOD = 20                  // sim seconds per generation: the weaker half dies, survivors breed
 const MUT_SIGMA = 0.18
 export const CARN_ODDS = 10            // attack unlocks with probability 1 / 10 per birth
 export const TRIGGER = 0.4
-const BITE_GAP = 0.35                // bite reaches this far past body contact
+const HUNT_RANGE = 2.5               // a carnivore brain looks this far for prey
 const ATK_TRIGGER = 0.15            // attack fires at a lower bar: hunting is rarer than moving
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
@@ -127,8 +127,8 @@ export function createWorld() {
     deaths: 0,
     kills: 0,
     hits: 0,
-    biteTo: new Int32Array(MAX).fill(-1),
-    biteT: new Float32Array(MAX),
+    hvx: new Float32Array(MAX),
+    hvy: new Float32Array(MAX),
     carnUnlocks: 0,
   }
   for (let k = 0; k < 10; k++) spawnFounder(W, k)
@@ -191,6 +191,8 @@ function spawnChild(W) {
   W.age[c] = 0
   W.eaten[c] = 0
   W.travel[c] = 0
+  W.hvx[c] = 0
+  W.hvy[c] = 0
   W.dying[c] = 0
   W.lastHit[c] = -1
   W.vx[c] = 0
@@ -357,24 +359,37 @@ export function stepWorld(W, dt) {
     W.shape[k] = clamp(W.shape[k] + aOut[OUT.RESHAPE] * 0.8 * dt, -1, 1)
 
     // Attack: carnivores only. Hit the nearest creature in reach and feed on it.
+    // Attack: a carnivore brain leaves its body and flies to the nearest prey.
+    // Damage lands only while the brain hovers over the prey body. Otherwise the brain drifts home.
+    let seeking = false
     if (W.carn[k] && aOut[OUT.ATTACK] > ATK_TRIGGER) {
-      // Reach is body contact plus a bite gap: bodies are kept apart, so reach must cover that.
       let tgt = -1
-      let best = Infinity
+      let best = HUNT_RANGE
       for (let j = 0; j < MAX; j++) {
         if (j === k || !W.alive[j]) continue
-        const gap = Math.hypot(W.x[j] - nx, W.y[j] - ny) - (reach(W, k) + reach(W, j))
-        if (gap < BITE_GAP && gap < best) { best = gap; tgt = j }
+        const d = Math.hypot(W.x[j] - nx, W.y[j] - ny)
+        if (d < best) { best = d; tgt = j }
       }
       if (tgt >= 0) {
-        const hit = 28 * st.strength * dt
-        W.hp[tgt] -= hit
-        W.hits++
-        W.lastHit[tgt] = k
-        W.hp[k] = Math.min(st.hpMax, W.hp[k] + hit * 0.7)
-        W.biteTo[k] = tgt
-        W.biteT[k] = W.t
+        seeking = true
+        const ease = Math.min(1, 5 * dt)
+        W.hvx[k] += (W.x[tgt] - nx - W.hvx[k]) * ease
+        W.hvy[k] += (W.y[tgt] - ny - W.hvy[k]) * ease
+        const bx = nx + W.hvx[k]
+        const by = ny + W.hvy[k]
+        if (Math.hypot(W.x[tgt] - bx, W.y[tgt] - by) < reach(W, tgt) + 0.1) {
+          const hit = 28 * st.strength * dt
+          W.hp[tgt] -= hit
+          W.hits++
+          W.lastHit[tgt] = k
+          W.hp[k] = Math.min(st.hpMax, W.hp[k] + hit * 0.7)
+        }
       }
+    }
+    if (!seeking) {
+      const back = 1 - Math.min(1, 5 * dt)
+      W.hvx[k] *= back
+      W.hvy[k] *= back
     }
 
     // Eat: one food item per step at most, if in reach.

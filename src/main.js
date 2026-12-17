@@ -392,8 +392,8 @@ const updateNet = () => {
     const fade = cFade[g] * wC
     const cs = cCs[g]
     const sn = cSn[g]
-    const ox = cX[g]
-    const oy = cY[g]
+    const ox = cX[g] + world.hvx[g] // brain follows its hover offset
+    const oy = cY[g] + world.hvy[g]
     const cr = colC[g * 3]
     const cg = colC[g * 3 + 1]
     const cb = colC[g * 3 + 2]
@@ -521,31 +521,6 @@ const applyCopy = (m) => {
   })
   dots.forEach((d, idx) => d.classList.toggle('is-on', idx === dotIdx(m)))
   return w
-}
-
-// ---------- Bites: a short red line from attacker to target while a bite lands ----------
-const biteCol = new Float32Array(NC * 6)
-const bitePos = new Float32Array(NC * 6)
-const biteGeo = new THREE.BufferGeometry()
-biteGeo.setAttribute("position", new THREE.BufferAttribute(bitePos, 3).setUsage(THREE.DynamicDrawUsage))
-biteGeo.setAttribute("color", new THREE.BufferAttribute(biteCol, 3).setUsage(THREE.DynamicDrawUsage))
-field.add(new THREE.LineSegments(biteGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })))
-
-const updateBites = () => {
-  for (let g = 0; g < NC; g++) {
-    const b = world.biteTo[g]
-    const on = wC > 0.02 && b >= 0 && world.alive[g] && world.alive[b] && world.t - world.biteT[g] < 0.25 ? 1 : 0
-    const v = g * 6
-    bitePos[v] = cX[g]; bitePos[v + 1] = cY[g]; bitePos[v + 2] = 0.3
-    bitePos[v + 3] = on ? cX[b] : cX[g]; bitePos[v + 4] = on ? cY[b] : cY[g]; bitePos[v + 5] = 0.3
-    for (let q = 0; q < 6; q += 3) {
-      biteCol[v + q] = 1.0 * on
-      biteCol[v + q + 1] = 0.25 * on
-      biteCol[v + q + 2] = 0.2 * on
-    }
-  }
-  biteGeo.attributes.position.needsUpdate = true
-  biteGeo.attributes.color.needsUpdate = true
 }
 
 // ---------- Food: small bright points where the world has food ----------
@@ -775,7 +750,6 @@ const tick = () => {
   blendHome(t)
   updateNet()
   updateFood()
-  updateBites()
   updateCells(t)
   pointGeo.attributes.aColor.needsUpdate = true
   pointGeo.attributes.aSize.needsUpdate = true
