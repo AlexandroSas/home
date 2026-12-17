@@ -279,6 +279,7 @@ let wL = 0                             // weight of the game of life
 let wF = 0                             // weight of the flock
 let wR = 0                             // weight of reaction-diffusion
 let wM = 0                             // weight of the maze
+let wN = 0                             // weight of the nonogram
 
 // Per-creature pose, written once per frame.
 const cX = new Float32Array(NC)
@@ -393,7 +394,7 @@ const blendHome = (t) => {
     aColor[k] = colA[k] * wS + colB[k] * wT + colC[g * 3] * cFade[g] * wCg
     aColor[k + 1] = colA[k + 1] * wS + colB[k + 1] * wT + colC[g * 3 + 1] * cFade[g] * wCg
     aColor[k + 2] = colA[k + 2] * wS + colB[k + 2] * wT + colC[g * 3 + 2] * cFade[g] * wCg
-    aSize[i] = (base * Math.max(0, 1 - wC - wL - wF - wR - wM) + base * wCg * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wCg)
+    aSize[i] = (base * Math.max(0, 1 - wC - wL - wF - wR - wM - wN) + base * wCg * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wCg)
   }
 }
 
@@ -513,10 +514,10 @@ resize()
 
 // ---------- Scroll: project switch ----------
 const track = document.querySelector('#track')
-const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-3'), document.querySelector('#copy-4'), document.querySelector('#copy-5'), document.querySelector('#copy-6'), document.querySelector('#copy-7')]
+const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-3'), document.querySelector('#copy-4'), document.querySelector('#copy-5'), document.querySelector('#copy-6'), document.querySelector('#copy-7'), document.querySelector('#copy-8')]
 const dots = [...document.querySelectorAll('#dots button')]
 const scrollMax = () => Math.max(1, track.offsetHeight - window.innerHeight)
-const P_AT = [0.02, 0.18, 0.34, 0.5, 0.66, 0.82, 0.96] // scroll position of each project
+const P_AT = [0.015, 0.155, 0.295, 0.435, 0.575, 0.715, 0.855, 0.96] // scroll position of each project
 dots.forEach((btn, idx) => {
   btn.addEventListener('click', () => window.scrollTo({ top: P_AT[idx] * scrollMax(), behavior: 'smooth' }))
 })
@@ -534,7 +535,7 @@ const dotIdx = (m) => Math.round(m)
 
 // Copy and dots follow the three weights, so text crossfades with the points.
 const applyCopy = (m) => {
-  const w = [0, 1, 2, 3, 4, 5, 6].map((i) => Math.max(0, 1 - Math.abs(m - i)))
+  const w = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => Math.max(0, 1 - Math.abs(m - i)))
   copies.forEach((el, idx) => {
     el.style.opacity = String(w[idx])
     el.style.transform = `translateY(${((1 - w[idx]) * 18).toFixed(1)}px)`
@@ -1206,6 +1207,231 @@ const updateMaze = (dt) => {
   }
 }
 
+// ---------- Project 08: nonogram simulator. Random picture, row and column clues, line solver ----------
+const NG_N = 17
+const NG_SP = 0.27                     // spacing between cell centres
+const NG_LINES_PER_FRAME = 2
+const NG_V = NG_N * NG_N
+const ngX = (i) => (i % NG_N - (NG_N - 1) / 2) * NG_SP
+const ngY = (i) => ((NG_N - 1) / 2 - ((i / NG_N) | 0)) * NG_SP
+
+// Clue for a line: lengths of the filled runs, in order.
+const ngClue = (bits) => {
+  const out = []
+  let run = 0
+  for (const b of bits) {
+    if (b) run++
+    else if (run) { out.push(run); run = 0 }
+  }
+  if (run) out.push(run)
+  return out.length ? out : [0]
+}
+
+// Every arrangement of runs that fits the clue and the known cells (-1 unknown, 0 empty, 1 filled).
+// Returns the cells that are certain: 1 if filled in every arrangement, 0 if empty in every one, else -1.
+const ngSolveLine = (clue, known) => {
+  const len = known.length
+  if (clue.length === 1 && clue[0] === 0) {
+    const out = new Int8Array(len)
+    for (let k = 0; k < len; k++) out[k] = known[k] === 1 ? -2 : 0
+    return out
+  }
+  const count = new Uint16Array(len)
+  let total = 0
+  const cur = new Uint8Array(len)
+  const rec = (ri, pos) => {
+    if (ri === clue.length) {
+      for (let k = pos; k < len; k++) if (known[k] === 1) return
+      for (let k = 0; k < len; k++) count[k] += cur[k]
+      total++
+      return
+    }
+    const run = clue[ri]
+    for (let p = pos; p + run <= len; p++) {
+      let blocked = false
+      for (let k = pos; k < p; k++) if (known[k] === 1) { blocked = true; break }
+      if (blocked) break
+      let fits = true
+      for (let k = p; k < p + run; k++) if (known[k] === 0) { fits = false; break }
+      if (!fits) continue
+      for (let k = p; k < p + run; k++) cur[k] = 1
+      const gap = p + run
+      if (gap >= len || known[gap] !== 1) rec(ri + 1, gap + 1)
+      for (let k = p; k < p + run; k++) cur[k] = 0
+    }
+  }
+  rec(0, 0)
+  const out = new Int8Array(len)
+  for (let k = 0; k < len; k++) out[k] = total === 0 ? -2 : count[k] === total ? 1 : count[k] === 0 ? 0 : -1
+  return out
+}
+
+// Random picture from a few soft blobs: big connected shapes that a line solver can usually finish.
+const ngPicture = () => {
+  const pic = new Uint8Array(NG_V)
+  const blobs = []
+  for (let b = 0; b < 3; b++) blobs.push([Math.random() * NG_N, Math.random() * NG_N, 2.5 + Math.random() * 2.5])
+  for (let i = 0; i < NG_V; i++) {
+    const x = i % NG_N
+    const y = (i / NG_N) | 0
+    let s = 0
+    for (const [bx, by, r] of blobs) s += Math.exp(-((x - bx) ** 2 + (y - by) ** 2) / (r * r))
+    pic[i] = s > 0.55 ? 1 : 0
+  }
+  return pic
+}
+
+// Solve a puzzle fully from its clues: returns the determined grid (-1 unknown, 0, 1).
+const ngFullSolve = (pic) => {
+  const rows = []
+  const cols = []
+  for (let r = 0; r < NG_N; r++) {
+    const bits = []
+    for (let c = 0; c < NG_N; c++) bits.push(pic[r * NG_N + c])
+    rows.push(ngClue(bits))
+  }
+  for (let c = 0; c < NG_N; c++) {
+    const bits = []
+    for (let r = 0; r < NG_N; r++) bits.push(pic[r * NG_N + c])
+    cols.push(ngClue(bits))
+  }
+  const grid = new Int8Array(NG_V).fill(-1)
+  for (let pass = 0; pass < 60; pass++) {
+    let changed = false
+    for (let r = 0; r < NG_N; r++) {
+      const line = Array.from({ length: NG_N }, (_, c) => grid[r * NG_N + c])
+      const res = ngSolveLine(rows[r], line)
+      for (let c = 0; c < NG_N; c++) if (res[c] >= 0 && grid[r * NG_N + c] !== res[c]) { grid[r * NG_N + c] = res[c]; changed = true }
+    }
+    for (let c = 0; c < NG_N; c++) {
+      const line = Array.from({ length: NG_N }, (_, r) => grid[r * NG_N + c])
+      const res = ngSolveLine(cols[c], line)
+      for (let r = 0; r < NG_N; r++) if (res[r] >= 0 && grid[r * NG_N + c] !== res[r]) { grid[r * NG_N + c] = res[r]; changed = true }
+    }
+    if (!changed) break
+  }
+  return grid
+}
+
+// Puzzle state for the live simulation.
+let ngPic = new Uint8Array(NG_V)
+let ngClues = { rows: [], cols: [] }
+let ngKnown = new Int8Array(NG_V).fill(-1)
+let ngStamp = new Float32Array(NG_V)     // time a cell was last determined (for the flash)
+let ngCursor = 0                         // next line to solve: 0..NG_N-1 rows, NG_N.. cols
+let ngIdle = 0                           // lines since the last change
+let ngHold = 0
+let ngTime = 0
+let ngDone = false
+
+const ngNewPuzzle = () => {
+  let pic = ngPicture()
+  for (let t = 0; t < 40; t++) {
+    const solved = ngFullSolve(pic)
+    if (solved.every((v) => v >= 0)) break
+    pic = ngPicture()
+  }
+  ngPic = pic
+  ngClues.rows = []
+  ngClues.cols = []
+  for (let r = 0; r < NG_N; r++) ngClues.rows.push(ngClue(Array.from({ length: NG_N }, (_, c) => ngPic[r * NG_N + c])))
+  for (let c = 0; c < NG_N; c++) ngClues.cols.push(ngClue(Array.from({ length: NG_N }, (_, r) => ngPic[r * NG_N + c])))
+  ngKnown.fill(-1)
+  ngStamp.fill(-10)
+  ngCursor = 0
+  ngIdle = 0
+  ngHold = 0
+  ngDone = false
+}
+ngNewPuzzle()
+
+const ngPoints = new Float32Array(NG_V * 3)
+const ngColour = new Float32Array(NG_V * 3)
+const ngSize = new Float32Array(NG_V)
+for (let i = 0; i < NG_V; i++) { ngPoints[i * 3] = ngX(i); ngPoints[i * 3 + 1] = ngY(i) }
+const ngGeo = new THREE.BufferGeometry()
+ngGeo.setAttribute("position", new THREE.BufferAttribute(ngPoints, 3))
+ngGeo.setAttribute("aColor", new THREE.BufferAttribute(ngColour, 3).setUsage(THREE.DynamicDrawUsage))
+ngGeo.setAttribute("aSize", new THREE.BufferAttribute(ngSize, 1).setUsage(THREE.DynamicDrawUsage))
+const nonoPoints = new THREE.Points(ngGeo, pointMat)
+field.add(nonoPoints)
+
+// Grid lines: one per row and column boundary.
+const ngLineVerts = []
+const ngHalf = (NG_N * NG_SP) / 2
+for (let k = 0; k <= NG_N; k++) {
+  const p = (k - NG_N / 2) * NG_SP
+  ngLineVerts.push(p, -ngHalf, 0, p, ngHalf, 0, -ngHalf, p, 0, ngHalf, p, 0)
+}
+const ngLineGeo = new THREE.BufferGeometry()
+ngLineGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(ngLineVerts), 3))
+const nonoLines = new THREE.LineSegments(ngLineGeo, new THREE.LineBasicMaterial({ transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending }))
+field.add(nonoLines)
+
+const ngHud = document.getElementById('nono-hud')
+let ngHudT = 0
+
+// One solver line per step: rows then columns, repeat. Done when a full cycle changes nothing.
+const ngSolveOne = () => {
+  const idx = ngCursor % (2 * NG_N)
+  const isRow = idx < NG_N
+  const k = isRow ? idx : idx - NG_N
+  const line = []
+  for (let j = 0; j < NG_N; j++) line.push(isRow ? ngKnown[k * NG_N + j] : ngKnown[j * NG_N + k])
+  const res = ngSolveLine(isRow ? ngClues.rows[k] : ngClues.cols[k], line)
+  let changed = false
+  for (let j = 0; j < NG_N; j++) {
+    const cell = isRow ? k * NG_N + j : j * NG_N + k
+    const v = res[j]
+    if (v >= 0 && ngKnown[cell] !== v) { ngKnown[cell] = v; ngStamp[cell] = ngTime; changed = true }
+  }
+  ngCursor++
+  ngIdle = changed ? 0 : ngIdle + 1
+  if (ngIdle >= 2 * NG_N) ngDone = true
+}
+
+const updateNono = (dt) => {
+  if (wN > 0.001) {
+    ngTime += dt
+    if (!ngDone) {
+      for (let s = 0; s < NG_LINES_PER_FRAME && !ngDone; s++) ngSolveOne()
+    } else {
+      ngHold += dt
+      if (ngHold > 4) ngNewPuzzle()
+    }
+  }
+  let determined = 0
+  for (let i = 0; i < NG_V; i++) {
+    const v = ngKnown[i]
+    if (v >= 0) determined++
+    const age = ngTime - ngStamp[i]
+    const flash = Math.max(0, 1 - age * 1.5) // fresh cells glow, then settle
+    if (v === 1) {
+      ngSize[i] = wN * (2.4 + 1.2 * flash)
+      ngColour[i * 3] = (0.8 + 0.2 * flash) * wN
+      ngColour[i * 3 + 1] = wN
+      ngColour[i * 3 + 2] = wN
+    } else if (v === 0) {
+      ngSize[i] = wN * (0.3 + 0.5 * flash)
+      ngColour[i * 3] = ngColour[i * 3 + 1] = ngColour[i * 3 + 2] = (0.05 + 0.3 * flash) * wN
+    } else {
+      ngSize[i] = wN * 0.5
+      ngColour[i * 3] = ngColour[i * 3 + 1] = ngColour[i * 3 + 2] = 0.1 * wN
+    }
+  }
+  ngGeo.attributes.aColor.needsUpdate = true
+  ngGeo.attributes.aSize.needsUpdate = true
+
+  ngHudT += dt
+  if (ngHud && ngHudT > 0.25) {
+    ngHudT = 0
+    const linesLeft = Math.max(0, 2 * NG_N - (ngCursor % (2 * NG_N)))
+    ngHud.textContent = ngDone
+      ? "clues " + ngClues.rows.length + "+" + ngClues.cols.length + " · solved " + determined + "/" + NG_V + " · new picture soon"
+      : "clues " + ngClues.rows.length + "+" + ngClues.cols.length + " · solved " + determined + "/" + NG_V + " · lines " + linesLeft + " to go"
+  }
+}
+
 // ---------- Cell menu: names, stats, live brain and reasoning of one creature ----------
 const cellsEl = document.querySelector("#cells")
 const cellsList = document.querySelector("#cells-list")
@@ -1510,12 +1736,12 @@ const tick = () => {
     addRipple({ x: 0, y: 0, z: 0 }, t) // shockwave from the centre on every switch
   }
   const w = applyCopy(mix)
-  wS = w[0]; wT = w[1]; wC = w[2]; wL = w[3]; wF = w[4]; wR = w[5]; wM = w[6]
+  wS = w[0]; wT = w[1]; wC = w[2]; wL = w[3]; wF = w[4]; wR = w[5]; wM = w[6]; wN = w[7]
   updateHud(t)
 
   // Spin, pointer tilts the whole field.
   // Creatures swim in the xy plane, so the field stops turning as the colony takes over.
-  const still3d = Math.max(0, 1 - wC - wL - wF - wR - wM)
+  const still3d = Math.max(0, 1 - wC - wL - wF - wR - wM - wN)
   tiltTarget.set(-pointer.y * 0.15 * still3d, pointer.x * 0.15 * still3d)
   field.rotation.y += (t * fx.spin * still3d + tiltTarget.y - field.rotation.y) * 0.05
   field.rotation.x += (tiltTarget.x - field.rotation.x) * 0.05
@@ -1546,6 +1772,7 @@ const tick = () => {
   updateFlock(dt)
   updateRD(dt)
   updateMaze(dt)
+  updateNono(dt)
   // Hidden projects must not draw: a zero point size can still rasterise as a 1 px dot on some GPUs.
   points.visible = wS + wT > 0.001
   lifePoints.visible = wL > 0.001
@@ -1554,6 +1781,8 @@ const tick = () => {
   rdPoints.visible = wR > 0.001
   mazeWalls.visible = wM > 0.001
   mazeCells.visible = wM > 0.001
+  nonoPoints.visible = wN > 0.001
+  nonoLines.visible = wN > 0.001
   updateCells(t)
   updateWin(t)
   pointGeo.attributes.aColor.needsUpdate = true
@@ -1618,7 +1847,7 @@ const tick = () => {
       for (const step of LINKS) {
         const j = i + step
         if (j >= COUNT) continue
-        if (wC > 0.5 || wL > 0.5 || wF > 0.5 || wR > 0.5 || wM > 0.5) continue // creatures and life draw their own points, no body links
+        if (wC > 0.5 || wL > 0.5 || wF > 0.5 || wR > 0.5 || wM > 0.5 || wN > 0.5) continue // creatures and life draw their own points, no body links
         const a = i * 3
         const b = j * 3
         // Long links jump across the shape (torus, mid-morph). Collapse them to a point.
