@@ -6,7 +6,7 @@
 export const MAX = 15                  // creatures alive at once, at most
 export const G = 80                    // body points per creature
 export const MAXP = MAX * G            // 1600 body points in total
-export const FOOD_MAX = 30
+export const FOOD_MAX = 60
 export const N_IN = 4                  // senses: distance to closest, its hue, own speed, own health
 export const H1 = 4                    // hidden layer 1
 export const H2 = 4                    // hidden layer 2
@@ -30,6 +30,9 @@ export const NW = W1 + B1 + W2 + B2 + W3 + B3            // 4*6+6+6*6+6+6*9+9 = 
 export const EDGES = W1 + W2 + W3                          // 114 synapses drawn per creature
 // Half-size of the square play area. main.js sets it from the visible frustum, so bodies stay on screen.
 export const arena = { h: 3.8 }
+export const REPRO_FRAC = 0.3       // reproduction costs this share of max health; the child starts with it
+export const REPRO_MIN = 0.5        // reproduction needs more than this share of max health
+const REPRO_COOL = 2                 // sim seconds between a parent's births
 export const MIN_BODY_R = 0.45      // smallest drawn body radius: no body shrinks under this circle
 const ACC = 10                         // steering acceleration: strong enough that outputs move bodies
 const FOOD_HUE = 0.09
@@ -130,6 +133,7 @@ export function createWorld() {
     feed: new Float32Array(MAX),
     feedBy: new Int32Array(MAX),
     running: new Float32Array(MAX),
+    repro: new Float32Array(MAX),
     carnUnlocks: 0,
   }
   for (let k = 0; k < 10; k++) spawnFounder(W, k)
@@ -172,18 +176,11 @@ function spawnFoodAt(W, x, y) {
 }
 
 // Birth: tournament pick of two parents, mutate their net, inherit genes, rare carnivory.
-function spawnChild(W) {
+// Child of parent p in a free slot. Returns false if no slot is free.
+function spawnChildOf(W, p) {
   let slot = -1
   for (let k = 0; k < MAX; k++) if (!W.alive[k]) { slot = k; break }
-  if (slot < 0) return
-  const alive = []
-  for (let k = 0; k < MAX; k++) if (W.alive[k]) alive.push(k)
-  if (alive.length === 0) return
-  const pick = () => alive[(Math.random() * alive.length) | 0]
-  const score = (k) => W.eaten[k] + W.travel[k] * 0.2 + W.age[k] * 0.01
-  const a = pick()
-  const b = pick()
-  const p = score(a) >= score(b) ? a : b
+  if (slot < 0) return false
 
   const c = slot
   W.alive[c] = 1
@@ -210,8 +207,11 @@ function spawnChild(W) {
     W.carnUnlocks++
   }
   for (let j = 0; j < NW; j++) W.net[c * NW + j] = W.net[p * NW + j] + MUT_SIGMA * gauss()
-  W.hp[c] = statsOf(W.spread[c]).hpMax * 0.7
+  W.hp[c] = REPRO_FRAC * statsOf(W.spread[c]).hpMax
+  W.repro[c] = REPRO_COOL
   W.births++
+  if (W.gen[c] > W.generation) W.generation = W.gen[c]
+  return true
 }
 
 function kill(W, k) {
@@ -265,22 +265,6 @@ function separate(W) {
   }
 }
 
-// Generation change: the weaker half (by health) dies, survivors breed the rest up to MAX.
-export function generation(W) {
-  W.generation++
-  const alive = []
-  for (let k = 0; k < MAX; k++) if (W.alive[k]) alive.push(k)
-  alive.sort((p, q) => W.hp[p] - W.hp[q])
-  for (let i = 0; i < Math.floor(alive.length / 2); i++) kill(W, alive[i])
-  if (W.alive.reduce((n, v) => n + v, 0) === 0) for (let k = 0; k < 3; k++) spawnFounder(W, k)
-  while (W.alive.reduce((n, v) => n + v, 0) < MAX) {
-    const before = W.births
-    spawnChild(W)
-    if (W.births === before) break // no free slot
-  }
-  separate(W)
-}
-
 // One simulation step. Creatures sense, decide, act, eat, age, die and reproduce.
 const aOut = new Float32Array(N_OUT)
 const aAct = new Float32Array(NEURONS)
@@ -294,7 +278,7 @@ export function stepWorld(W, dt) {
 
   // Food supply: a steady drip, capped by FOOD_MAX.
   W.foodT += dt
-  if (W.foodT > 2.5) {
+  if (W.foodT > 1) {
     W.foodT = 0
     spawnFoodAt(W, (Math.random() * 2 - 1) * arena.h, (Math.random() * 2 - 1) * arena.h)
   }
@@ -348,7 +332,7 @@ export function stepWorld(W, dt) {
     if (Math.hypot(vx, vy) > 0.03) W.th[k] += wrapA(Math.atan2(vy, vx) - W.th[k]) * Math.min(1, 6 * dt)
 
     // Metabolism: bigger bodies, faster moves, running and attacking cost more. Standing still saves.
-    const cost = (0.9 + 0.1 * (sp / st.maxSpeed)) * Math.sqrt(st.size) * (run ? 1.8 : 1)
+    const cost = (0.25 + 1.6 * (sp / st.maxSpeed)) * Math.sqrt(st.size) * (run ? 1.8 : 1) // movement costs most
     W.hp[k] -= cost * dt
 
     // Colour and body shape are the other outputs, they change what the creature looks like.
@@ -410,6 +394,15 @@ export function stepWorld(W, dt) {
   }
   for (let k = 0; k < MAX; k++) {
     if (!W.alive[k] && W.dying[k] > 0) W.dying[k] = Math.max(0, W.dying[k] - dt * 0.8)
+  }
+
+  // Reproduction: above REPRO_MIN health a creature may spawn a child. It pays REPRO_FRAC of max health.
+  for (let k = 0; k < MAX; k++) {
+    if (!W.alive[k]) continue
+    W.repro[k] = Math.max(0, W.repro[k] - dt)
+    const max = statsOf(W.spread[k]).hpMax
+    if (W.repro[k] > 0 || W.hp[k] <= REPRO_MIN * max) continue
+    if (spawnChildOf(W, k)) W.hp[k] -= REPRO_FRAC * max
   }
 
   // If everyone is gone, found new ones.

@@ -5,7 +5,7 @@ import './theme.js'
 import { enhanceSelects } from './dropdown.js'
 import { arena,
   MAX, G as BODY, MIN_BODY_R, N_IN, H1, H2, N_OUT, NEURONS, NW, OUT_BASE, OUT, FOOD_MAX, OFF2, OFF3,
-  INPUT_NAMES, OUTPUT_NAMES, TRIGGER, createWorld, stepWorld, generation, census, statsOf, explain,
+  INPUT_NAMES, OUTPUT_NAMES, TRIGGER, createWorld, stepWorld, census, statsOf, explain,
   neuronLayout, synapses, templateOf,
 } from './creatures.js'
 
@@ -533,10 +533,6 @@ const applyCopy = (m) => {
   return w
 }
 
-// ---------- Generations: real-time timer ----------
-const GEN_SECONDS = 10
-let genClock = 0
-
 // ---------- Minimum body circle: a faint ring at MIN_BODY_R, so small cells stay visible ----------
 const RING_N = 24
 const ringPos = new Float32Array(NC * RING_N * 6)
@@ -901,9 +897,6 @@ const tick = () => {
   // Colony runs only while on screen: three world steps per frame, so it moves briskly.
   if (wC > 0.001) {
     for (let n = 0; n < 3; n++) stepWorld(world, dt)
-    // Generation every GEN_SECONDS of real time, counted only while the colony is on screen.
-    genClock += dt
-    if (genClock >= GEN_SECONDS) { genClock -= GEN_SECONDS; generation(world) }
   }
   updateCreatures()
   blendHome(t)
