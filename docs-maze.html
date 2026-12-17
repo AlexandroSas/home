@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+    <meta name="description" content="How the self-building maze on the Alexandro Sas homepage is built with graph theory: cells as nodes, Kruskal's spanning tree with union-find, loops as cycles, BFS for the solve, and an interactive demo." />
+    <title>How the maze is built · Alexandro Sas</title>
+  </head>
+  <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
+
+    <div class="mx-auto grid max-w-6xl gap-10 px-6 py-10 md:grid-cols-[200px_1fr] md:px-10">
+
+      <!-- SIDEBAR -->
+      <aside class="md:sticky md:top-10 md:self-start">
+        <div class="flex items-center justify-between gap-4">
+          <a href="index.html" data-i18n="nav.home" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
+          <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
+        </div>
+        <div class="mt-3">
+          <select data-setting="theme" class="select select-sm w-full" aria-label="Theme">
+                <option value="violet" data-i18n="theme.violet">Violet &amp; gold</option>
+                <option value="ocean" data-i18n="theme.ocean">Ocean &amp; coral</option>
+                <option value="forest" data-i18n="theme.forest">Forest &amp; mint</option>
+                <option value="contrast" data-i18n="theme.contrast">High contrast</option>
+                <option value="crimson" data-i18n="theme.crimson">Crimson &amp; silver</option>
+                <option value="indigo" data-i18n="theme.indigo">Indigo &amp; rose</option>
+              </select>
+              <select data-setting="cvd" class="select select-sm w-full" aria-label="Colour vision">
+                <option value="none" data-i18n="cvd.none">Colour vision: normal</option>
+                <option value="protanopia" data-i18n="cvd.protan">Protanopia (red-blind)</option>
+                <option value="deuteranopia" data-i18n="cvd.deutan">Deuteranopia (green-blind)</option>
+                <option value="tritanopia" data-i18n="cvd.tritan">Tritanopia (blue-blind)</option>
+                <option value="achromatopsia" data-i18n="cvd.achro">Greyscale</option>
+              </select>
+        </div>
+        <p data-i18n="nav.contents" class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <nav class="mt-3 flex flex-col gap-1 text-sm">
+          <a href="#m1" data-i18n="mz.nav.1" class="navlink">01 Requirements</a>
+          <a href="#m2" data-i18n="mz.nav.2" class="navlink">02 Graph</a>
+          <a href="#m3" data-i18n="mz.nav.3" class="navlink">03 Spanning tree</a>
+          <a href="#m4" data-i18n="mz.nav.4" class="navlink">04 Cycles</a>
+          <a href="#m5" data-i18n="mz.nav.5" class="navlink">05 Solve</a>
+          <a href="#m6" data-i18n="mz.nav.6" class="navlink">06 Entrance</a>
+          <a href="#m7" data-i18n="mz.nav.7" class="navlink">07 Deploy</a>
+        </nav>
+      </aside>
+
+      <!-- CONTENT -->
+      <article class="min-w-0 space-y-28">
+
+        <header class="space-y-4">
+          <p data-i18n="mz.kicker" class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 07</p>
+          <h1 data-i18n="mz.title" class="text-4xl md:text-6xl font-bold tracking-tight">How the maze is built</h1>
+          <p data-i18n="mz.intro" class="max-w-2xl leading-relaxed text-gray-300">
+            The seventh project on the homepage. A maze is a graph: cells are nodes, open passages are
+            edges. The maze builds itself by growing a spanning tree one wall at a time, keeps a few
+            cycles, then solves itself with a breadth-first search from a random entrance to a random exit.
+          </p>
+        </header>
+
+        <!-- 01 REQUIREMENTS -->
+        <section id="m1" class="space-y-6">
+          <div>
+            <p data-i18n="mz.l1" class="step-label">Step 01</p>
+            <h2 data-i18n="mz.s1.h" class="mt-2 text-3xl font-semibold">Requirements</h2>
+            <p data-i18n="mz.s1.p" class="mt-3 leading-relaxed text-gray-300">Four goals for the seventh project.</p>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span data-i18n="mz.c1.t" class="card-title">Graph theory</span><span data-i18n="mz.c1.x" class="card-text">Every step is a graph operation: spanning tree, cycle, search, degree.</span></li>
+            <li class="card"><span data-i18n="mz.c2.t" class="card-title">Builds itself</span><span data-i18n="mz.c2.x" class="card-text">Walls disappear one by one, the newest passage flashes, then the maze is solved.</span></li>
+            <li class="card"><span data-i18n="mz.c3.t" class="card-title">Random ends</span><span data-i18n="mz.c3.x" class="card-text">Entrance and exit are random perimeter gaps, in different cells.</span></li>
+            <li class="card"><span data-i18n="mz.c4.t" class="card-title">Readable graph</span><span data-i18n="mz.c4.x" class="card-text">Dead ends, junctions and the solve path are coloured. Counts update live.</span></li>
+          </ul>
+        </section>
+
+        <!-- 02 GRAPH -->
+        <section id="m2" class="space-y-6">
+          <div>
+            <p data-i18n="mz.l2" class="step-label">Step 02</p>
+            <h2 data-i18n="mz.s2.h" class="mt-2 text-3xl font-semibold">Graph: cells and passages</h2>
+            <p data-i18n="mz.s2.p" class="mt-3 leading-relaxed text-gray-300">
+              The grid has <code>V = N²</code> cells. Each interior wall between two neighbours is a
+              potential edge. Opening it adds the edge; a closed wall is an absent edge. A cell's
+              degree counts its open sides: 1 is a dead end, 2 a corridor, 3 or 4 a junction.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">G = (V, E), \quad |V| = N^2, \quad \deg(v) = \#\{\text{open sides of } v\}</div><p class="tex-say" data-i18n="mz.say.1"></p></div>
+          </div>
+          <pre><code class="language-javascript">const degree = (i) =&gt; {
+  let d = 0
+  if (cx(i) &lt; N - 1 &amp;&amp; open[2 * i]) d++          // right
+  if (cx(i) &gt; 0 &amp;&amp; open[2 * (i - 1)]) d++        // left
+  if (cy(i) &lt; N - 1 &amp;&amp; open[2 * i + 1]) d++      // below
+  if (cy(i) &gt; 0 &amp;&amp; open[2 * (i - N) + 1]) d++    // above
+  return d
+}</code></pre>
+        </section>
+
+        <!-- 03 SPANNING TREE -->
+        <section id="m3" class="space-y-6">
+          <div>
+            <p data-i18n="mz.l3" class="step-label">Step 03</p>
+            <h2 data-i18n="mz.s3.h" class="mt-2 text-3xl font-semibold">Kruskal: grow a spanning tree</h2>
+            <p data-i18n="mz.s3.p" class="mt-3 leading-relaxed text-gray-300">
+              Shuffle every candidate edge. Walk the list: an edge joins two cells that are in different
+              components, so it is kept; an edge inside one component would close a cycle, so it is
+              rejected. Union-find tells the components apart in near-constant time. The result is a
+              spanning tree: connected, with exactly <code>V − 1</code> edges and no cycles, so there is one
+              path between any two cells.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">|E_{\text{tree}}| = V - 1, \qquad \text{one path between any two cells}</div><p class="tex-say" data-i18n="mz.say.2"></p></div>
+          </div>
+          <pre><code class="language-javascript">for (const [a, b, pid] of shuffled(edges)) {
+  const ra = find(a), rb = find(b)
+  if (ra !== rb) { parent[ra] = rb; open[pid] = 1 }   // joins two trees: keep
+}
+// find() with path halving: parent[a] = parent[parent[a]]</code></pre>
+        </section>
+
+        <!-- 04 CYCLES -->
+        <section id="m4" class="space-y-6">
+          <div>
+            <p data-i18n="mz.l4" class="step-label">Step 04</p>
+            <h2 data-i18n="mz.s4.h" class="mt-2 text-3xl font-semibold">Cycles: loops on purpose</h2>
+            <p data-i18n="mz.s4.p" class="mt-3 leading-relaxed text-gray-300">
+              A pure tree is a perfect maze with one route. Rejected edges are kept with a small probability,
+              so some cycles survive. Each kept loop adds exactly one independent cycle. The cycle count is
+              the cyclomatic number: edges minus nodes plus components.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\text{cycles} = |E| - |V| + c, \qquad c = 1 \text{ (connected)}</div><p class="tex-say" data-i18n="mz.say.3"></p></div>
+          </div>
+          <pre><code class="language-javascript">else if (Math.random() &lt; LOOP_P) { open[pid] = 1; loops++ }   // keep a cycle
+const cycles = Math.max(0, e - (V - 1))                    // E - (V - 1) for a connected graph</code></pre>
+        </section>
+
+        <!-- 05 SOLVE -->
+        <section id="m5" class="space-y-6">
+          <div>
+            <p data-i18n="mz.l5" class="step-label">Step 05</p>
+            <h2 data-i18n="mz.s5.h" class="mt-2 text-3xl font-semibold">Solve: breadth-first search</h2>
+            <p data-i18n="mz.s5.p" class="mt-3 leading-relaxed text-gray-300">
+              Breadth-first search expands cells in rings of equal distance from the entrance. The first
+              time it reaches the exit, the parent links trace back the shortest path. On the homepage the
+              path is then animated, and the off-path points fade slowly so the route stands out.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">O(|V| + |E|) \quad \text{time}, \qquad \text{shortest path in an unweighted graph}</div><p class="tex-say" data-i18n="mz.say.4"></p></div>
+          </div>
+          <pre><code class="language-javascript">const q = [entry], prev = new Int32Array(V).fill(-1)
+for (let qi = 0; qi &lt; q.length; qi++) {
+  const c = q[qi]
+  if (c === exit) break
+  for (const n of neighbours(c)) if (!seen[n]) { seen[n] = 1; prev[n] = c; q.push(n) }
+}</code></pre>
+        </section>
+
+        <!-- 06 ENTRANCE -->
+        <section id="m6" class="space-y-6">
+          <div>
+            <p data-i18n="mz.l6" class="step-label">Step 06</p>
+            <h2 data-i18n="mz.s6.h" class="mt-2 text-3xl font-semibold">Entrance and exit</h2>
+            <p data-i18n="mz.s6.p" class="mt-3 leading-relaxed text-gray-300">
+              The outer boundary is a closed wall except at two random perimeter gaps, in different cells.
+              The entrance is drawn cyan and the exit amber. The gaps are drawn in the same pass as the
+              walls, so they stay visible while the maze builds.
+            </p>
+          </div>
+          <pre><code class="language-javascript">const a = perim[random()], b = perim[random()]    // two perimeter sides
+while (b[0] === a[0]) b = perim[random()]        // different cells
+gaps = { [a[1] + a[0]]: "in", [b[1] + b[0]]: "out" }</code></pre>
+        </section>
+
+        <!-- 07 DEPLOY -->
+        <section id="m7" class="space-y-6">
+          <div>
+            <p data-i18n="mz.l7" class="step-label">Step 07</p>
+            <h2 data-i18n="mz.s7.h" class="mt-2 text-3xl font-semibold">Deploy</h2>
+            <p data-i18n="mz.s7.p" class="mt-3 leading-relaxed text-gray-300">
+              Seven projects, one build. The homepage stage is fixed and the scroll mix moves between them.
+              Each project links to its own build log:
+              <a href="docs.html" class="text-[var(--accent2)] hover:text-white">the sphere</a>,
+              <a href="docs-torus.html" class="text-[var(--accent2)] hover:text-white">the torus</a>,
+              <a href="docs-creatures.html" class="text-[var(--accent2)] hover:text-white">the colony</a>,
+              <a href="docs-life.html" class="text-[var(--accent2)] hover:text-white">the game of life</a>,
+              <a href="docs-flock.html" class="text-[var(--accent2)] hover:text-white">the flock</a>,
+              <a href="docs-rd.html" class="text-[var(--accent2)] hover:text-white">the reaction</a>, and this page.
+            </p>
+          </div>
+        </section>
+
+        <!-- INTERACTIVE -->
+        <section id="m8" class="space-y-6">
+          <div>
+            <p data-i18n="mz.l8" class="step-label">Interactive</p>
+            <h2 data-i18n="mz.s8.h" class="mt-2 text-3xl font-semibold">Try it: build and solve</h2>
+            <p data-i18n="mz.s8.p" class="mt-3 leading-relaxed text-gray-300">
+              The demo runs the same steps on a 21 by 21 grid. Watch Kruskal open walls, then BFS trace the
+              path. Dead ends are red, junctions amber. Raise the loop chance to see more cycles.
+            </p>
+          </div>
+          <figure class="demo">
+            <div class="demo-head"><span data-i18n="mz.d.h1">Interactive · maze</span><span data-i18n="mz.d.h2">Kruskal + BFS</span></div>
+            <canvas id="mz-demo" class="demo-canvas"></canvas>
+          </figure>
+          <div class="grid gap-4 md:grid-cols-2">
+            <label class="flex flex-col gap-2 text-sm text-gray-300">
+              <span data-i18n="mz.d.loop">Loop chance</span>
+              <input id="mz-loop" type="range" min="0" max="0.2" step="0.01" value="0.03" class="w-full" />
+            </label>
+            <div class="flex flex-wrap items-end gap-3">
+              <button id="mz-new" type="button" class="lang-btn" data-i18n="mz.d.new">New maze</button>
+              <button id="mz-solve" type="button" class="lang-btn" data-i18n="mz.d.solve">Solve now</button>
+            </div>
+          </div>
+          <p id="mz-readout" class="text-sm text-gray-400 font-mono"></p>
+        </section>
+
+      </article>
+    </div>
+
+    <script type="module" src="./src/docs.js"></script>
+    <script type="module" src="./src/maze-demo.js"></script>
+  </body>
+</html>
