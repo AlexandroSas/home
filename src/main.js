@@ -1143,8 +1143,8 @@ const updateMaze = (dt) => {
         mzPhase = 'solve'
       }
     } else {
-      mzHead += dt * MZ_PATH_SPEED
       mzDim = Math.min(1, mzDim + dt * 0.4) // slow fade: about 2.5 s to full dim
+      if (mzDim >= 1) mzHead += dt * MZ_PATH_SPEED // the run starts once the dim has finished
       if (mzHead >= mzPath.length) {
         mzHold += dt
         if (mzHold > 2.5) mzSeed()
