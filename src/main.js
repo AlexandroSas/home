@@ -349,8 +349,11 @@ const updateCreatures = () => {
 const blendHome = (t) => {
   for (let i = 0; i < COUNT; i++) {
     const k = i * 3
-    const g = (i / GROUP) | 0
-    const j = i - g * GROUP
+    const g0 = (i / GROUP) | 0
+    // Points past the last creature (COUNT > NC * GROUP) get no creature terms: they stay on the sphere.
+    const g = g0 < NC ? g0 : 0
+    const wCg = g0 < NC ? wC : 0
+    const j = g0 < NC ? i - g * GROUP : 0 // template index stays in range for extra points
     if (wT > 0) torusPoint(i, t, torusOut)
     const base = 0.6 + 0.8 * ((i * PHI) % 1)
 
@@ -370,23 +373,23 @@ const blendHome = (t) => {
     let bx = cX[g] + rx
     let by = cY[g] + ry
     // Prey being bitten: its points are eaten one by one, drifting into the predator.
-    const pe = Math.max(0, Math.min(1, world.feed[g] * 1.6 - ((j * 0.618) % 1)))
+    const pe = g0 >= NC ? 0 : Math.max(0, Math.min(1, world.feed[g] * 1.6 - ((j * 0.618) % 1)))
     if (pe > 0) {
       const pr = world.feedBy[g]
       bx += (cX[pr] - bx) * pe * 0.8
       by += (cY[pr] - by) * pe * 0.8
     }
 
-    home[k] = homeA[k] * wS + torusOut[0] * wT + bx * wC
-    home[k + 1] = homeA[k + 1] * wS + torusOut[1] * wT + by * wC
-    home[k + 2] = homeA[k + 2] * wS + torusOut[2] * wT + lz * wC
-    nrm[k] = nrmA[k] * wS + torusOut[3] * wT + (rx / len) * wC
-    nrm[k + 1] = nrmA[k + 1] * wS + torusOut[4] * wT + (ry / len) * wC
-    nrm[k + 2] = nrmA[k + 2] * wS + torusOut[5] * wT + (lz / len) * wC
-    aColor[k] = colA[k] * wS + colB[k] * wT + colC[g * 3] * cFade[g] * wC
-    aColor[k + 1] = colA[k + 1] * wS + colB[k + 1] * wT + colC[g * 3 + 1] * cFade[g] * wC
-    aColor[k + 2] = colA[k + 2] * wS + colB[k + 2] * wT + colC[g * 3 + 2] * cFade[g] * wC
-    aSize[i] = (base * (1 - wC) + base * wC * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wC)
+    home[k] = homeA[k] * wS + torusOut[0] * wT + bx * wCg
+    home[k + 1] = homeA[k + 1] * wS + torusOut[1] * wT + by * wCg
+    home[k + 2] = homeA[k + 2] * wS + torusOut[2] * wT + lz * wCg
+    nrm[k] = nrmA[k] * wS + torusOut[3] * wT + (rx / len) * wCg
+    nrm[k + 1] = nrmA[k + 1] * wS + torusOut[4] * wT + (ry / len) * wCg
+    nrm[k + 2] = nrmA[k + 2] * wS + torusOut[5] * wT + (lz / len) * wCg
+    aColor[k] = colA[k] * wS + colB[k] * wT + colC[g * 3] * cFade[g] * wCg
+    aColor[k + 1] = colA[k + 1] * wS + colB[k + 1] * wT + colC[g * 3 + 1] * cFade[g] * wCg
+    aColor[k + 2] = colA[k + 2] * wS + colB[k + 2] * wT + colC[g * 3 + 2] * cFade[g] * wCg
+    aSize[i] = (base * (1 - wC) + base * wCg * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wCg)
   }
 }
 
