@@ -338,11 +338,11 @@ const updateCreatures = () => {
     const bend = A[o + OUT.BEND] * world.on[g * N_OUT + OUT.BEND]
     const breath = A[o + OUT.BREATH] * world.on[g * N_OUT + OUT.BREATH]
     const shape = world.shape[g]
-    const th = world.th[g]
     cX[g] = world.x[g]
     cY[g] = world.y[g]
-    cCs[g] = Math.cos(th)
-    cSn[g] = Math.sin(th)
+    // Bodies keep a fixed orientation in the plane: no z rotation with heading. Heading still drives movement.
+    cCs[g] = 1
+    cSn[g] = 0
     cR[g] = Math.max(MIN_BODY_R, world.spread[g] * BODY_SCALE * (1 + 0.12 * breath))
     cSx[g] = (1 + 0.4 * bend + 0.3 * shape) * (1 + 0.9 * world.running[g]) // running: body stretches along heading
     cSy[g] = Math.max(0.2, 1 - 0.3 * bend - 0.3 * shape)
