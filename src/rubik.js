@@ -2,14 +2,14 @@
 // Each cubie: integer home-relative position p (x,y,z in -1..1) and an integer 3x3 rotation m (row-major, 9 numbers).
 // A face turn rotates the cubies whose p[axis] equals the layer by a quarter turn about that axis.
 
-// face -> axis (0 x, 1 y, 2 z), layer (-1 or +1), default turn sign (+1 = right-hand quarter turn).
+// face -> axis (0 x, 1 y, 2 z), layer (-1 or +1), s: sign so that dir=1 is the clockwise quarter turn seen from that face.
 export const FACE = {
-  U: { a: 1, l: 1, s: 1 },
-  D: { a: 1, l: -1, s: -1 },
+  U: { a: 1, l: 1, s: -1 },
+  D: { a: 1, l: -1, s: 1 },
   R: { a: 0, l: 1, s: -1 },
   L: { a: 0, l: -1, s: 1 },
-  F: { a: 2, l: 1, s: 1 },
-  B: { a: 2, l: -1, s: -1 },
+  F: { a: 2, l: 1, s: -1 },
+  B: { a: 2, l: -1, s: 1 },
 }
 export const FACES = Object.keys(FACE)
 
