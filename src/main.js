@@ -1177,6 +1177,8 @@ const updateMaze = (dt) => {
     else if (d >= 3) { r = 1.0; g = 0.8; b = 0.35; size = 1.6 }
     if (inPath[i] >= 0 && inPath[i] <= mzHead) { r = 0.3; g = 1.0; b = 0.9; size = 2.2 }
     if (mzPhase === 'solve' && Math.abs(inPath[i] - mzHead) < 1.5 && inPath[i] >= 0) { r = 1; g = 1; b = 1; size = 3 }
+    // Solving: off-path points dim so the path reads.
+    if (mzPhase === "solve" && inPath[i] < 0) { r *= 0.3; g *= 0.3; b *= 0.3; size *= 0.6 }
     if (i === mzStart || i === mzGoal) { r = 1; g = 1; b = 1; size = 2.6 } // entrance and exit
     mzCellCol[i * 3] = r * wM
     mzCellCol[i * 3 + 1] = g * wM
