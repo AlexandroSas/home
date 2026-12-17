@@ -110,6 +110,17 @@ vx += fx * dt</code></pre>
             <div class="tex-row"><div class="tex">\hat{\mathbf{h}}_i \cdot \dfrac{\mathbf{x}_j - \mathbf{x}_i}{d_{ij}} \ge \cos\!\left(\tfrac{330^\circ}{2}\right)</div><p class="tex-say" data-i18n="fl.say.4"></p></div>
           </div>
           <pre><code class="language-javascript">if (dx * hx + dy * hy &lt; FLOCK_FOV_COS * Math.sqrt(d2)) continue // outside the field of view</code></pre>
+          <figure class="demo">
+            <div class="demo-head"><span data-i18n="fl.d.h1">Interactive · flock</span><span data-i18n="fl.d.h2">selected boid: cone, neighbours, collisions, ray</span></div>
+            <canvas id="f-demo" class="demo-canvas"></canvas>
+          </figure>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="lang-btn" data-f="fov" data-i18n="fl.d.fov">Field of view</button>
+            <button type="button" class="lang-btn" data-f="radius" data-i18n="fl.d.radius">Neighbour radius</button>
+            <button type="button" class="lang-btn" data-f="collide" data-i18n="fl.d.collide">Collisions</button>
+            <button type="button" class="lang-btn" data-f="ray" data-i18n="fl.d.ray">Pointer ray</button>
+          </div>
+          <p class="text-sm text-gray-500" data-i18n="fl.d.cap">Move over the flock to cast the pointer ray. Click a boid to select it and scatter the flock. Green boids are seen, dashed ones are behind the 30 degree blind spot.</p>
         </section>
 
         <!-- 04 TRIANGLES -->
@@ -181,5 +192,6 @@ if (flockKick &amp;&amp; d &lt; 2.5) { vx += (dx / d) * 2; vy += (dy / d) * 2 } 
     </div>
 
     <script type="module" src="./src/docs.js"></script>
+    <script type="module" src="./src/flock-demo.js"></script>
   </body>
 </html>
