@@ -1973,7 +1973,7 @@ const updateTB = (dt) => {
 const KB_COLOUR = [[0.9, 0.2, 0.2], [0.95, 0.5, 0.12], [0.93, 0.93, 0.93], [0.95, 0.85, 0.2], [0.2, 0.7, 0.35], [0.2, 0.4, 0.9]] // +x -x +y -y +z -z
 // Linear copies for vertex colours on MeshBasicMaterial (three colour management converts them back to sRGB).
 const KB_COLOUR_LIN = KB_COLOUR.map(([r, g, b]) => { const c = new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace); return [c.r, c.g, c.b] })
-const KB_SUB = [-0.26, 0, 0.26]        // 3x3 sample grid per sticker
+const KB_SUB = [-0.46, 0, 0.46]        // 3x3 sample grid per sticker
 const KB_SPAN = 1.0                    // cubie spacing in world units (1 = blocks touch)
 const kbStickers = stickerList(createCube())
 const KB_PTS = kbStickers.length * 9
@@ -1991,7 +1991,28 @@ const kbGeo = new THREE.BufferGeometry()
 kbGeo.setAttribute("position", new THREE.BufferAttribute(kbPos, 3).setUsage(THREE.DynamicDrawUsage))
 kbGeo.setAttribute("aColor", new THREE.BufferAttribute(kbCol, 3).setUsage(THREE.DynamicDrawUsage))
 kbGeo.setAttribute("aSize", new THREE.BufferAttribute(kbSize, 1).setUsage(THREE.DynamicDrawUsage))
-const kbPoints = new THREE.Points(kbGeo, pointMat)
+// Solid dots for the cube: no glow, normal blending, so they sit crisp on the faces.
+const kbDotMat = new THREE.ShaderMaterial({
+  uniforms: { uPixelRatio: { value: renderer.getPixelRatio() } },
+  vertexShader: `
+    attribute float aSize;
+    attribute vec3 aColor;
+    uniform float uPixelRatio;
+    varying vec3 vColor;
+    void main() {
+      vColor = aColor;
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_PointSize = aSize * uPixelRatio * (38.0 / -mv.z);
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `
+    varying vec3 vColor;
+    void main() {
+      if (length(gl_PointCoord - 0.5) > 0.5) discard;
+      gl_FragColor = vec4(vColor, 1.0);
+    }`,
+})
+const kbPoints = new THREE.Points(kbGeo, kbDotMat)
 kbPoints.visible = false
 scene.add(kbPoints)
 // Links: sample pairs of the same colour that sit next to each other on the solved cube. Endpoints follow the points each frame.
@@ -2024,14 +2045,13 @@ kbLineGeo.setAttribute("color", new THREE.BufferAttribute(kbLineCol, 3).setUsage
 const kbLines = new THREE.LineSegments(kbLineGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.35, depthWrite: false }))
 kbLines.visible = false
 scene.add(kbLines)
-// Filled sticker quads: one per sticker, slightly inset so a hairline gap shows between them.
-const KB_FILL_H = 0.495
-const KB_FILL_CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
-const kbFillPos = new Float32Array(kbStickers.length * 12)
-const kbFillCol = new Float32Array(kbStickers.length * 12)
-const kbFillIdx = new Uint16Array(kbStickers.length * 6)
-const kbFillZ = new Float32Array(kbStickers.length)
-const kbFillOrder = kbStickers.map((_, s) => s)
+// Faces: one quad per cell of the dot grid (each sticker is a 3x3 dot grid, so 2x2 cells), so the fill matches the dots and links.
+const KB_FACE_Q = kbStickers.length * 4
+const kbFillPos = new Float32Array(KB_FACE_Q * 12)
+const kbFillCol = new Float32Array(KB_FACE_Q * 12)
+const kbFillIdx = new Uint16Array(KB_FACE_Q * 6)
+const kbFillZ = new Float32Array(KB_FACE_Q)
+const kbFillOrder = Array.from({ length: KB_FACE_Q }, (_, q) => q)
 const kbFillGeo = new THREE.BufferGeometry()
 kbFillGeo.setAttribute("position", new THREE.BufferAttribute(kbFillPos, 3).setUsage(THREE.DynamicDrawUsage))
 kbFillGeo.setAttribute("color", new THREE.BufferAttribute(kbFillCol, 3).setUsage(THREE.DynamicDrawUsage))
@@ -2089,7 +2109,7 @@ const updateKube = (dt) => {
       w = kbRot(kbRot(w, 1, yaw), 0, pitch)
       kbPos[o] = w[0] * KB_SPAN; kbPos[o + 1] = w[1] * KB_SPAN; kbPos[o + 2] = w[2] * KB_SPAN
       kbCol[o] = col[0] * wK; kbCol[o + 1] = col[1] * wK; kbCol[o + 2] = col[2] * wK
-      kbSize[o / 3] = wK * 2.2
+      kbSize[o / 3] = wK * 2.6
       o += 3
     }
   }
@@ -2114,24 +2134,30 @@ const updateKube = (dt) => {
     const moving = kbAnim !== null && kbAnim.set.has(st.cubie)
     const th = moving ? -kbAnim.turn * (Math.PI / 2) * (1 - kbAnim.p) : 0
     const col = KB_COLOUR_LIN[st.colour]
-    kbFillZ[s] = 0
-    for (let k = 0; k < 4; k++) {
-      const [cu, cv] = KB_FILL_CORNERS[k]
-      const loc = [0, 0, 0]
-      loc[na] = st.n[na] * 0.5; loc[t1] = cu * KB_FILL_H; loc[t2] = cv * KB_FILL_H
-      let w = matVecK(c.m, loc)
-      w = [w[0] + c.p[0], w[1] + c.p[1], w[2] + c.p[2]]
-      if (moving) w = kbRot(w, kbAnim.a, th)
-      w = kbRot(kbRot(w, 1, yaw), 0, pitch)
-      const o = (4 * s + k) * 3
-      kbFillPos[o] = w[0] * KB_SPAN; kbFillPos[o + 1] = w[1] * KB_SPAN; kbFillPos[o + 2] = w[2] * KB_SPAN
-      kbFillCol[o] = col[0]; kbFillCol[o + 1] = col[1]; kbFillCol[o + 2] = col[2]
-      kbFillZ[s] += kbFillPos[o + 2] / 4
+    for (let cell = 0; cell < 4; cell++) {
+      const q = s * 4 + cell
+      const ci = cell & 1, cj = cell >> 1 // lower-left sample index of this cell
+      const corners = [[ci, cj], [ci + 1, cj], [ci + 1, cj + 1], [ci, cj + 1]]
+      let zsum = 0
+      for (let k = 0; k < 4; k++) {
+        const [iu, iv] = corners[k]
+        const loc = [0, 0, 0]
+        loc[na] = st.n[na] * 0.5; loc[t1] = KB_SUB[iu]; loc[t2] = KB_SUB[iv]
+        let w = matVecK(c.m, loc)
+        w = [w[0] + c.p[0], w[1] + c.p[1], w[2] + c.p[2]]
+        if (moving) w = kbRot(w, kbAnim.a, th)
+        w = kbRot(kbRot(w, 1, yaw), 0, pitch)
+        const o = (q * 4 + k) * 3
+        kbFillPos[o] = w[0] * KB_SPAN; kbFillPos[o + 1] = w[1] * KB_SPAN; kbFillPos[o + 2] = w[2] * KB_SPAN
+        kbFillCol[o] = col[0]; kbFillCol[o + 1] = col[1]; kbFillCol[o + 2] = col[2]
+        zsum += kbFillPos[o + 2]
+      }
+      kbFillZ[q] = zsum / 4
     }
   }
   // Transparent quads: draw far to near (camera on +z, so smaller z is farther) so blending reads right.
   kbFillOrder.sort((a, b) => kbFillZ[a] - kbFillZ[b])
-  for (let i = 0; i < kbFillOrder.length; i++) { const b = 4 * kbFillOrder[i]; kbFillIdx.set([b, b + 1, b + 2, b, b + 2, b + 3], 6 * i) }
+  for (let i = 0; i < KB_FACE_Q; i++) { const b = 4 * kbFillOrder[i]; kbFillIdx.set([b, b + 1, b + 2, b, b + 2, b + 3], 6 * i) }
   kbFillGeo.index.needsUpdate = true
   kbFillGeo.attributes.position.needsUpdate = true
   kbFillGeo.attributes.color.needsUpdate = true
