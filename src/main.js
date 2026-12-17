@@ -1225,7 +1225,7 @@ const ngHalf = (NG_N * NG_SP) / 2
 // Famous shapes. Each returns a hue in [0, 1] for a filled cell, or -1 for empty. u, v in [-1, 1], v up.
 const NG_SHAPES = [
   { name: "heart", f: (u, v) => {
-    const X = u * 1.25, Y = v * 1.25 + 0.05
+    const X = u * 1.25, Y = v * 1.25 + 0.23   // one cell lower than before
     const q = X * X + Y * Y - 1
     if (q * q * q - X * X * Y * Y * Y > 0) return -1
     return Y > 0.1 ? 0.97 : 0.02                           // red lobes, deep pink point
