@@ -125,53 +125,89 @@ document.querySelectorAll('[data-preset]').forEach((btn) => {
   })
 })
 
-// ---------- 04: Fibonacci ratio bars ----------
+// ---------- 04: Fibonacci ratio zig-zag over bars ----------
 demo('c-fib', (d) => {
   const { ctx, w, h } = d
   const n = val('fib-n')
   const F = [1, 1]
   while (F.length < n) F.push(F[F.length - 1] + F[F.length - 2])
-  const max = F[n - 1]
-  const pad = 28
+  const pad = 40
   const bw = (w - pad * 2) / n
-  const yBase = h - 26
-  const maxH = h * 0.42
-  const yR = (r) => h * 0.42 - (r - 1) * h * 0.34
+  const xOf = (i) => pad + i * bw + bw / 2
+
+  // Top band: ratio F(i)/F(i-1) on a 1 .. 2 scale.
+  const top = 38
+  const bandH = h * 0.5
+  const yR = (r) => top + (2 - r) * bandH
+  // Bottom band: the Fibonacci numbers as bars.
+  const yBase = h - 24
+  const maxH = h * 0.2
 
   ctx.font = FONT
-  for (let i = 0; i < n; i++) {
-    const bh = (F[i] / max) * maxH
-    const x = pad + i * bw + bw * 0.15
-    ctx.globalAlpha = 0.3 + 0.7 * (i / n)
-    ctx.fillStyle = COL.purple
-    ctx.fillRect(x, yBase - bh, bw * 0.7, bh)
-    ctx.globalAlpha = 1
-    ctx.fillStyle = COL.text
-    ctx.fillText(String(F[i]), x, yBase + 14)
-  }
+  ctx.textBaseline = 'middle'
 
-  // Ratio F(n)/F(n-1) climbing toward phi.
-  ctx.strokeStyle = COL.warm
-  ctx.lineWidth = 2
-  ctx.beginPath()
-  for (let i = 1; i < n; i++) {
-    const x = pad + i * bw + bw / 2
-    const y = yR(F[i] / F[i - 1])
-    if (i === 1) ctx.moveTo(x, y)
-    else ctx.lineTo(x, y)
+  // Scale lines for the ratio: 1, 1.5, 2.
+  ctx.strokeStyle = COL.grid
+  ctx.lineWidth = 1
+  ctx.fillStyle = COL.text
+  for (const r of [1, 1.5, 2]) {
+    ctx.beginPath()
+    ctx.moveTo(pad, yR(r))
+    ctx.lineTo(w - pad, yR(r))
+    ctx.stroke()
+    ctx.fillText(r.toFixed(1), 6, yR(r))
   }
-  ctx.stroke()
 
   // Dashed phi reference line.
-  ctx.setLineDash([4, 4])
-  ctx.strokeStyle = RGB('accent2', 0.5)
+  ctx.setLineDash([5, 5])
+  ctx.strokeStyle = RGB('accent2', 0.7)
   ctx.beginPath()
   ctx.moveTo(pad, yR(PHI))
   ctx.lineTo(w - pad, yR(PHI))
   ctx.stroke()
   ctx.setLineDash([])
   ctx.fillStyle = COL.warm
-  ctx.fillText('φ ≈ 1.618', w - pad - 62, yR(PHI) - 6)
+  ctx.fillText('φ ≈ 1.618', pad + 4, yR(PHI) - 11)
+
+  // Zig-zag: ratio F(i)/F(i-1) joined point to point, with dots and values.
+  ctx.strokeStyle = COL.warm
+  ctx.lineWidth = 2.5
+  ctx.beginPath()
+  for (let i = 1; i < n; i++) {
+    const x = xOf(i)
+    const y = yR(F[i] / F[i - 1])
+    if (i === 1) ctx.moveTo(x, y)
+    else ctx.lineTo(x, y)
+  }
+  ctx.stroke()
+  for (let i = 1; i < n; i++) {
+    const r = F[i] / F[i - 1]
+    const x = xOf(i)
+    const y = yR(r)
+    ctx.fillStyle = COL.warm
+    ctx.beginPath()
+    ctx.arc(x, y, 3.5, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = COL.text
+    ctx.fillText(r.toFixed(2), x + 6, y - 10)
+  }
+
+  // Bars: the Fibonacci numbers, aligned under the ratio points.
+  ctx.textBaseline = 'alphabetic'
+  for (let i = 0; i < n; i++) {
+    const bh = (F[i] / F[n - 1]) * maxH
+    const x = xOf(i)
+    ctx.globalAlpha = 0.35 + 0.65 * (i / n)
+    ctx.fillStyle = COL.purple
+    ctx.fillRect(x - bw * 0.35, yBase - bh, bw * 0.7, bh)
+    ctx.globalAlpha = 1
+    ctx.fillStyle = COL.text
+    ctx.textAlign = 'center'
+    ctx.fillText(String(F[i]), x, yBase + 14)
+  }
+  ctx.textAlign = 'start'
+
+  ctx.fillStyle = COL.text
   ctx.fillText(`${i18n.t('cv.ratio')} F(${n})/F(${n - 1}) = ${(F[n - 1] / F[n - 2]).toFixed(5)}`, pad, 14)
 }, {})
 
