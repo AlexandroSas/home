@@ -1309,6 +1309,7 @@ let ngPhaseT = 0
 let ngTime = 0
 let ngActive = -1                      // line being solved: 0..NG_N-1 rows, NG_N.. cols
 let ngSolveT = 0                       // time since the last solver line
+const ngLineDone = new Uint8Array(2 * NG_N) // 1 once a line has been scanned: its clue goes black
 
 // Clue dots: row clues left of the grid, column clues above it. Each dot takes its run's hue.
 const ngClueMax = 2 * NG_V
@@ -1399,6 +1400,7 @@ const ngNewPuzzle = () => {
   ngIdle = 0
   ngDone = false
   ngActive = -1
+  ngLineDone.fill(0)
   ngPhase = "image"
   ngPhaseT = 0
 }
@@ -1448,8 +1450,10 @@ const ngSolveOne = () => {
   for (let j = 0; j < NG_N; j++) {
     const cell = isRow ? k * NG_N + j : j * NG_N + k
     const v = res[j]
-    if (v >= 0 && ngKnown[cell] !== v) { ngKnown[cell] = v; ngStamp[cell] = ngTime; changed = true }
+    // Point by point: cells appear in scan order along the line, spread over the line time.
+    if (v >= 0 && ngKnown[cell] !== v) { ngKnown[cell] = v; ngStamp[cell] = ngTime + j * (NG_LINE_TIME / NG_N); changed = true }
   }
+  ngLineDone[idx] = 1
   ngCursor++
   ngIdle = changed ? 0 : ngIdle + 1
   if (ngIdle >= 2 * NG_N) {
@@ -1512,7 +1516,7 @@ const updateNono = (dt) => {
     // Newly determined cells pop in: grow from nothing, then settle.
     const age = ngTime - ngStamp[i]
     const pop = Math.min(1, Math.max(0, age / NG_T_POP))
-    const flash = Math.max(0, 1 - age * 1.5)
+    const flash = Math.max(0, 1 - Math.max(0, age) * 1.5)
     tmp.setHSL(hueOf(ngHue[i]), palette.sat, 0.64)
     const dim = 0.05
     const lit = sol && inLine(i) ? 0.12 : 0
@@ -1527,9 +1531,11 @@ const updateNono = (dt) => {
 
   // Clue dots: each in its run's hue; the active line's clue turns white.
   for (let q = 0; q < ngClueCount; q++) {
-    const hot = sol && ngActive >= 0 && ngClueLine[q] === ngActive
+    const line = ngClueLine[q]
+    const hot = sol && ngActive >= 0 && line === ngActive
+    const used = sol && ngLineDone[line] && !hot // scanned: clue goes black
     tmp.setHSL(hueOf(ngClueHue[q]), palette.sat, hot ? 0.9 : 0.6)
-    const k = hot ? 1 : 0.8 * clueA
+    const k = used ? 0 : hot ? 1 : 0.8 * clueA
     ngClueCol[q * 3] = (hot ? 1 : tmp.r) * k * wN
     ngClueCol[q * 3 + 1] = (hot ? 1 : tmp.g) * k * wN
     ngClueCol[q * 3 + 2] = (hot ? 1 : tmp.b) * k * wN
