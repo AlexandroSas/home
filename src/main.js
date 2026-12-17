@@ -811,6 +811,7 @@ document.querySelector("#win-close").addEventListener("click", () => {
 
 let winDrag = null
 winHead.addEventListener("pointerdown", (e) => {
+  if (e.target.closest("button")) return // the close button keeps its click: no pointer capture
   winDrag = { x: e.clientX - winEl.offsetLeft, y: e.clientY - winEl.offsetTop }
   winHead.setPointerCapture(e.pointerId)
 })
