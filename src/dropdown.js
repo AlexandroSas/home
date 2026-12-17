@@ -113,4 +113,8 @@ function enhance(native) {
   sync()
 }
 
-document.querySelectorAll('select.select').forEach(enhance)
+export function enhanceSelects(root = document) {
+  root.querySelectorAll('select.select:not(.dd-native)').forEach(enhance)
+}
+
+enhanceSelects()

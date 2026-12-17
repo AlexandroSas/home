@@ -492,3 +492,36 @@ pre code {
 @media (max-width: 640px) {
   .tex-row { grid-template-columns: 1fr; row-gap: 0.4rem; }
 }
+
+/* ---------- Home effects panel ---------- */
+.fx {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 30;
+  width: 15rem;
+}
+.fx-body {
+  margin-top: 0.5rem;
+  padding: 0.9rem 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgb(var(--accent-rgb) / 0.22);
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(6px);
+}
+.fx-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  margin-bottom: 0.7rem;
+  font-size: 0.72rem;
+  color: #cbd5e1;
+}
+.fx-row input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--link); }
+.fx-row output { color: var(--accent2); font-variant-numeric: tabular-nums; }
+.fx-row-wide { grid-template-columns: 1fr; }
+.fx-row-wide .dd { width: 100%; }
+.fx-check { grid-template-columns: 1fr auto; }
+.fx-check input { accent-color: var(--link); }
+.fx-reset { margin-top: 0.3rem; font-size: 0.72rem; }
