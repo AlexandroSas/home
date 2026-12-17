@@ -999,7 +999,7 @@ const updateRD = (dt) => {
 // ---------- Project 07: maze built by graph algorithms. Kruskal (union-find) grows a spanning tree,
 // a few loops are kept, BFS solves it. Cells are nodes, open passages are edges. ----------
 const MZ_N = 26
-const MZ_CELL = 0.32
+const MZ_CELL = 0.25                 // smaller maze, leaves vertical padding
 const MZ_LOOP_P = 0.03               // chance that a rejected edge is kept as a loop (a cycle)
 const MZ_EDGES_PER_FRAME = 5         // Kruskal steps per frame while building
 const MZ_PATH_SPEED = 22             // cells per second while solving
@@ -1024,14 +1024,17 @@ const mzFind = (a) => { while (mzParent[a] !== a) { mzParent[a] = mzParent[mzPar
 const mzSegPid = []
 const mzSegPos = []
 const addSeg = (x0, y0, x1, y1, pid) => { mzSegPos.push(x0, y0, 0, x1, y1, 0); mzSegPid.push(pid) }
+const mzPerim = []                     // [segment index, cell] for every outer wall segment
 for (let i = 0; i < MZ_V; i++) {
   const x = mzX(i)
   const y = mzY(i)
   const h = MZ_CELL / 2
   addSeg(x + h, y - h, x + h, y + h, mzCx(i) < MZ_N - 1 ? 2 * i : -1)     // right
+  if (mzCx(i) === MZ_N - 1) mzPerim.push([mzSegPid.length - 1, i])
   addSeg(x - h, y - h, x + h, y - h, mzCy(i) < MZ_N - 1 ? 2 * i + 1 : -1) // bottom
-  if (mzCx(i) === 0) addSeg(x - h, y - h, x - h, y + h, -1)              // left border
-  if (mzCy(i) === 0) addSeg(x - h, y + h, x + h, y + h, -1)              // top border
+  if (mzCy(i) === MZ_N - 1) mzPerim.push([mzSegPid.length - 1, i])
+  if (mzCx(i) === 0) { addSeg(x - h, y - h, x - h, y + h, -1); mzPerim.push([mzSegPid.length - 1, i]) } // left border
+  if (mzCy(i) === 0) { addSeg(x - h, y + h, x + h, y + h, -1); mzPerim.push([mzSegPid.length - 1, i]) } // top border
 }
 const mzWallPos = new Float32Array(mzSegPos)
 const mzWallCol = new Float32Array(mzSegPos.length)
@@ -1081,8 +1084,19 @@ const mzNeighbours = (i) => {
   return out
 }
 
+let mzGaps = new Map()              // wall segment -> 'in' or 'out' (entrance and exit gaps)
+let mzStart = 0                      // entrance cell
+let mzGoal = MZ_V - 1                // exit cell
 const mzSeed = () => {
   mzOpen.fill(0)
+  // Random entrance and exit on the perimeter, in different cells.
+  const pickPerim = () => mzPerim[(Math.random() * mzPerim.length) | 0]
+  let en = pickPerim()
+  let ex = pickPerim()
+  while (ex[1] === en[1]) ex = pickPerim()
+  mzGaps = new Map([[en[0], "in"], [ex[0], "out"]])
+  mzStart = en[1]
+  mzGoal = ex[1]
   for (let i = 0; i < MZ_V; i++) mzParent[i] = i
   mzEdges.sort(() => Math.random() - 0.5) // Fisher-Yates would be fine; sort gives an equivalent shuffle here
   mzNext = 0
@@ -1094,8 +1108,8 @@ mzSeed()
 
 // BFS over open passages from cell 0 to the last cell; returns the cell path.
 const mzSolve = () => {
-  const start = 0
-  const goal = MZ_V - 1
+  const start = mzStart
+  const goal = mzGoal
   const prev = new Int32Array(MZ_V).fill(-1)
   const seen = new Uint8Array(MZ_V)
   const q = [start]
@@ -1136,6 +1150,12 @@ const updateMaze = (dt) => {
   }
   // Walls: closed passages are lines, open ones vanish; the newest passage flashes.
   for (let s = 0; s < mzSegPid.length; s++) {
+    const gap = mzGaps.get(s)
+    if (gap) {
+      const gc = gap === "in" ? [0.3, 1, 0.9] : [1, 0.8, 0.35]
+      for (let v = 0; v < 2; v++) for (let c = 0; c < 3; c++) mzWallCol[s * 6 + v * 3 + c] = gc[c] * wM
+      continue
+    }
     const pid = mzSegPid[s]
     const isOpen = pid >= 0 && mzOpen[pid]
     const bright = pid >= 0 && pid === mzLast && mzPhase === 'build' ? 1 : 0
@@ -1157,6 +1177,7 @@ const updateMaze = (dt) => {
     else if (d >= 3) { r = 1.0; g = 0.8; b = 0.35; size = 1.6 }
     if (inPath[i] >= 0 && inPath[i] <= mzHead) { r = 0.3; g = 1.0; b = 0.9; size = 2.2 }
     if (mzPhase === 'solve' && Math.abs(inPath[i] - mzHead) < 1.5 && inPath[i] >= 0) { r = 1; g = 1; b = 1; size = 3 }
+    if (i === mzStart || i === mzGoal) { r = 1; g = 1; b = 1; size = 2.6 } // entrance and exit
     mzCellCol[i * 3] = r * wM
     mzCellCol[i * 3 + 1] = g * wM
     mzCellCol[i * 3 + 2] = b * wM
