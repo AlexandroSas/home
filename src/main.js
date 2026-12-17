@@ -621,9 +621,11 @@ lifeGeo.setAttribute("aColor", new THREE.BufferAttribute(lifeCol, 3).setUsage(TH
 lifeGeo.setAttribute("aSize", new THREE.BufferAttribute(lifeSize, 1).setUsage(THREE.DynamicDrawUsage))
 field.add(new THREE.Points(lifeGeo, pointMat))
 
-// Radial mask: 1 at the centre, smooth falloff to 0 at the grid's inscribed radius.
+// Mask: 1 at the centre, smooth falloff to 0 at the grid's inscribed square.
 const lifeMaskAt = (x, y) => {
-  const t = 1 - Math.min(1, Math.hypot(x, y) / LIFE_EXTENT)
+  // p-norm (p = 5): nearly square, still rounded at the corners
+  const r = Math.pow(Math.pow(Math.abs(x), 5) + Math.pow(Math.abs(y), 5), 1 / 5) / LIFE_EXTENT
+  const t = 1 - Math.min(1, r)
   return t * t * (3 - 2 * t)
 }
 const lifeMask = new Float32Array(LIFE_N * LIFE_N)
