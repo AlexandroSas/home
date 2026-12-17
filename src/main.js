@@ -1912,7 +1912,7 @@ const tick = () => {
   updateMaze(dt)
   updateNono(dt)
   // Hidden projects must not draw: a zero point size can still rasterise as a 1 px dot on some GPUs.
-  points.visible = wS + wT > 0.001
+  points.visible = wS + wT + wC > 0.001 // sphere, torus and colony bodies share this cloud
   lifePoints.visible = wL > 0.001
   lifeLines.visible = wL > 0.001
   flockMesh.visible = wF > 0.001
