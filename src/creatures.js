@@ -134,6 +134,7 @@ export function createWorld() {
     running: new Float32Array(MAX),
     repro: new Float32Array(MAX),
     snap: [],
+    kids: new Int32Array(MAX),
     carnUnlocks: 0,
   }
   // Ten founders, ten food each, dropped around them.
@@ -146,6 +147,7 @@ export function createWorld() {
 
 function spawnFounder(W, k) {
   W.names[k] = randName()
+  W.kids[k] = 0
   W.alive[k] = 1
   W.carn[k] = 0
   W.gen[k] = 0
@@ -188,7 +190,8 @@ function spawnChildOf(W, p) {
   const c = slot
   W.alive[c] = 1
   W.gen[c] = W.generation
-  W.names[c] = randName()
+  W.names[c] = W.names[p] + "-" + (++W.kids[p])
+  W.kids[c] = 0
   W.age[c] = 0
   W.eaten[c] = 0
   W.travel[c] = 0
@@ -276,7 +279,7 @@ function snapshotBest(W) {
   ks.sort((p, q) => W.age[q] - W.age[p])
   W.snap = ks.slice(0, SURVIVORS).map((k) => ({
     net: W.net.slice(k * NW, k * NW + NW),
-    spread: W.spread[k], hue: W.hue[k], shape: W.shape[k], carn: W.carn[k], gen: W.gen[k], name: W.names[k],
+    spread: W.spread[k], hue: W.hue[k], shape: W.shape[k], carn: W.carn[k], gen: W.gen[k], name: W.names[k], kids: W.kids[k],
   }))
 }
 
@@ -301,7 +304,8 @@ function restore(W, c, s, sigma) {
   W.shape[c] = s.shape
   W.carn[c] = s.carn
   W.gen[c] = W.generation
-  W.names[c] = sigma > 0 ? randName() : s.name
+  W.kids[c] = sigma > 0 ? 0 : s.kids
+  W.names[c] = sigma > 0 ? s.name + "-" + (++s.kids) : s.name
   for (let j = 0; j < NW; j++) W.net[c * NW + j] = s.net[j] + sigma * gauss()
   W.hp[c] = statsOf(W.spread[c]).hpMax
 }
