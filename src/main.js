@@ -281,6 +281,7 @@ let wR = 0                             // weight of reaction-diffusion
 let wM = 0                             // weight of the maze
 let wN = 0                             // weight of the nonogram
 let wG = 0                             // weight of the Fourier project
+let wB = 0                             // weight of the three-body problem
 
 // Per-creature pose, written once per frame.
 const cX = new Float32Array(NC)
@@ -395,7 +396,7 @@ const blendHome = (t) => {
     aColor[k] = colA[k] * wS + colB[k] * wT + colC[g * 3] * cFade[g] * wCg
     aColor[k + 1] = colA[k + 1] * wS + colB[k + 1] * wT + colC[g * 3 + 1] * cFade[g] * wCg
     aColor[k + 2] = colA[k + 2] * wS + colB[k + 2] * wT + colC[g * 3 + 2] * cFade[g] * wCg
-    aSize[i] = (base * Math.max(0, 1 - wC - wL - wF - wR - wM - wN - wG) + base * wCg * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wCg)
+    aSize[i] = (base * Math.max(0, 1 - wC - wL - wF - wR - wM - wN - wG - wB) + base * wCg * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wCg)
   }
 }
 
@@ -515,10 +516,10 @@ resize()
 
 // ---------- Scroll: project switch ----------
 const track = document.querySelector('#track')
-const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-3'), document.querySelector('#copy-4'), document.querySelector('#copy-5'), document.querySelector('#copy-6'), document.querySelector('#copy-7'), document.querySelector('#copy-8'), document.querySelector('#copy-9')]
+const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-3'), document.querySelector('#copy-4'), document.querySelector('#copy-5'), document.querySelector('#copy-6'), document.querySelector('#copy-7'), document.querySelector('#copy-8'), document.querySelector('#copy-9'), document.querySelector('#copy-10')]
 const dots = [...document.querySelectorAll('#dots button')]
 const scrollMax = () => Math.max(1, track.offsetHeight - window.innerHeight)
-const P_AT = [0.01, 0.13, 0.25, 0.37, 0.49, 0.61, 0.73, 0.85, 0.96] // scroll position of each project
+const P_AT = [0.01, 0.12, 0.22, 0.33, 0.43, 0.54, 0.65, 0.76, 0.87, 0.96] // scroll position of each project
 dots.forEach((btn, idx) => {
   btn.addEventListener('click', () => window.scrollTo({ top: P_AT[idx] * scrollMax(), behavior: 'smooth' }))
 })
@@ -536,7 +537,7 @@ const dotIdx = (m) => Math.round(m)
 
 // Copy and dots follow the three weights, so text crossfades with the points.
 const applyCopy = (m) => {
-  const w = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => Math.max(0, 1 - Math.abs(m - i)))
+  const w = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => Math.max(0, 1 - Math.abs(m - i)))
   copies.forEach((el, idx) => {
     el.style.opacity = String(w[idx])
     el.style.transform = `translateY(${((1 - w[idx]) * 18).toFixed(1)}px)`
@@ -1681,6 +1682,178 @@ const updateFourier = (dt) => {
   foTraceGeo.attributes.aSize.needsUpdate = true
 }
 
+// ---------- Project 10: three-body problem. Newtonian gravity, RK4, figure-eight and chaos ----------
+const TB_G = 1
+const TB_EPS = 0.02                    // softening: keeps the force finite at close approach
+const TB_H = 0.002                     // RK4 step, in sim time
+const TB_RATE = 0.5                    // sim time per real second
+const TB_TRAIL = 260                   // trail points per body
+const TB_SCALE = 1.9                   // sim units to world units
+const TB_LIFE = 30                     // sim time per episode
+const TB_M = [1, 1, 1]
+const tbS = new Float64Array(12)       // x1 y1 x2 y2 x3 y3, then vx1 vy1 vx2 vy2 vx3 vy3
+const tbK1 = new Float64Array(12), tbK2 = new Float64Array(12), tbK3 = new Float64Array(12), tbK4 = new Float64Array(12)
+const tbTmp = new Float64Array(12)
+const tbAcc6 = new Float64Array(6)
+
+// Acceleration of each body from the other two, softened.
+const tbAcc = (s, out) => {
+  out.fill(0)
+  for (let i = 0; i < 3; i++) {
+    for (let j = i + 1; j < 3; j++) {
+      const dx = s[2 * j] - s[2 * i]
+      const dy = s[2 * j + 1] - s[2 * i + 1]
+      const r2 = dx * dx + dy * dy + TB_EPS * TB_EPS
+      const inv = TB_G / (r2 * Math.sqrt(r2))
+      out[2 * i] += TB_M[j] * inv * dx
+      out[2 * i + 1] += TB_M[j] * inv * dy
+      out[2 * j] -= TB_M[i] * inv * dx
+      out[2 * j + 1] -= TB_M[i] * inv * dy
+    }
+  }
+}
+const tbDeriv = (s, d) => {
+  for (let k = 0; k < 6; k++) d[k] = s[6 + k]
+  tbAcc(s, tbAcc6)
+  for (let k = 0; k < 6; k++) d[6 + k] = tbAcc6[k]
+}
+// Classic RK4 step.
+const tbStep = (s, h) => {
+  tbDeriv(s, tbK1)
+  for (let k = 0; k < 12; k++) tbTmp[k] = s[k] + 0.5 * h * tbK1[k]
+  tbDeriv(tbTmp, tbK2)
+  for (let k = 0; k < 12; k++) tbTmp[k] = s[k] + 0.5 * h * tbK2[k]
+  tbDeriv(tbTmp, tbK3)
+  for (let k = 0; k < 12; k++) tbTmp[k] = s[k] + h * tbK3[k]
+  tbDeriv(tbTmp, tbK4)
+  for (let k = 0; k < 12; k++) s[k] += (h / 6) * (tbK1[k] + 2 * tbK2[k] + 2 * tbK3[k] + tbK4[k])
+}
+// Total energy: kinetic plus softened pairwise potential.
+const tbEnergy = (s) => {
+  let e = 0
+  for (let i = 0; i < 3; i++) e += 0.5 * TB_M[i] * (s[6 + 2 * i] ** 2 + s[7 + 2 * i] ** 2)
+  for (let i = 0; i < 3; i++) {
+    for (let j = i + 1; j < 3; j++) {
+      const dx = s[2 * j] - s[2 * i]
+      const dy = s[2 * j + 1] - s[2 * i + 1]
+      e -= TB_G * TB_M[i] * TB_M[j] / Math.sqrt(dx * dx + dy * dy + TB_EPS * TB_EPS)
+    }
+  }
+  return e
+}
+
+// Episodes alternate: even = figure-eight (periodic), odd = random start (usually chaotic).
+const tbSetFigureEight = () => {
+  const p = [0.97000436, -0.24308753, -0.97000436, 0.24308753, 0, 0]
+  const v = [0.46620369, 0.43236573, 0.46620369, 0.43236573, -0.93240737, -0.86473146]
+  for (let k = 0; k < 6; k++) { tbS[k] = p[k]; tbS[6 + k] = v[k] }
+}
+const tbSetRandom = () => {
+  for (let i = 0; i < 3; i++) {
+    tbS[2 * i] = (Math.random() * 2 - 1) * 1.2
+    tbS[2 * i + 1] = (Math.random() * 2 - 1) * 1.2
+    tbS[6 + 2 * i] = (Math.random() * 2 - 1) * 0.5
+    tbS[7 + 2 * i] = (Math.random() * 2 - 1) * 0.5
+  }
+  // Remove centre-of-mass position and velocity, so the system stays in view.
+  let cx = 0, cy = 0, vx = 0, vy = 0
+  for (let i = 0; i < 3; i++) { cx += tbS[2 * i] / 3; cy += tbS[2 * i + 1] / 3; vx += tbS[6 + 2 * i] / 3; vy += tbS[7 + 2 * i] / 3 }
+  for (let i = 0; i < 3; i++) {
+    tbS[2 * i] -= cx; tbS[2 * i + 1] -= cy
+    tbS[6 + 2 * i] -= vx; tbS[7 + 2 * i] -= vy
+  }
+}
+
+let tbEpisode = 0
+let tbT = 0                            // sim time in this episode
+let tbAcc2 = 0                         // sim time not yet stepped
+let tbE0 = 0
+let tbTi = 0                           // trail write index
+const tbBodyPos = new Float32Array(9)
+const tbBodyCol = new Float32Array(9)
+const tbBodySize = new Float32Array(3)
+const tbBodyGeo = new THREE.BufferGeometry()
+tbBodyGeo.setAttribute("position", new THREE.BufferAttribute(tbBodyPos, 3).setUsage(THREE.DynamicDrawUsage))
+tbBodyGeo.setAttribute("aColor", new THREE.BufferAttribute(tbBodyCol, 3).setUsage(THREE.DynamicDrawUsage))
+tbBodyGeo.setAttribute("aSize", new THREE.BufferAttribute(tbBodySize, 1).setUsage(THREE.DynamicDrawUsage))
+const tbBodies = new THREE.Points(tbBodyGeo, pointMat)
+field.add(tbBodies)
+
+const tbTrailPos = new Float32Array(3 * TB_TRAIL * 3)
+const tbTrailCol = new Float32Array(3 * TB_TRAIL * 3)
+const tbTrailSize = new Float32Array(3 * TB_TRAIL)
+const tbTrailGeo = new THREE.BufferGeometry()
+tbTrailGeo.setAttribute("position", new THREE.BufferAttribute(tbTrailPos, 3).setUsage(THREE.DynamicDrawUsage))
+tbTrailGeo.setAttribute("aColor", new THREE.BufferAttribute(tbTrailCol, 3).setUsage(THREE.DynamicDrawUsage))
+tbTrailGeo.setAttribute("aSize", new THREE.BufferAttribute(tbTrailSize, 1).setUsage(THREE.DynamicDrawUsage))
+const tbTrails = new THREE.Points(tbTrailGeo, pointMat)
+field.add(tbTrails)
+
+const tbHud = document.getElementById("tb-hud")
+let tbHudT = 0
+const tbHue = [0.02, 0.38, 0.68]       // one hue per body
+
+const tbNewEpisode = () => {
+  if (tbEpisode % 2 === 0) tbSetFigureEight(); else tbSetRandom()
+  tbE0 = tbEnergy(tbS)
+  tbT = 0
+  tbAcc2 = 0
+  tbTrailPos.fill(0)
+  tbTrailSize.fill(0)
+  tbEpisode++
+}
+tbNewEpisode()
+
+const updateTB = (dt) => {
+  if (wB > 0.001) {
+    tbAcc2 += dt * TB_RATE
+    while (tbAcc2 >= TB_H) {
+      tbStep(tbS, TB_H)
+      tbAcc2 -= TB_H
+      tbT += TB_H
+    }
+    let escaped = false
+    for (let k = 0; k < 6; k++) if (Math.abs(tbS[k]) > 4) escaped = true
+    if (tbT >= TB_LIFE || escaped) tbNewEpisode()
+  }
+
+  // Bodies and trail samples.
+  for (let i = 0; i < 3; i++) {
+    const px = tbS[2 * i] * TB_SCALE
+    const py = tbS[2 * i + 1] * TB_SCALE
+    tbBodyPos[i * 3] = px; tbBodyPos[i * 3 + 1] = py; tbBodyPos[i * 3 + 2] = 0.02
+    tmp.setHSL(hueOf(tbHue[i]), palette.sat, 0.68)
+    tbBodyCol[i * 3] = tmp.r * wB; tbBodyCol[i * 3 + 1] = tmp.g * wB; tbBodyCol[i * 3 + 2] = tmp.b * wB
+    tbBodySize[i] = wB * 3.2
+    const slot = i * TB_TRAIL + tbTi
+    tbTrailPos[slot * 3] = px; tbTrailPos[slot * 3 + 1] = py; tbTrailPos[slot * 3 + 2] = 0
+  }
+  tbTi = (tbTi + 1) % TB_TRAIL
+  for (let i = 0; i < 3; i++) {
+    tmp.setHSL(hueOf(tbHue[i]), palette.sat, 0.62)
+    for (let q = 0; q < TB_TRAIL; q++) {
+      const slot = i * TB_TRAIL + q
+      const age = ((tbTi - 1 - q + TB_TRAIL * 2) % TB_TRAIL) / TB_TRAIL   // 0 newest, 1 oldest
+      const k = (1 - age) * (1 - age) * 0.8 * wB
+      tbTrailCol[slot * 3] = tmp.r * k; tbTrailCol[slot * 3 + 1] = tmp.g * k; tbTrailCol[slot * 3 + 2] = tmp.b * k
+      tbTrailSize[slot] = wB * (0.3 + 1.2 * (1 - age))
+    }
+  }
+  tbBodyGeo.attributes.position.needsUpdate = true
+  tbBodyGeo.attributes.aColor.needsUpdate = true
+  tbBodyGeo.attributes.aSize.needsUpdate = true
+  tbTrailGeo.attributes.position.needsUpdate = true
+  tbTrailGeo.attributes.aColor.needsUpdate = true
+  tbTrailGeo.attributes.aSize.needsUpdate = true
+
+  tbHudT += dt
+  if (tbHud && tbHudT > 0.25) {
+    tbHudT = 0
+    const drift = Math.abs((tbEnergy(tbS) - tbE0) / tbE0)
+    tbHud.textContent = (tbEpisode % 2 === 1 ? "figure-eight" : "random start") + " · t " + tbT.toFixed(1) + " · energy drift " + drift.toExponential(1)
+  }
+}
+
 // ---------- Cell menu: names, stats, live brain and reasoning of one creature ----------
 const cellsEl = document.querySelector("#cells")
 const cellsList = document.querySelector("#cells-list")
@@ -1985,12 +2158,12 @@ const tick = () => {
     addRipple({ x: 0, y: 0, z: 0 }, t) // shockwave from the centre on every switch
   }
   const w = applyCopy(mix)
-  wS = w[0]; wT = w[1]; wC = w[2]; wL = w[3]; wF = w[4]; wR = w[5]; wM = w[6]; wN = w[7]; wG = w[8]
+  wS = w[0]; wT = w[1]; wC = w[2]; wL = w[3]; wF = w[4]; wR = w[5]; wM = w[6]; wN = w[7]; wG = w[8]; wB = w[9]
   updateHud(t)
 
   // Spin, pointer tilts the whole field.
   // Creatures swim in the xy plane, so the field stops turning as the colony takes over.
-  const still3d = Math.max(0, 1 - wC - wL - wF - wR - wM - wN - wG)
+  const still3d = Math.max(0, 1 - wC - wL - wF - wR - wM - wN - wG - wB)
   tiltTarget.set(-pointer.y * 0.15 * still3d, pointer.x * 0.15 * still3d)
   field.rotation.y += (t * fx.spin * still3d + tiltTarget.y - field.rotation.y) * 0.05
   field.rotation.x += (tiltTarget.x - field.rotation.x) * 0.05
@@ -2023,6 +2196,7 @@ const tick = () => {
   updateMaze(dt)
   updateNono(dt)
   updateFourier(dt)
+  updateTB(dt)
   // Hidden projects must not draw: a zero point size can still rasterise as a 1 px dot on some GPUs.
   points.visible = wS + wT + wC > 0.001 // sphere, torus and colony bodies share this cloud
   lifePoints.visible = wL > 0.001
@@ -2037,6 +2211,8 @@ const tick = () => {
   foLines.visible = wG > 0.001
   foJoints.visible = wG > 0.001
   foTrace.visible = wG > 0.001
+  tbBodies.visible = wB > 0.001
+  tbTrails.visible = wB > 0.001
   nonoActive.visible = wN > 0.001 && ngPhase === "solve" && nonoActive.visible
   updateCells(t)
   updateWin(t)
@@ -2102,7 +2278,7 @@ const tick = () => {
       for (const step of LINKS) {
         const j = i + step
         if (j >= COUNT) continue
-        if (wC > 0.5 || wL > 0.5 || wF > 0.5 || wR > 0.5 || wM > 0.5 || wN > 0.5 || wG > 0.5) continue // creatures and life draw their own points, no body links
+        if (wC > 0.5 || wL > 0.5 || wF > 0.5 || wR > 0.5 || wM > 0.5 || wN > 0.5 || wG > 0.5 || wB > 0.5) continue // creatures and life draw their own points, no body links
         const a = i * 3
         const b = j * 3
         // Long links jump across the shape (torus, mid-morph). Collapse them to a point.
