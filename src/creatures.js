@@ -133,6 +133,7 @@ export function createWorld() {
     feedBy: new Int32Array(MAX),
     running: new Float32Array(MAX),
     repro: new Float32Array(MAX),
+    snap: [],
     carnUnlocks: 0,
   }
   // Ten founders, ten food each, dropped around them.
@@ -267,6 +268,54 @@ function separate(W) {
   }
 }
 
+// Best survivors: the 7 longest-lived living creatures, saved every step so the colony
+// can restart after extinction.
+const SURVIVORS = 7
+function snapshotBest(W) {
+  const ks = []
+  for (let k = 0; k < MAX; k++) if (W.alive[k]) ks.push(k)
+  ks.sort((p, q) => W.age[q] - W.age[p])
+  W.snap = ks.slice(0, SURVIVORS).map((k) => ({
+    net: W.net.slice(k * NW, k * NW + NW),
+    spread: W.spread[k], hue: W.hue[k], shape: W.shape[k], carn: W.carn[k], gen: W.gen[k], name: W.names[k],
+  }))
+}
+
+// Put a saved creature into slot c. sigma 0 = exact copy; > 0 = mutated child.
+function restore(W, c, s, sigma) {
+  W.alive[c] = 1
+  W.dying[c] = 0
+  W.age[c] = 0
+  W.eaten[c] = 0
+  W.travel[c] = 0
+  W.feed[c] = 0
+  W.running[c] = 0
+  W.repro[c] = REPRO_COOL
+  W.lastHit[c] = -1
+  W.vx[c] = 0
+  W.vy[c] = 0
+  W.x[c] = (Math.random() * 2 - 1) * arena.h * 0.8
+  W.y[c] = (Math.random() * 2 - 1) * arena.h * 0.8
+  W.th[c] = Math.random() * Math.PI * 2
+  W.spread[c] = clamp(s.spread + sigma * gauss() * 0.1, 0.3, 0.45)
+  W.hue[c] = (s.hue + sigma * gauss() * 0.05 + 1) % 1
+  W.shape[c] = s.shape
+  W.carn[c] = s.carn
+  W.gen[c] = s.gen + (sigma > 0 ? 1 : 0)
+  W.names[c] = sigma > 0 ? randName() : s.name
+  for (let j = 0; j < NW; j++) W.net[c * NW + j] = s.net[j] + sigma * gauss()
+  W.hp[c] = statsOf(W.spread[c]).hpMax
+}
+
+// All dead: survivors back as they were, one mutant child per survivor, one random founder.
+function respawnFromSnap(W) {
+  const S = W.snap
+  S.forEach((s, i) => restore(W, i, s, 0))
+  S.forEach((s, i) => restore(W, S.length + i, s, MUT_SIGMA * 0.5))
+  const r = 2 * S.length
+  if (r < MAX) spawnFounder(W, r)
+}
+
 // One simulation step. Creatures sense, decide, act, eat, age, die and reproduce.
 const aOut = new Float32Array(N_OUT)
 const aAct = new Float32Array(NEURONS)
@@ -274,6 +323,7 @@ const ins = new Float32Array(N_IN)
 
 export function stepWorld(W, dt) {
   W.t += dt
+  snapshotBest(W)
   const s = dt * 60
   const damp = Math.pow(0.96, s)
   const slow = Math.pow(0.6, s)
@@ -403,6 +453,11 @@ export function stepWorld(W, dt) {
       for (let f = 0; f < 10; f++) spawnFoodAt(W, W.x[k] + gauss() * 0.3, W.y[k] + gauss() * 0.3)
     }
   }
+
+  // Extinction: everyone dead. Restart from the saved best survivors.
+  let anyAlive = 0
+  for (let k = 0; k < MAX; k++) anyAlive += W.alive[k]
+  if (!anyAlive && W.snap.length) respawnFromSnap(W)
 
   separate(W)
 
