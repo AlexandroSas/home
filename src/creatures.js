@@ -30,8 +30,10 @@ export const NW = W1 + B1 + W2 + B2 + W3 + B3            // 4*6+6+6*6+6+6*9+9 = 
 export const EDGES = W1 + W2 + W3                          // 114 synapses drawn per creature
 // Half-size of the square play area. main.js sets it from the visible frustum, so bodies stay on screen.
 export const arena = { h: 3.8 }
-export const REPRO_FRAC = 0.3       // reproduction costs this share of max health; the child starts with it
-export const REPRO_MIN = 0.5        // reproduction needs more than this share of max health
+export const REPRO_FRAC = 0.55      // each parent pays this share of max health; the child starts with it
+export const REPRO_MIN = 0.55       // a parent needs at least this share of max health
+export const REPRO_DIST = 2.0       // mate must be this close
+export const REPRO_HUE = 0.08       // mate's colour must be within this hue gap (shades ok)
 const REPRO_COOL = 2                 // sim seconds between a parent's births
 export const MIN_BODY_R = 0.45      // smallest drawn body radius: no body shrinks under this circle
 const ACC = 10                         // steering acceleration: strong enough that outputs move bodies
@@ -135,6 +137,9 @@ export function createWorld() {
     repro: new Float32Array(MAX),
     snap: [],
     kids: new Int32Array(MAX),
+    sex: new Uint8Array(MAX), // 0 female, 1 male
+    uid: new Int32Array(MAX), // stable id of the creature in this slot
+    tree: [], // lineage: tree[id] = {id, name, gen, sex, mom, dad} (mom/dad are ids, -1 = founder)
     carnUnlocks: 0,
   }
   // Ten founders, ten food each, dropped around them.
@@ -148,6 +153,9 @@ export function createWorld() {
 function spawnFounder(W, k) {
   W.names[k] = randName()
   W.kids[k] = 0
+  W.sex[k] = Math.random() < 0.5 ? 0 : 1
+  W.uid[k] = W.tree.length
+  W.tree.push({ id: W.uid[k], name: W.names[k], gen: W.generation, sex: W.sex[k], mom: -1, dad: -1 })
   W.alive[k] = 1
   W.carn[k] = 0
   W.gen[k] = 0
@@ -181,40 +189,45 @@ function spawnFoodAt(W, x, y) {
 }
 
 // Birth: tournament pick of two parents, mutate their net, inherit genes, rare carnivory.
-// Child of parent p in a free slot. Returns false if no slot is free.
-function spawnChildOf(W, p) {
-  let slot = -1
-  for (let k = 0; k < MAX; k++) if (!W.alive[k]) { slot = k; break }
-  if (slot < 0) return false
-
-  const c = slot
-  W.alive[c] = 1
-  W.gen[c] = W.generation
-  W.names[c] = W.names[p] + "-" + (++W.kids[p])
-  W.kids[c] = 0
-  W.age[c] = 0
-  W.eaten[c] = 0
-  W.travel[c] = 0
-  W.feed[c] = 0
-  W.running[c] = 0
-  W.dying[c] = 0
-  W.lastHit[c] = -1
-  W.vx[c] = 0
-  W.vy[c] = 0
-  W.x[c] = clamp(W.x[p] + gauss() * 0.35, -arena.h, arena.h)
-  W.y[c] = clamp(W.y[p] + gauss() * 0.35, -arena.h, arena.h)
-  W.th[c] = W.th[p]
-  W.spread[c] = clamp(W.spread[p] + gauss() * 0.02, 0.3, 0.45)
-  W.hue[c] = (W.hue[p] + gauss() * 0.03 + 1) % 1
-  W.shape[c] = W.shape[p]
-  W.carn[c] = W.carn[p]
-  if (!W.carn[c] && Math.random() < 1 / CARN_ODDS) {
-    W.carn[c] = 1
+// Child of mother mo and father fa in a free slot. Traits mix from both parents. False if no slot is free.
+function spawnChild(W, mo, fa) {
+  let s = -1
+  for (let k = 0; k < MAX; k++) if (!W.alive[k]) { s = k; break }
+  if (s < 0) return false
+  W.alive[s] = 1
+  W.gen[s] = W.generation
+  W.names[s] = W.names[mo] + "-" + (++W.kids[mo])
+  W.kids[s] = 0
+  W.sex[s] = Math.random() < 0.5 ? 0 : 1
+  W.uid[s] = W.tree.length
+  W.tree.push({ id: W.uid[s], name: W.names[s], gen: W.generation, sex: W.sex[s], mom: W.uid[mo], dad: W.uid[fa] })
+  W.age[s] = 0
+  W.eaten[s] = 0
+  W.travel[s] = 0
+  W.feed[s] = 0
+  W.running[s] = 0
+  W.dying[s] = 0
+  W.lastHit[s] = -1
+  W.vx[s] = 0
+  W.vy[s] = 0
+  W.x[s] = clamp((W.x[mo] + W.x[fa]) / 2 + gauss() * 0.2, -arena.h, arena.h)
+  W.y[s] = clamp((W.y[mo] + W.y[fa]) / 2 + gauss() * 0.2, -arena.h, arena.h)
+  W.th[s] = W.th[mo]
+  W.spread[s] = clamp((W.spread[mo] + W.spread[fa]) / 2 + gauss() * 0.02, 0.3, 0.45)
+  const dh = ((W.hue[fa] - W.hue[mo] + 1.5) % 1) - 0.5 // shortest hue arc between parents
+  W.hue[s] = (W.hue[mo] + dh / 2 + gauss() * 0.01 + 1) % 1
+  W.shape[s] = Math.random() < 0.5 ? W.shape[mo] : W.shape[fa]
+  W.carn[s] = Math.random() < 0.5 ? W.carn[mo] : W.carn[fa]
+  if (!W.carn[s] && Math.random() < 1 / CARN_ODDS) {
+    W.carn[s] = 1
     W.carnUnlocks++
   }
-  for (let j = 0; j < NW; j++) W.net[c * NW + j] = W.net[p * NW + j] + MUT_SIGMA * gauss()
-  W.hp[c] = REPRO_FRAC * statsOf(W.spread[c]).hpMax
-  W.repro[c] = REPRO_COOL
+  for (let j = 0; j < NW; j++) {
+    const g = Math.random() < 0.5 ? W.net[mo * NW + j] : W.net[fa * NW + j] // each weight from one parent
+    W.net[s * NW + j] = g + MUT_SIGMA * gauss()
+  }
+  W.hp[s] = REPRO_FRAC * statsOf(W.spread[s]).hpMax
+  W.repro[s] = REPRO_COOL
   W.births++
   return true
 }
@@ -279,7 +292,7 @@ function snapshotBest(W) {
   ks.sort((p, q) => W.age[q] - W.age[p])
   W.snap = ks.slice(0, SURVIVORS).map((k) => ({
     net: W.net.slice(k * NW, k * NW + NW),
-    spread: W.spread[k], hue: W.hue[k], shape: W.shape[k], carn: W.carn[k], gen: W.gen[k], name: W.names[k], kids: W.kids[k],
+    spread: W.spread[k], hue: W.hue[k], shape: W.shape[k], carn: W.carn[k], gen: W.gen[k], name: W.names[k], kids: W.kids[k], sex: W.sex[k], uid: W.uid[k],
   }))
 }
 
@@ -305,7 +318,10 @@ function restore(W, c, s, sigma) {
   W.carn[c] = s.carn
   W.gen[c] = W.generation
   W.kids[c] = sigma > 0 ? 0 : s.kids
+  W.sex[c] = sigma > 0 ? (Math.random() < 0.5 ? 0 : 1) : s.sex
   W.names[c] = sigma > 0 ? s.name + "-" + (++s.kids) : s.name
+  W.uid[c] = sigma > 0 ? W.tree.length : s.uid
+  if (sigma > 0) W.tree.push({ id: W.uid[c], name: W.names[c], gen: W.generation, sex: W.sex[c], mom: s.uid, dad: -1 })
   for (let j = 0; j < NW; j++) W.net[c * NW + j] = s.net[j] + sigma * gauss()
   W.hp[c] = statsOf(W.spread[c]).hpMax
 }
@@ -449,16 +465,29 @@ export function stepWorld(W, dt) {
     if (!W.alive[k] && W.dying[k] > 0) W.dying[k] = Math.max(0, W.dying[k] - dt * 0.8)
   }
 
-  // Reproduction: above REPRO_MIN health a creature may spawn a child. It pays REPRO_FRAC of max health.
+  // Reproduction: a female and a male, both at least REPRO_MIN health, close and of similar colour.
+  // Each parent pays REPRO_FRAC of its max health. The child takes traits from both.
+  for (let k = 0; k < MAX; k++) if (W.alive[k]) W.repro[k] = Math.max(0, W.repro[k] - dt)
+  const canBreed = (k) => W.alive[k] && W.repro[k] <= 0 && W.hp[k] >= REPRO_MIN * statsOf(W.spread[k]).hpMax
   for (let k = 0; k < MAX; k++) {
-    if (!W.alive[k]) continue
-    W.repro[k] = Math.max(0, W.repro[k] - dt)
-    const max = statsOf(W.spread[k]).hpMax
-    if (W.repro[k] > 0 || W.hp[k] <= REPRO_MIN * max) continue
-    if (spawnChildOf(W, k)) {
-      W.hp[k] -= REPRO_FRAC * max
-      for (let f = 0; f < 10; f++) spawnFoodAt(W, W.x[k] + gauss() * 0.3, W.y[k] + gauss() * 0.3)
+    if (!canBreed(k) || W.sex[k] !== 0) continue
+    let mate = -1
+    let best = REPRO_DIST
+    for (let m = 0; m < MAX; m++) {
+      if (m === k || W.sex[m] !== 1 || !canBreed(m)) continue
+      const d = Math.hypot(W.x[m] - W.x[k], W.y[m] - W.y[k])
+      const gap = Math.abs(((W.hue[m] - W.hue[k] + 1.5) % 1) - 0.5)
+      if (d < best && gap <= REPRO_HUE) { best = d; mate = m }
     }
+    if (mate < 0) continue
+    const cost = REPRO_FRAC * statsOf(W.spread[k]).hpMax
+    const costM = REPRO_FRAC * statsOf(W.spread[mate]).hpMax
+    if (!spawnChild(W, k, mate)) break
+    W.hp[k] -= cost
+    W.hp[mate] -= costM
+    W.repro[k] = REPRO_COOL
+    W.repro[mate] = REPRO_COOL
+    for (let f = 0; f < 10; f++) spawnFoodAt(W, W.x[k] + gauss() * 0.3, W.y[k] + gauss() * 0.3)
   }
 
   // Extinction: everyone dead. Restart from the saved best survivors.

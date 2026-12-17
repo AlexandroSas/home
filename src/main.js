@@ -721,12 +721,13 @@ const updateCells = (t) => {
   const sizeKey = st.size < 0.8 ? "cells.small" : st.size < 1.1 ? "cells.medium" : "cells.large"
   cellsStats.innerHTML =
     "<h3>" + selName + "</h3><dl>" +
+    "<dt>" + i18n.t("cells.sex") + "</dt><dd>" + i18n.t(world.sex[selG] ? "cells.male" : "cells.female") + "</dd>" +
     "<dt>" + i18n.t("cells.type") + "</dt><dd>" + (world.carn[selG] ? i18n.t("cells.carn") : i18n.t("cells.herb")) + " · " + i18n.t(sizeKey) + "</dd>" +
     "<dt>" + i18n.t("cells.life") + "</dt><dd>" + Math.round(world.hp[selG]) + " / " + Math.round(st.hpMax) + "</dd>" +
     "<dt>" + i18n.t("cells.speed") + "</dt><dd>" + sp.toFixed(2) + " / " + st.maxSpeed.toFixed(2) + "</dd>" +
     "<dt>" + i18n.t("cells.gen") + "</dt><dd>" + world.gen[selG] + "</dd>" +
     "<dt>" + i18n.t("cells.age") + "</dt><dd>" + Math.round(world.age[selG]) + " s</dd>" +
-    "<dt>" + i18n.t("cells.eaten") + "</dt><dd>" + world.eaten[selG] + "</dd></dl>"
+    "<dt>" + i18n.t("cells.eaten") + "</dt><dd>" + world.eaten[selG] + "</dd>" + lineageHTML(selG) + "</dl>"
   drawBrain(selG)
   const rs = explain(world, selG)
   cellsReason.innerHTML = rs.length ? rs.map(reasonLine).join("") : '<li class="none">' + i18n.t("cells.none") + "</li>"
@@ -757,17 +758,35 @@ const winReason = document.querySelector("#win-reason")
 let winName = ""
 let winT = -1
 
+const lineageHTML = (g) => {
+  const T = world.tree
+  const node = T[world.uid[g]]
+  if (!node) return ""
+  const label = (id) => (id >= 0 && T[id] ? T[id].name + " #" + id : "—")
+  const up = []
+  const walk = (id, depth) => {
+    if (id < 0 || !T[id] || depth === 0) return
+    up.push(label(id))
+    walk(T[id].mom, depth - 1)
+    walk(T[id].dad, depth - 1)
+  }
+  walk(node.mom, 3)
+  walk(node.dad, 3)
+  return '<dt>' + i18n.t("cells.parents") + '</dt><dd>' + label(node.mom) + " × " + label(node.dad) + "</dd>" +
+    '<dt>' + i18n.t("cells.ancestors") + '</dt><dd>' + (up.length ? up.join(", ") : "—") + "</dd>"
+}
+
 const statsHTML = (g) => {
   const st = statsOf(world.spread[g])
   const sp = Math.hypot(world.vx[g], world.vy[g])
   const sizeKey = st.size < 0.8 ? "cells.small" : st.size < 1.1 ? "cells.medium" : "cells.large"
   return "<dl>" +
-    "<dt>" + i18n.t("cells.type") + "</dt><dd>" + (world.carn[g] ? i18n.t("cells.carn") : i18n.t("cells.herb")) + " · " + i18n.t(sizeKey) + "</dd>" +
+    "<dt>" + i18n.t("cells.sex") + "</dt><dd>" + i18n.t(world.sex[g] ? "cells.male" : "cells.female") + "</dd>" + "<dt>" + i18n.t("cells.type") + "</dt><dd>" + (world.carn[g] ? i18n.t("cells.carn") : i18n.t("cells.herb")) + " · " + i18n.t(sizeKey) + "</dd>" +
     "<dt>" + i18n.t("cells.life") + "</dt><dd>" + Math.round(world.hp[g]) + " / " + Math.round(st.hpMax) + "</dd>" +
     "<dt>" + i18n.t("cells.speed") + "</dt><dd>" + sp.toFixed(2) + " / " + st.maxSpeed.toFixed(2) + "</dd>" +
     "<dt>" + i18n.t("cells.gen") + "</dt><dd>" + world.gen[g] + "</dd>" +
     "<dt>" + i18n.t("cells.age") + "</dt><dd>" + Math.round(world.age[g]) + " s</dd>" +
-    "<dt>" + i18n.t("cells.eaten") + "</dt><dd>" + world.eaten[g] + "</dd></dl>"
+    "<dt>" + i18n.t("cells.eaten") + "</dt><dd>" + world.eaten[g] + "</dd>" + lineageHTML(g) + "</dl>"
 }
 
 const openWin = (g, x, y) => {
