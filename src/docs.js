@@ -6,6 +6,7 @@ import cppLang from 'highlight.js/lib/languages/cpp'
 import yamlLang from 'highlight.js/lib/languages/yaml'
 import katex from 'katex'
 import { tilt } from './tilt.js'
+import { forward, NW, N_IN, HID, N_OUT, gauss } from './creatures.js'
 import { i18n } from './i18n.js'
 import { theme } from './theme.js'
 import 'katex/dist/katex.min.css'
@@ -626,3 +627,163 @@ const morphDemo = demo('c-torus-morph', (d) => {
   ctx.fillText(`e = ${e.toFixed(2)} · ${e < 0.5 ? 'sphere' : 'torus'}`, 12, h - 12)
 })
 if (morphDemo && $('torus-mix')) $('torus-mix').addEventListener('input', () => morphDemo.draw())
+
+// ---------- Colony: brain and learning (project 3 on the homepage) ----------
+// Seeded noise so the brain demo has the same weights on every load.
+let seed = 7
+const rnd = () => {
+  seed = (seed * 16807) % 2147483647
+  return seed / 2147483647
+}
+const brainW = new Float32Array(NW)
+for (let j = 0; j < NW; j++) brainW[j] = (rnd() * 2 - 1) * 0.9
+const brainHid = new Float32Array(HID)
+const brainOut = new Float32Array(N_OUT)
+const brainIn = new Float32Array(N_IN)
+
+// Layer positions in a canvas: inputs left, outputs right.
+const layerX = (l, w) => w * (0.14 + 0.72 * (l / 2))
+const layerY = (i, n, h) => h * (0.12 + (0.76 * (i + 0.5)) / n)
+
+demo('c-brain', (d) => {
+  const { ctx, w, h, t } = d
+  // Sensors sweep around the arena, so the activations move.
+  brainIn[0] = Math.cos(t * 0.8)
+  brainIn[1] = Math.sin(t * 0.8)
+  brainIn[2] = 0.5 + 0.5 * Math.sin(t * 0.3)
+  brainIn[3] = Math.cos(t * 0.5)
+  brainIn[4] = Math.sin(t * 0.5)
+  brainIn[5] = -0.4
+  brainIn[6] = 0.3
+  brainIn[7] = Math.sin(t * 0.2)
+  brainIn[8] = Math.cos(t * 0.2)
+  forward(brainW, 0, brainIn, brainOut, brainHid)
+
+  const layers = [
+    { n: N_IN, v: brainIn },
+    { n: HID, v: brainHid },
+    { n: N_OUT, v: brainOut },
+  ]
+  // Edges: input to hidden, hidden to output. Weight sign picks the colour.
+  const b1 = N_IN * HID
+  const w2 = b1 + HID
+  ctx.lineWidth = 1
+  for (let hI = 0; hI < HID; hI++) {
+    for (let i = 0; i < N_IN; i++) {
+      const wt = brainW[hI * N_IN + i]
+      ctx.strokeStyle = wt > 0 ? RGB('accent', Math.min(0.35, Math.abs(wt) * 0.3)) : RGB('link', Math.min(0.3, Math.abs(wt) * 0.3))
+      ctx.beginPath()
+      ctx.moveTo(layerX(0, w), layerY(i, N_IN, h))
+      ctx.lineTo(layerX(1, w), layerY(hI, HID, h))
+      ctx.stroke()
+    }
+  }
+  for (let o = 0; o < N_OUT; o++) {
+    for (let hI = 0; hI < HID; hI++) {
+      const wt = brainW[w2 + o * HID + hI] // W2 row o, column hI
+      ctx.strokeStyle = wt > 0 ? RGB('accent', Math.min(0.35, Math.abs(wt) * 0.3)) : RGB('link', Math.min(0.3, Math.abs(wt) * 0.3))
+      ctx.beginPath()
+      ctx.moveTo(layerX(1, w), layerY(hI, HID, h))
+      ctx.lineTo(layerX(2, w), layerY(o, N_OUT, h))
+      ctx.stroke()
+    }
+  }
+  // Nodes: brightness is the activation.
+  layers.forEach((L, l) => {
+    for (let i = 0; i < L.n; i++) {
+      const a = Math.min(1, Math.abs(L.v[i]))
+      ctx.fillStyle = L.v[i] >= 0 ? RGB('accent2', 0.3 + 0.7 * a) : RGB('link', 0.3 + 0.7 * a)
+      ctx.beginPath()
+      ctx.arc(layerX(l, w), layerY(i, L.n, h), 4 + 3 * a, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  })
+  const names = ['steer x', 'steer y', 'bend', 'breath']
+  ctx.font = FONT
+  ctx.fillStyle = COL.text
+  for (let o = 0; o < N_OUT; o++) {
+    ctx.fillText(names[o] + ' ' + brainOut[o].toFixed(2), layerX(2, w) + 12, layerY(o, N_OUT, h) + 4)
+  }
+  ctx.fillText('9 inputs · 10 tanh · 4 tanh', 12, h - 12)
+}, { animate: true })
+
+// Evolution strategy on a toy job: fit sin(2x) with a 9-10-4 net, one candidate per frame.
+const esFit = { parent: new Float32Array(NW), parentScore: -Infinity, sigma: 0.2, cand: new Float32Array(NW), hist: [], gens: 0 }
+for (let j = 0; j < NW; j++) esFit.parent[j] = (rnd() * 2 - 1) * 0.5
+const esXs = Array.from({ length: 16 }, (_, i) => -2 + (4 * i) / 15)
+const esIn = new Float32Array(N_IN)
+const esOut = new Float32Array(N_OUT)
+const esHid = new Float32Array(HID)
+// Score: negative mean squared error over the sample points.
+const esScore = (wv) => {
+  let err = 0
+  for (const x of esXs) {
+    esIn.fill(0)
+    esIn[0] = x / 2
+    forward(wv, 0, esIn, esOut, esHid)
+    const pred = esOut[0] * 1.5
+    const diff = pred - Math.sin(2 * x)
+    err += diff * diff
+  }
+  return -err / esXs.length
+}
+const esStep = () => {
+  for (let j = 0; j < NW; j++) esFit.cand[j] = esFit.parent[j] + esFit.sigma * gauss()
+  const sc = esScore(esFit.cand)
+  if (sc > esFit.parentScore) {
+    esFit.parent.set(esFit.cand)
+    esFit.parentScore = sc
+    esFit.sigma = Math.min(0.5, esFit.sigma * 1.15)
+  } else {
+    esFit.sigma = Math.max(0.01, esFit.sigma * 0.92)
+  }
+  esFit.gens++
+  esFit.hist.push(esFit.parentScore)
+  if (esFit.hist.length > 400) esFit.hist.shift()
+}
+
+demo('c-learn', (d) => {
+  const { ctx, w, h } = d
+  for (let k = 0; k < 4; k++) esStep()
+  const top = h * 0.08
+  const plotH = h * 0.4
+  // Top: target sin(2x) and the net's prediction.
+  const px = (x) => ((x + 2) / 4) * w * 0.94 + w * 0.03
+  const py = (y) => top + plotH / 2 - y * (plotH / 2) * 0.9
+  ctx.strokeStyle = COL.grid
+  ctx.beginPath(); ctx.moveTo(0, py(0)); ctx.lineTo(w, py(0)); ctx.stroke()
+  ctx.strokeStyle = RGB('link', 0.9)
+  ctx.beginPath()
+  for (let i = 0; i <= 80; i++) {
+    const x = -2 + (4 * i) / 80
+    const y = Math.sin(2 * x)
+    i ? ctx.lineTo(px(x), py(y)) : ctx.moveTo(px(x), py(y))
+  }
+  ctx.stroke()
+  ctx.strokeStyle = COL.warm
+  ctx.beginPath()
+  for (let i = 0; i <= 80; i++) {
+    const x = -2 + (4 * i) / 80
+    esIn.fill(0)
+    esIn[0] = x / 2
+    forward(esFit.parent, 0, esIn, esOut, esHid)
+    const y = esOut[0] * 1.5
+    i ? ctx.lineTo(px(x), py(y)) : ctx.moveTo(px(x), py(y))
+  }
+  ctx.stroke()
+  // Bottom: score history, best so far.
+  const baseY = h * 0.92
+  const lossTop = h * 0.56
+  ctx.strokeStyle = RGB('accent', 0.9)
+  ctx.beginPath()
+  const H = esFit.hist
+  for (let i = 0; i < H.length; i++) {
+    const x = (i / 400) * w * 0.94 + w * 0.03
+    const y = baseY - Math.min(1, -H[i] / 1.5) * (baseY - lossTop)
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)
+  }
+  ctx.stroke()
+  ctx.font = FONT
+  ctx.fillStyle = COL.text
+  ctx.fillText('gen ' + esFit.gens + ' · score ' + esFit.parentScore.toFixed(3) + ' · sigma ' + esFit.sigma.toFixed(3), 12, h - 12)
+}, { animate: true })

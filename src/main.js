@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { i18n } from './i18n.js'
 import './theme.js'
 import { enhanceSelects } from './dropdown.js'
+import { createColony, stepColony, setLesson, templateOf } from './creatures.js'
 
 // Golden ratio, golden angle (rad) and golden conjugate.
 const PHI = (1 + Math.sqrt(5)) / 2
@@ -254,21 +255,60 @@ const torusPoint = (i, t, out) => {
   out[5] = Math.sin(v)
 }
 
-// Blend project 1 and project 2 into home, nrm and colour.
-const blendHome = (e, t) => {
-  const f = 1 - e
+// ---------- Project 3: colony of creatures ----------
+// Groups of GROUP points form one creature. Its points are a template on a small sphere,
+// rotated by the creature's heading and deformed by the net's bend and breath outputs.
+const GROUP = 100                      // points per creature
+const NC = 16                          // 16 * 100 covers the largest count (1597)
+const colony = createColony(NC)
+const TEMPLATE = templateOf(GROUP, 0.32)
+const colC = new Float32Array(NC * 3)  // creature colour per group
+let wS = 1                             // weight of sphere
+let wT = 0                             // weight of torus
+let wC = 0                             // weight of creatures
+let colourT = -1
+
+const colourCreatures = () => {
+  for (let g = 0; g < NC; g++) {
+    const hue = ((palette.hueBase + palette.hueSpan * ((g * GOLDEN_CONJ) % 1)) / 360) % 1
+    tmp.setHSL(hue, palette.sat, 0.5 + 0.25 * colony.fit[g])
+    colC[g * 3] = tmp.r
+    colC[g * 3 + 1] = tmp.g
+    colC[g * 3 + 2] = tmp.b
+  }
+}
+
+// Blend the three targets (sphere, torus, creatures) into home, nrm and colour.
+const blendHome = (t) => {
   for (let i = 0; i < COUNT; i++) {
     const k = i * 3
+    const g = (i / GROUP) | 0
+    const j = i - g * GROUP
     torusPoint(i, t, torusOut)
-    home[k] = homeA[k] * f + torusOut[0] * e
-    home[k + 1] = homeA[k + 1] * f + torusOut[1] * e
-    home[k + 2] = homeA[k + 2] * f + torusOut[2] * e
-    nrm[k] = nrmA[k] * f + torusOut[3] * e
-    nrm[k + 1] = nrmA[k + 1] * f + torusOut[4] * e
-    nrm[k + 2] = nrmA[k + 2] * f + torusOut[5] * e
-    aColor[k] = colA[k] * f + colB[k] * e
-    aColor[k + 1] = colA[k + 1] * f + colB[k + 1] * e
-    aColor[k + 2] = colA[k + 2] * f + colB[k + 2] * e
+
+    const th = colony.th[g]
+    const b = colony.bend[g]
+    const lx = TEMPLATE[j * 3] * (1 + 0.5 * b)
+    const ly = TEMPLATE[j * 3 + 1] * (1 - 0.3 * b)
+    const lz = TEMPLATE[j * 3 + 2] * (1 + 0.25 * colony.breath[g])
+    const cs = Math.cos(th)
+    const sn = Math.sin(th)
+    const rx = cs * lx - sn * ly
+    const ry = sn * lx + cs * ly
+    const len = Math.hypot(rx, ry, lz) || 1
+    const cX = colony.x[g] + rx
+    const cY = colony.y[g] + ry
+    const cZ = lz
+
+    home[k] = homeA[k] * wS + torusOut[0] * wT + cX * wC
+    home[k + 1] = homeA[k + 1] * wS + torusOut[1] * wT + cY * wC
+    home[k + 2] = homeA[k + 2] * wS + torusOut[2] * wT + cZ * wC
+    nrm[k] = nrmA[k] * wS + torusOut[3] * wT + (rx / len) * wC
+    nrm[k + 1] = nrmA[k + 1] * wS + torusOut[4] * wT + (ry / len) * wC
+    nrm[k + 2] = nrmA[k + 2] * wS + torusOut[5] * wT + (lz / len) * wC
+    aColor[k] = colA[k] * wS + colB[k] * wT + colC[g * 3] * wC
+    aColor[k + 1] = colA[k + 1] * wS + colB[k + 1] * wT + colC[g * 3 + 1] * wC
+    aColor[k + 2] = colA[k + 2] * wS + colB[k + 2] * wT + colC[g * 3 + 2] * wC
   }
 }
 
@@ -318,24 +358,52 @@ resize()
 
 // ---------- Scroll: project switch ----------
 const track = document.querySelector('#track')
-const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2')]
+const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-3')]
 const dots = [...document.querySelectorAll('#dots button')]
 const scrollMax = () => Math.max(1, track.offsetHeight - window.innerHeight)
-
+const P_AT = [0.05, 0.5, 0.95]         // scroll position of each project
 dots.forEach((btn, idx) => {
-  btn.addEventListener('click', () => window.scrollTo({ top: idx * scrollMax(), behavior: 'smooth' }))
+  btn.addEventListener('click', () => window.scrollTo({ top: P_AT[idx] * scrollMax(), behavior: 'smooth' }))
 })
 
-// Copy and dots follow the mix, so text crossfades with the points.
-const applyCopy = (e) => {
-  copies[0].style.opacity = String(1 - e)
-  copies[0].style.transform = `translateY(${(-e * 18).toFixed(1)}px)`
-  copies[0].style.visibility = e > 0.98 ? 'hidden' : 'visible'
-  copies[1].style.opacity = String(e)
-  copies[1].style.transform = `translateY(${((1 - e) * 18).toFixed(1)}px)`
-  copies[1].style.visibility = e < 0.02 ? 'hidden' : 'visible'
-  dots.forEach((d, idx) => d.classList.toggle('is-on', idx === (e >= 0.5 ? 1 : 0)))
+const smooth = (x) => x * x * (3 - 2 * x)
+// Scroll to mix m: 0 sphere, 1 torus, 2 creatures. Each step eases in the middle and holds at the project.
+const mapScroll = (p) => {
+  const seg = p < 0.5 ? 0 : 1
+  const f = clamp01((p - (seg ? 0.5 : 0.05)) / 0.45)
+  return seg + smooth(clamp01((f - 0.2) / 0.6))
 }
+const dotIdx = (m) => Math.round(m)
+
+// Copy and dots follow the three weights, so text crossfades with the points.
+const applyCopy = (m) => {
+  const w = [Math.max(0, 1 - m), Math.max(0, 1 - Math.abs(m - 1)), Math.max(0, m - 1)]
+  copies.forEach((el, idx) => {
+    el.style.opacity = String(w[idx])
+    el.style.transform = `translateY(${((1 - w[idx]) * 18).toFixed(1)}px)`
+    el.style.visibility = w[idx] < 0.02 ? 'hidden' : 'visible'
+  })
+  dots.forEach((d, idx) => d.classList.toggle('is-on', idx === dotIdx(m)))
+  return w
+}
+
+const hud = document.querySelector('#hud')
+const lessonSel = document.querySelector('#lesson')
+let hudT = -1
+const updateHud = (t) => {
+  if (t - hudT < 0.5) return
+  hudT = t
+  const groups = Math.ceil(COUNT / GROUP)
+  let gen = 0
+  let fit = 0
+  for (let g = 0; g < groups; g++) {
+    gen = Math.max(gen, colony.gen[g])
+    fit += colony.fit[g]
+  }
+  const name = colony.lesson === 'auto' ? colony.active : colony.lesson
+  hud.textContent = `${i18n.t('hud.gen')} ${gen} · ${i18n.t('lesson.' + name)} · ${i18n.t('hud.fit')} ${(fit / groups).toFixed(2)}`
+}
+lessonSel.addEventListener('change', () => setLesson(colony, lessonSel.value))
 
 const clock = new THREE.Clock()
 const tiltTarget = new THREE.Vector2()
@@ -347,18 +415,19 @@ const tick = () => {
   const damp = Math.pow(fx.damping, s)
   const R2 = fx.reach * fx.reach
 
-  // Scroll to mix: the switch happens over the middle of the track, smoothstepped.
+  // Scroll to mix: three projects along the track.
   const p = clamp01(window.scrollY / scrollMax())
-  const u = clamp01((p - 0.3) / 0.4)
-  mixTarget = u * u * (3 - 2 * u)
+  mixTarget = mapScroll(p)
   mix += (mixTarget - mix) * Math.min(1, 0.06 * s)
   if (Math.abs(mixTarget - mix) < 1e-4) mix = mixTarget
-  const side = p >= 0.5 ? 1 : 0
+  const side = dotIdx(mix)
   if (side !== lastSide) {
     lastSide = side
     addRipple({ x: 0, y: 0, z: 0 }, t) // shockwave from the centre on every switch
   }
-  applyCopy(mix)
+  const w = applyCopy(mix)
+  wS = w[0]; wT = w[1]; wC = w[2]
+  updateHud(t)
 
   // Spin, pointer tilts the whole field.
   tiltTarget.set(-pointer.y * 0.15, pointer.x * 0.15)
@@ -376,18 +445,22 @@ const tick = () => {
     if ((t - ripples[r].t) * fx.rippleSpeed > ripples[r].reach) ripples.splice(r, 1)
   }
 
-  // Target shape: sphere, torus, or a blend of both.
+  // Creatures learn and move in every frame, even off screen.
+  stepColony(colony, dt, t, cursor.x < 1e5 ? cursor : null)
+  if (t - colourT > 0.25) { colourT = t; colourCreatures() }
+
+  // Target shape: a blend of sphere, torus and creatures.
   if (mix <= 0) {
     home.set(homeA)
     nrm.set(nrmA)
     aColor.set(colA)
   } else {
-    blendHome(mix, t)
+    blendHome(t)
   }
   pointGeo.attributes.aColor.needsUpdate = true
 
-  // Project 2 pushes the cursor away; project 1 pulls it in.
-  const pull = fx.pull * (1 - 2 * mix)
+  // Sphere and creatures pull the cursor in; the torus pushes it away.
+  const pull = fx.pull * (wS + wC - wT)
 
   for (let k = 0; k < COUNT * 3; k += 3) {
     const i = k / 3
@@ -445,6 +518,7 @@ const tick = () => {
       for (const step of LINKS) {
         const j = i + step
         if (j >= COUNT) continue
+        if (wC > 0.5 && ((i / GROUP) | 0) !== ((j / GROUP) | 0)) continue
         const a = i * 3
         const b = j * 3
         // Long links jump across the shape (torus, mid-morph). Collapse them to a point.

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+    <meta name="description" content="How the colony on the Alexandro Sas homepage is built: point groups as tiny neural nets that learn by evolution strategy, with interactive demos." />
+    <title>How the colony is built · Alexandro Sas</title>
+  </head>
+  <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
+
+    <div class="mx-auto grid max-w-6xl gap-10 px-6 py-10 md:grid-cols-[200px_1fr] md:px-10">
+
+      <!-- SIDEBAR -->
+      <aside class="md:sticky md:top-10 md:self-start">
+        <div class="flex items-center justify-between gap-4">
+          <a href="index.html" data-i18n="nav.home" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
+          <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
+        </div>
+        <div class="mt-3">
+          <select data-setting="theme" class="select select-sm w-full" aria-label="Theme">
+                <option value="violet" data-i18n="theme.violet">Violet &amp; gold</option>
+                <option value="ocean" data-i18n="theme.ocean">Ocean &amp; coral</option>
+                <option value="forest" data-i18n="theme.forest">Forest &amp; mint</option>
+                <option value="contrast" data-i18n="theme.contrast">High contrast</option>
+                <option value="crimson" data-i18n="theme.crimson">Crimson &amp; silver</option>
+                <option value="indigo" data-i18n="theme.indigo">Indigo &amp; rose</option>
+              </select>
+              <select data-setting="cvd" class="select select-sm w-full" aria-label="Colour vision">
+                <option value="none" data-i18n="cvd.none">Colour vision: normal</option>
+                <option value="protanopia" data-i18n="cvd.protan">Protanopia (red-blind)</option>
+                <option value="deuteranopia" data-i18n="cvd.deutan">Deuteranopia (green-blind)</option>
+                <option value="tritanopia" data-i18n="cvd.tritan">Tritanopia (blue-blind)</option>
+                <option value="achromatopsia" data-i18n="cvd.achro">Greyscale</option>
+              </select>
+        </div>
+        <p data-i18n="nav.contents" class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <nav class="mt-3 flex flex-col gap-1 text-sm">
+          <a href="#c1" data-i18n="tc.nav.1" class="navlink">01 Requirements</a>
+          <a href="#c2" data-i18n="tc.nav.2" class="navlink">02 Body</a>
+          <a href="#c3" data-i18n="tc.nav.3" class="navlink">03 Brain</a>
+          <a href="#c4" data-i18n="tc.nav.4" class="navlink">04 Learning</a>
+          <a href="#c5" data-i18n="tc.nav.5" class="navlink">05 Lessons</a>
+          <a href="#c6" data-i18n="tc.nav.6" class="navlink">06 Scroll</a>
+        </nav>
+      </aside>
+
+      <!-- CONTENT -->
+      <article class="min-w-0 space-y-28">
+
+        <header class="space-y-4">
+          <p data-i18n="tc.kicker" class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 03</p>
+          <h1 data-i18n="tc.title" class="text-4xl md:text-6xl font-bold tracking-tight">How the colony is built</h1>
+          <p data-i18n="tc.intro" class="max-w-2xl leading-relaxed text-gray-300">
+            The third project on the homepage. The points are cut into groups of 100. Each group is
+            a creature with a tiny neural net for a brain. The brains learn simple behaviours by
+            trial and error, live, while you watch.
+          </p>
+        </header>
+
+        <!-- 01 REQUIREMENTS -->
+        <section id="c1" class="space-y-6">
+          <div>
+            <p data-i18n="tc.l1" class="step-label">Step 01</p>
+            <h2 data-i18n="tc.s1.h" class="mt-2 text-3xl font-semibold">Requirements</h2>
+            <p data-i18n="tc.s1.p" class="mt-3 leading-relaxed text-gray-300">Four goals for the colony.</p>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span data-i18n="tc.c1.t" class="card-title">Living groups</span><span data-i18n="tc.c1.x" class="card-text">Each group of points moves as one body, with its own heading and shape.</span></li>
+            <li class="card"><span data-i18n="tc.c2.t" class="card-title">Real learning</span><span data-i18n="tc.c2.x" class="card-text">No scripted motion. Behaviour comes from trial and error on a score.</span></li>
+            <li class="card"><span data-i18n="tc.c3.t" class="card-title">Runs in the browser</span><span data-i18n="tc.c3.x" class="card-text">Small enough to step sixteen brains every frame at 60 fps.</span></li>
+            <li class="card"><span data-i18n="tc.c4.t" class="card-title">You pick the lesson</span><span data-i18n="tc.c4.x" class="card-text">Walk, chase or flock. Auto cycles through them every 45 seconds.</span></li>
+          </ul>
+        </section>
+
+        <!-- 02 BODY -->
+        <section id="c2" class="space-y-6">
+          <div>
+            <p data-i18n="tc.l2" class="step-label">Step 02</p>
+            <h2 data-i18n="tc.s2.h" class="mt-2 text-3xl font-semibold">Body: a template, moved and bent</h2>
+            <p data-i18n="tc.s2.p" class="mt-3 leading-relaxed text-gray-300">
+              Each creature has a template: a small sphere of 100 points, placed with the same golden
+              spacing as the big sphere. The creature's position and heading move the template. Two
+              brain outputs, <code>bend</code> and <code>breath</code>, stretch and pulse it.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\mathbf{q}_j = R(\theta)\,\big(\ell_j^x(1 + \tfrac{1}{2}b),\ \ell_j^y(1 - \tfrac{3}{10}b),\ \ell_j^z(1 + \tfrac{1}{4}a)\big) + \mathbf{c}</div><p class="tex-say" data-i18n="tc.say.1"></p></div>
+            <div class="tex-row"><div class="tex">\ell_j = \rho\,(\cos\alpha_j\, r_j,\ \sin\alpha_j\, r_j,\ y_j)</div><p class="tex-say" data-i18n="tc.say.2"></p></div>
+          </div>
+          <p class="tex-key" data-i18n="tc.key.2"></p>
+          <pre><code class="language-javascript">const lx = TEMPLATE[j*3]     * (1 + 0.5 * bend)
+const ly = TEMPLATE[j*3 + 1] * (1 - 0.3 * bend)
+const lz = TEMPLATE[j*3 + 2] * (1 + 0.25 * breath)
+const rx = cos(th) * lx - sin(th) * ly   // rotate by heading
+const ry = sin(th) * lx + cos(th) * ly</code></pre>
+        </section>
+
+        <!-- 03 BRAIN -->
+        <section id="c3" class="space-y-6">
+          <div>
+            <p data-i18n="tc.l3" class="step-label">Step 03</p>
+            <h2 data-i18n="tc.s3.h" class="mt-2 text-3xl font-semibold">Brain: a 9-10-4 network</h2>
+            <p data-i18n="tc.s3.p" class="mt-3 leading-relaxed text-gray-300">
+              Nine inputs describe what the creature senses. Ten tanh units sit in the middle. Four
+              outputs steer, bend and breathe. Each creature has its own copy of the weights. A net
+              is 144 numbers, so sixteen of them fit in a few kilobytes.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\mathbf{x} = (\cos\theta,\ \sin\theta,\ \tfrac{|\mathbf{v}|}{v_{\max}},\ \mathbf{t} - \mathbf{c},\ \mathbf{n} - \mathbf{c},\ \mathbf{c}/B)</div><p class="tex-say" data-i18n="tc.say.3"></p></div>
+            <div class="tex-row"><div class="tex">\mathbf{h} = \tanh(W_1\mathbf{x} + b_1),\qquad \mathbf{y} = \tanh(W_2\mathbf{h} + b_2)</div><p class="tex-say" data-i18n="tc.say.4"></p></div>
+          </div>
+          <figure class="demo">
+            <div class="demo-head"><span data-i18n="tc.d3.h1">Interactive · brain</span><span data-i18n="tc.d3.h2">live activations</span></div>
+            <canvas id="c-brain" class="demo-canvas demo-tall"></canvas>
+          </figure>
+          <pre><code class="language-javascript">forward(w, off, x, out, hid)   // hid: 10 tanh units, out: 4 tanh outputs</code></pre>
+        </section>
+
+        <!-- 04 LEARNING -->
+        <section id="c4" class="space-y-6">
+          <div>
+            <p data-i18n="tc.l4" class="step-label">Step 04</p>
+            <h2 data-i18n="tc.s4.h" class="mt-2 text-3xl font-semibold">Learning: a (1+1) evolution strategy</h2>
+            <p data-i18n="tc.s4.p" class="mt-3 leading-relaxed text-gray-300">
+              Each creature keeps a parent net. It makes a candidate by adding a little noise, runs
+              the candidate for six seconds, and scores it. If the candidate scores higher, it
+              becomes the new parent and the noise grows. If not, the noise shrinks. No gradients
+              are needed, so the same code works for any score.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\mathbf{w}' = \mathbf{w} + \sigma\,\boldsymbol{\epsilon},\quad \boldsymbol{\epsilon} \sim \mathcal{N}(0, I)</div><p class="tex-say" data-i18n="tc.say.5"></p></div>
+            <div class="tex-row"><div class="tex">\text{if } \bar{R}(\mathbf{w}') > \bar{R}(\mathbf{w}):\ \mathbf{w} \leftarrow \mathbf{w}',\ \sigma \leftarrow 1.15\,\sigma;\ \text{else } \sigma \leftarrow 0.92\,\sigma</div><p class="tex-say" data-i18n="tc.say.6"></p></div>
+          </div>
+          <figure class="demo">
+            <div class="demo-head"><span data-i18n="tc.d4.h1">Interactive · learning</span><span data-i18n="tc.d4.h2">fit sin(2x) by evolution</span></div>
+            <canvas id="c-learn" class="demo-canvas demo-tall"></canvas>
+          </figure>
+          <pre><code class="language-javascript">const score = sum[k] / EPISODE
+if (score > scoreP[k]) { W.set(C); scoreP[k] = score; sigma[k] *= 1.15 }
+else sigma[k] *= 0.92
+mutate(k)   // C = W + sigma * gauss()</code></pre>
+        </section>
+
+        <!-- 05 LESSONS -->
+        <section id="c5" class="space-y-6">
+          <div>
+            <p data-i18n="tc.l5" class="step-label">Step 05</p>
+            <h2 data-i18n="tc.s5.h" class="mt-2 text-3xl font-semibold">Lessons: what they are scored on</h2>
+            <p data-i18n="tc.s5.p" class="mt-3 leading-relaxed text-gray-300">
+              The score is the average reward per second. The reward is the only thing that differs
+              between lessons. Pick one in the homepage panel, or let auto cycle through them.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">r_{\text{walk}} = \dfrac{|\mathbf{v}|}{v_{\max}} - 0.5\,[\text{near the wall}]</div><p class="tex-say" data-i18n="tc.say.7"></p></div>
+            <div class="tex-row"><div class="tex">r_{\text{chase}} = -\dfrac{\min(\lVert \mathbf{t} - \mathbf{c}\rVert,\,6)}{6}</div><p class="tex-say" data-i18n="tc.say.8"></p></div>
+            <div class="tex-row"><div class="tex">r_{\text{flock}} = \tfrac{1}{2}\cos(\theta - \bar\theta) - \tfrac{\min(d_n, 4)}{4} + \tfrac{1}{5}\tfrac{|\mathbf{v}|}{v_{\max}}</div><p class="tex-say" data-i18n="tc.say.9"></p></div>
+          </div>
+          <pre><code class="language-javascript">sum[k] += r * dt          // reward accumulates over the episode
+score = sum[k] / EPISODE  // average reward per second</code></pre>
+        </section>
+
+        <!-- 06 SCROLL -->
+        <section id="c6" class="space-y-6">
+          <div>
+            <p data-i18n="tc.l6" class="step-label">Step 06</p>
+            <h2 data-i18n="tc.s6.h" class="mt-2 text-3xl font-semibold">Scroll: three targets, one blend</h2>
+            <p data-i18n="tc.s6.p" class="mt-3 leading-relaxed text-gray-300">
+              The scroll maps to a mix <code>m</code> from 0 to 2. Between 0 and 1 the sphere becomes
+              the torus; between 1 and 2 the torus becomes the colony. The weights always sum to one,
+              and the cursor pulls on the sphere and colony but pushes on the torus. Creatures keep
+              learning while you are on another project, so the colony is already smarter when you
+              arrive.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">w_S = \max(0,\,1 - m),\quad w_T = \max(0,\,1 - |m - 1|),\quad w_C = \max(0,\,m - 1)</div><p class="tex-say" data-i18n="tc.say.10"></p></div>
+          </div>
+          <pre><code class="language-javascript">home[k] = homeA[k] * wS + torusX * wT + creatureX * wC</code></pre>
+        </section>
+
+      </article>
+    </div>
+
+    <script type="module" src="./src/docs.js"></script>
+  </body>
+</html>
