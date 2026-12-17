@@ -1573,7 +1573,7 @@ const updateNono = (dt) => {
 
 // ---------- Project 09: L-system plant. F -> F[+F]F[-F]F, drawn by a turtle, grows, sways ----------
 const LS_RULE = "F[+F]F[-F]F"
-const LS_ITER = 4                      // 5^4 = 625 segments at most
+const LS_ITER = 3                      // 5^3 = 125 segments; the main axis is 27 steps tall
 const LS_MAX = 625
 const LS_GROW = 14                     // seconds to grow
 const LS_HOLD = 5                      // seconds held before the next plant
