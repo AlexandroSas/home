@@ -179,6 +179,43 @@ function spawnFoodAt(W, x, y) {
 }
 
 // Birth: tournament pick of two parents, mutate their net, inherit genes, rare carnivory.
+// Child of parent p in a free slot. Returns false if no slot is free.
+function spawnChildOf(W, p) {
+  let slot = -1
+  for (let k = 0; k < MAX; k++) if (!W.alive[k]) { slot = k; break }
+  if (slot < 0) return false
+
+  const c = slot
+  W.alive[c] = 1
+  W.gen[c] = W.generation
+  W.names[c] = randName()
+  W.age[c] = 0
+  W.eaten[c] = 0
+  W.travel[c] = 0
+  W.feed[c] = 0
+  W.running[c] = 0
+  W.dying[c] = 0
+  W.lastHit[c] = -1
+  W.vx[c] = 0
+  W.vy[c] = 0
+  W.x[c] = clamp(W.x[p] + gauss() * 0.35, -arena.h, arena.h)
+  W.y[c] = clamp(W.y[p] + gauss() * 0.35, -arena.h, arena.h)
+  W.th[c] = W.th[p]
+  W.spread[c] = clamp(W.spread[p] + gauss() * 0.02, 0.3, 0.45)
+  W.hue[c] = (W.hue[p] + gauss() * 0.03 + 1) % 1
+  W.shape[c] = W.shape[p]
+  W.carn[c] = W.carn[p]
+  if (!W.carn[c] && Math.random() < 1 / CARN_ODDS) {
+    W.carn[c] = 1
+    W.carnUnlocks++
+  }
+  for (let j = 0; j < NW; j++) W.net[c * NW + j] = W.net[p * NW + j] + MUT_SIGMA * gauss()
+  W.hp[c] = REPRO_FRAC * statsOf(W.spread[c]).hpMax
+  W.repro[c] = REPRO_COOL
+  W.births++
+  return true
+}
+
 function kill(W, k) {
   W.alive[k] = 0
   W.dying[k] = 1
@@ -406,6 +443,18 @@ export function stepWorld(W, dt) {
   }
   for (let k = 0; k < MAX; k++) {
     if (!W.alive[k] && W.dying[k] > 0) W.dying[k] = Math.max(0, W.dying[k] - dt * 0.8)
+  }
+
+  // Reproduction: above REPRO_MIN health a creature may spawn a child. It pays REPRO_FRAC of max health.
+  for (let k = 0; k < MAX; k++) {
+    if (!W.alive[k]) continue
+    W.repro[k] = Math.max(0, W.repro[k] - dt)
+    const max = statsOf(W.spread[k]).hpMax
+    if (W.repro[k] > 0 || W.hp[k] <= REPRO_MIN * max) continue
+    if (spawnChildOf(W, k)) {
+      W.hp[k] -= REPRO_FRAC * max
+      for (let f = 0; f < 10; f++) spawnFoodAt(W, W.x[k] + gauss() * 0.3, W.y[k] + gauss() * 0.3)
+    }
   }
 
   // Extinction: everyone dead. Restart from the saved best survivors.
