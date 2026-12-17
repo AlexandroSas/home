@@ -528,7 +528,7 @@ pre code {
 .fx-reset { margin-top: 0.3rem; font-size: 0.72rem; }
 
 /* Docs sidebar: gap between the theme and colour-vision dropdowns. */
-aside .mt-3 > .dd + .dd { margin-top: 1rem; }
+aside .mt-3 > .dd + .dd { margin-top: 0.5rem; }
 
 /* Canvas demos clip overflow; let an open dropdown menu escape the panel. */
 .demo:has(.dd-open) { overflow: visible; }
