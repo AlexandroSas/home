@@ -462,23 +462,33 @@ pre code {
 }
 .tex-key sub { font-size: 0.7em; }
 
-/* Short phrase under each formula. */
-.tex-say {
-  margin: -0.25rem 0 1.1rem;
-  text-align: center;
-  font-size: 0.8rem;
-  font-style: italic;
-  color: #9aa4b2;
-}
-
-/* Formula groups: left-aligned, two columns on desktop. */
-.tex-grid {
+/* Formula rows: formula left, phrase right, hairline between rows. */
+.tex-grid { display: block; }
+.tex-row {
   display: grid;
-  grid-template-columns: 1fr;
-  column-gap: 1.25rem;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  column-gap: 1.5rem;
+  align-items: center;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid rgb(var(--accent-rgb) / 0.12);
 }
-@media (min-width: 768px) {
-  .tex-grid { grid-template-columns: 1fr 1fr; }
+.tex-row:last-child { border-bottom: 0; }
+.tex {
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
 }
 .tex .katex-display { margin: 0; text-align: left; }
-.tex-say { text-align: left; }
+.tex .katex-display > .katex { text-align: left; display: block; }
+.tex-say {
+  margin: 0;
+  text-align: left;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: #b8c0cc;
+}
+.tex-key { margin: 0.6rem 0 1.5rem; text-align: left; }
+@media (max-width: 640px) {
+  .tex-row { grid-template-columns: 1fr; row-gap: 0.4rem; }
+}
