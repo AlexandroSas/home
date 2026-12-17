@@ -276,6 +276,7 @@ let wS = 1                             // weight of sphere
 let wT = 0                             // weight of torus
 let wC = 0                             // weight of creatures
 let wL = 0                             // weight of the game of life
+let wF = 0                             // weight of the flock
 
 // Per-creature pose, written once per frame.
 const cX = new Float32Array(NC)
@@ -390,7 +391,7 @@ const blendHome = (t) => {
     aColor[k] = colA[k] * wS + colB[k] * wT + colC[g * 3] * cFade[g] * wCg
     aColor[k + 1] = colA[k + 1] * wS + colB[k + 1] * wT + colC[g * 3 + 1] * cFade[g] * wCg
     aColor[k + 2] = colA[k + 2] * wS + colB[k + 2] * wT + colC[g * 3 + 2] * cFade[g] * wCg
-    aSize[i] = (base * Math.max(0, 1 - wC - wL) + base * wCg * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wCg)
+    aSize[i] = (base * Math.max(0, 1 - wC - wL - wF) + base * wCg * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wCg)
   }
 }
 
@@ -510,10 +511,10 @@ resize()
 
 // ---------- Scroll: project switch ----------
 const track = document.querySelector('#track')
-const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-3'), document.querySelector('#copy-4')]
+const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-3'), document.querySelector('#copy-4'), document.querySelector('#copy-5')]
 const dots = [...document.querySelectorAll('#dots button')]
 const scrollMax = () => Math.max(1, track.offsetHeight - window.innerHeight)
-const P_AT = [0.04, 0.37, 0.7, 0.96]   // scroll position of each project
+const P_AT = [0.03, 0.26, 0.5, 0.73, 0.96] // scroll position of each project
 dots.forEach((btn, idx) => {
   btn.addEventListener('click', () => window.scrollTo({ top: P_AT[idx] * scrollMax(), behavior: 'smooth' }))
 })
@@ -531,7 +532,7 @@ const dotIdx = (m) => Math.round(m)
 
 // Copy and dots follow the three weights, so text crossfades with the points.
 const applyCopy = (m) => {
-  const w = [0, 1, 2, 3].map((i) => Math.max(0, 1 - Math.abs(m - i)))
+  const w = [0, 1, 2, 3, 4].map((i) => Math.max(0, 1 - Math.abs(m - i)))
   copies.forEach((el, idx) => {
     el.style.opacity = String(w[idx])
     el.style.transform = `translateY(${((1 - w[idx]) * 18).toFixed(1)}px)`
@@ -744,6 +745,121 @@ const updateLife = (dt) => {
   }
   lifeGeo.attributes.aColor.needsUpdate = true
   lifeGeo.attributes.aSize.needsUpdate = true
+}
+
+// ---------- Project 05: flocking (boids). Separation, alignment, cohesion, soft walls, pointer steer ----------
+const FLOCK_N = 160
+const FLOCK_EXT = 4.2                  // soft walls start at 80% of this
+const flockX = new Float32Array(FLOCK_N)
+const flockY = new Float32Array(FLOCK_N)
+const flockVX = new Float32Array(FLOCK_N)
+const flockVY = new Float32Array(FLOCK_N)
+const flockPos = new Float32Array(FLOCK_N * 3)
+const flockCol = new Float32Array(FLOCK_N * 3)
+const flockSize = new Float32Array(FLOCK_N)
+for (let i = 0; i < FLOCK_N; i++) {
+  flockX[i] = (Math.random() * 2 - 1) * 3
+  flockY[i] = (Math.random() * 2 - 1) * 3
+  flockVX[i] = (Math.random() * 2 - 1) * 0.8
+  flockVY[i] = (Math.random() * 2 - 1) * 0.8
+}
+const flockGeo = new THREE.BufferGeometry()
+flockGeo.setAttribute("position", new THREE.BufferAttribute(flockPos, 3).setUsage(THREE.DynamicDrawUsage))
+flockGeo.setAttribute("aColor", new THREE.BufferAttribute(flockCol, 3).setUsage(THREE.DynamicDrawUsage))
+flockGeo.setAttribute("aSize", new THREE.BufferAttribute(flockSize, 1).setUsage(THREE.DynamicDrawUsage))
+field.add(new THREE.Points(flockGeo, pointMat))
+
+let flockKick = false
+window.addEventListener('pointerdown', (e) => {
+  if (e.target.closest && e.target.closest('#fx, #dots, #cells, #win, a, button, select')) return
+  flockKick = true
+})
+
+const flockStep = (dt) => {
+  const R2 = 0.9 * 0.9           // neighbour radius squared
+  const S2 = 0.3 * 0.3           // separation radius squared
+  const E = FLOCK_EXT
+  let px = 0
+  let py = 0
+  let pointer = false
+  if (wF > 0.001 && hasPointer && toPlane()) {
+    const lp = field.worldToLocal(hit.clone())
+    px = lp.x
+    py = lp.y
+    pointer = true
+  }
+  for (let i = 0; i < FLOCK_N; i++) {
+    const x = flockX[i]
+    const y = flockY[i]
+    let n = 0
+    let ax = 0, ay = 0, cx = 0, cy = 0, sx = 0, sy = 0
+    for (let j = 0; j < FLOCK_N; j++) {
+      if (j === i) continue
+      const dx = flockX[j] - x
+      const dy = flockY[j] - y
+      const d2 = dx * dx + dy * dy
+      if (d2 >= R2 || d2 === 0) continue
+      n++
+      ax += flockVX[j]
+      ay += flockVY[j]
+      cx += flockX[j]
+      cy += flockY[j]
+      if (d2 < S2) { sx -= dx / d2; sy -= dy / d2 } // push away, harder when closer
+    }
+    let fx = sx * 1.6
+    let fy = sy * 1.6
+    if (n > 0) {
+      fx += (ax / n - flockVX[i]) * 1.2 + (cx / n - x) * 0.6   // alignment + cohesion
+      fy += (ay / n - flockVY[i]) * 1.2 + (cy / n - y) * 0.6
+    }
+    // Soft walls: steer back inside before the edge.
+    if (Math.abs(x) > 0.8 * E) fx -= Math.sign(x) * (Math.abs(x) - 0.8 * E) * 4
+    if (Math.abs(y) > 0.8 * E) fy -= Math.sign(y) * (Math.abs(y) - 0.8 * E) * 4
+    if (pointer) {
+      const dx = px - x
+      const dy = py - y
+      const d = Math.hypot(dx, dy)
+      if (d < 1.5 && d > 0) { fx += (dx / d) * 1.2; fy += (dy / d) * 1.2 } // pointer attracts
+    }
+    flockVX[i] += fx * dt
+    flockVY[i] += fy * dt
+  }
+  if (flockKick && pointer) {
+    for (let i = 0; i < FLOCK_N; i++) {
+      const dx = flockX[i] - px
+      const dy = flockY[i] - py
+      const d = Math.hypot(dx, dy)
+      if (d < 2.5 && d > 0) { flockVX[i] += (dx / d) * 2; flockVY[i] += (dy / d) * 2 }
+    }
+  }
+  flockKick = false
+  // Speed band: keep moving, never faster than the cap.
+  for (let i = 0; i < FLOCK_N; i++) {
+    const sp = Math.hypot(flockVX[i], flockVY[i]) || 1e-6
+    const target = Math.min(1.5, Math.max(0.5, sp))
+    flockVX[i] *= target / sp
+    flockVY[i] *= target / sp
+    flockX[i] += flockVX[i] * dt
+    flockY[i] += flockVY[i] * dt
+  }
+}
+
+const updateFlock = (dt) => {
+  if (wF > 0.001) flockStep(dt)
+  for (let i = 0; i < FLOCK_N; i++) {
+    flockPos[i * 3] = flockX[i]
+    flockPos[i * 3 + 1] = flockY[i]
+    flockPos[i * 3 + 2] = 0
+    const a = Math.atan2(flockVY[i], flockVX[i])
+    tmp.setHSL(hueOf(a / (2 * Math.PI) + 0.5), palette.sat, 0.66)
+    flockCol[i * 3] = tmp.r * wF
+    flockCol[i * 3 + 1] = tmp.g * wF
+    flockCol[i * 3 + 2] = tmp.b * wF
+    flockSize[i] = 1.5 * wF
+  }
+  flockGeo.attributes.position.needsUpdate = true
+  flockGeo.attributes.aColor.needsUpdate = true
+  flockGeo.attributes.aSize.needsUpdate = true
 }
 
 // ---------- Cell menu: names, stats, live brain and reasoning of one creature ----------
@@ -1050,12 +1166,12 @@ const tick = () => {
     addRipple({ x: 0, y: 0, z: 0 }, t) // shockwave from the centre on every switch
   }
   const w = applyCopy(mix)
-  wS = w[0]; wT = w[1]; wC = w[2]; wL = w[3]
+  wS = w[0]; wT = w[1]; wC = w[2]; wL = w[3]; wF = w[4]
   updateHud(t)
 
   // Spin, pointer tilts the whole field.
   // Creatures swim in the xy plane, so the field stops turning as the colony takes over.
-  const still3d = Math.max(0, 1 - wC - wL)
+  const still3d = Math.max(0, 1 - wC - wL - wF)
   tiltTarget.set(-pointer.y * 0.15 * still3d, pointer.x * 0.15 * still3d)
   field.rotation.y += (t * fx.spin * still3d + tiltTarget.y - field.rotation.y) * 0.05
   field.rotation.x += (tiltTarget.x - field.rotation.x) * 0.05
@@ -1083,6 +1199,7 @@ const tick = () => {
   updateRings()
   updateFood()
   updateLife(dt)
+  updateFlock(dt)
   updateCells(t)
   updateWin(t)
   pointGeo.attributes.aColor.needsUpdate = true
@@ -1147,7 +1264,7 @@ const tick = () => {
       for (const step of LINKS) {
         const j = i + step
         if (j >= COUNT) continue
-        if (wC > 0.5 || wL > 0.5) continue // creatures and life draw their own points, no body links
+        if (wC > 0.5 || wL > 0.5 || wF > 0.5) continue // creatures and life draw their own points, no body links
         const a = i * 3
         const b = j * 3
         // Long links jump across the shape (torus, mid-morph). Collapse them to a point.
