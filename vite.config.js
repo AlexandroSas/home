@@ -19,6 +19,7 @@ export default defineConfig({
         docsFlock: page('./docs-flock.html'),
         docsRd: page('./docs-rd.html'),
         docsMaze: page('./docs-maze.html'),
+        docsNono: page('./docs-nono.html'),
       },
     },
   },

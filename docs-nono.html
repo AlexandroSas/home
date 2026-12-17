@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+    <meta name="description" content="What a nonogram is, how its clues are built, and the line-solver algorithm behind the nonogram on the Alexandro Sas homepage, with an interactive demo." />
+    <title>How the nonogram is built · Alexandro Sas</title>
+  </head>
+  <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
+
+    <div class="mx-auto grid max-w-6xl gap-10 px-6 py-10 md:grid-cols-[200px_1fr] md:px-10">
+
+      <!-- SIDEBAR -->
+      <aside class="md:sticky md:top-10 md:self-start">
+        <div class="flex items-center justify-between gap-4">
+          <a href="index.html" data-i18n="nav.home" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
+          <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
+        </div>
+        <div class="mt-3">
+          <select data-setting="theme" class="select select-sm w-full" aria-label="Theme">
+                <option value="violet" data-i18n="theme.violet">Violet &amp; gold</option>
+                <option value="ocean" data-i18n="theme.ocean">Ocean &amp; coral</option>
+                <option value="forest" data-i18n="theme.forest">Forest &amp; mint</option>
+                <option value="contrast" data-i18n="theme.contrast">High contrast</option>
+                <option value="crimson" data-i18n="theme.crimson">Crimson &amp; silver</option>
+                <option value="indigo" data-i18n="theme.indigo">Indigo &amp; rose</option>
+              </select>
+              <select data-setting="cvd" class="select select-sm w-full" aria-label="Colour vision">
+                <option value="none" data-i18n="cvd.none">Colour vision: normal</option>
+                <option value="protanopia" data-i18n="cvd.protan">Protanopia (red-blind)</option>
+                <option value="deuteranopia" data-i18n="cvd.deutan">Deuteranopia (green-blind)</option>
+                <option value="tritanopia" data-i18n="cvd.tritan">Tritanopia (blue-blind)</option>
+                <option value="achromatopsia" data-i18n="cvd.achro">Greyscale</option>
+              </select>
+        </div>
+        <p data-i18n="nav.contents" class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <nav class="mt-3 flex flex-col gap-1 text-sm">
+          <a href="#n1" data-i18n="nn.nav.1" class="navlink">01 Requirements</a>
+          <a href="#n2" data-i18n="nn.nav.2" class="navlink">02 What it is</a>
+          <a href="#n3" data-i18n="nn.nav.3" class="navlink">03 Clues</a>
+          <a href="#n4" data-i18n="nn.nav.4" class="navlink">04 Line solver</a>
+          <a href="#n5" data-i18n="nn.nav.5" class="navlink">05 Propagation</a>
+          <a href="#n6" data-i18n="nn.nav.6" class="navlink">06 Limits</a>
+          <a href="#n7" data-i18n="nn.nav.7" class="navlink">07 Try it</a>
+          <a href="#n8" data-i18n="nn.nav.8" class="navlink">08 Deploy</a>
+        </nav>
+      </aside>
+
+      <!-- CONTENT -->
+      <article class="min-w-0 space-y-28">
+
+        <header class="space-y-4">
+          <p data-i18n="nn.kicker" class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 08</p>
+          <h1 data-i18n="nn.title" class="text-4xl md:text-6xl font-bold tracking-tight">How the nonogram is built</h1>
+          <p data-i18n="nn.intro" class="max-w-2xl leading-relaxed text-gray-300">
+            The eighth project on the homepage. A nonogram hides a picture in numbers: each row and
+            each column carries the lengths of its filled runs. The homepage computes the clues from a
+            picture, then solves the puzzle back to that picture, line by line, showing each step.
+          </p>
+        </header>
+
+        <!-- 01 REQUIREMENTS -->
+        <section id="n1" class="space-y-6">
+          <div>
+            <p data-i18n="nn.l1" class="step-label">Step 01</p>
+            <h2 data-i18n="nn.s1.h" class="mt-2 text-3xl font-semibold">Requirements</h2>
+            <p data-i18n="nn.s1.p" class="mt-3 leading-relaxed text-gray-300">Four goals for the eighth project.</p>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span data-i18n="nn.c1.t" class="card-title">Famous shapes</span><span data-i18n="nn.c1.x" class="card-text">Heart, diamond, flower and smiley, each with its own hue.</span></li>
+            <li class="card"><span data-i18n="nn.c2.t" class="card-title">Logic only</span><span data-i18n="nn.c2.x" class="card-text">The solver uses only the clues and the cells already known. No guessing for these shapes.</span></li>
+            <li class="card"><span data-i18n="nn.c3.t" class="card-title">Show the process</span><span data-i18n="nn.c3.x" class="card-text">Picture, clues, one line at a time, cells drawn point by point, clues shut off as they are used.</span></li>
+            <li class="card"><span data-i18n="nn.c4.t" class="card-title">Margin</span><span data-i18n="nn.c4.x" class="card-text">The picture uses 82% of the grid, so no filled cell touches the border.</span></li>
+          </ul>
+        </section>
+
+        <!-- 02 WHAT IT IS -->
+        <section id="n2" class="space-y-6">
+          <div>
+            <p data-i18n="nn.l2" class="step-label">Step 02</p>
+            <h2 data-i18n="nn.s2.h" class="mt-2 text-3xl font-semibold">What a nonogram is</h2>
+            <p data-i18n="nn.s2.p" class="mt-3 leading-relaxed text-gray-300">
+              A nonogram (picross) is a grid puzzle. Each row and column has a clue: the lengths of the
+              runs of filled cells, in order, with at least one empty cell between runs. The solver's
+              job is to find the one grid that satisfies every clue. Solving is deduction, not search:
+              a cell that is filled in every valid arrangement of its line must be filled.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\text{clue}(\ell) = (r_1, r_2, \dots, r_m), \qquad \sum r_j + (m - 1) \le n</div><p class="tex-say" data-i18n="nn.say.1"></p></div>
+          </div>
+        </section>
+
+        <!-- 03 CLUES -->
+        <section id="n3" class="space-y-6">
+          <div>
+            <p data-i18n="nn.l3" class="step-label">Step 03</p>
+            <h2 data-i18n="nn.s3.h" class="mt-2 text-3xl font-semibold">Building the clues</h2>
+            <p data-i18n="nn.s3.p" class="mt-3 leading-relaxed text-gray-300">
+              The clues come from the picture. Walk each line, count consecutive filled cells, and emit a
+              number when the run ends. Each clue dot on the homepage stands for one cell of its run and
+              takes that run's hue, so a clue points back at its cells.
+            </p>
+          </div>
+          <pre><code class="language-javascript">const runs = (bits) =&gt; {
+  const out = []
+  let r = 0
+  for (const b of bits) { if (b) r++; else if (r) { out.push(r); r = 0 } }
+  if (r) out.push(r)
+  return out.length ? out : [0]   // an empty line has clue [0]
+}</code></pre>
+        </section>
+
+        <!-- 04 LINE SOLVER -->
+        <section id="n4" class="space-y-6">
+          <div>
+            <p data-i18n="nn.l4" class="step-label">Step 04</p>
+            <h2 data-i18n="nn.s4.h" class="mt-2 text-3xl font-semibold">Line solver: enumerate, then intersect</h2>
+            <p data-i18n="nn.s4.p" class="mt-3 leading-relaxed text-gray-300">
+              For one line, enumerate every placement of its runs that fits the clue and agrees with the
+              cells already known. A cell is certain if every placement agrees on it: filled in all of them
+              means filled, empty in all of them means empty. Otherwise the cell stays unknown. Placements
+              are generated by recursion over the runs, and a branch is cut as soon as it conflicts with a
+              known cell.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">c_k = \#\{\text{placements with cell } k \text{ filled}\}, \qquad c_k = T \Rightarrow \text{filled},\quad c_k = 0 \Rightarrow \text{empty}</div><p class="tex-say" data-i18n="nn.say.2"></p></div>
+          </div>
+          <pre><code class="language-javascript">const rec = (ri, pos) =&gt; {
+  if (ri === clue.length) {                 // all runs placed
+    for (let k = pos; k &lt; len; k++) if (known[k] === 1) return   // no stray fills
+    for (let k = 0; k &lt; len; k++) count[k] += cur[k]
+    total++
+    return
+  }
+  for (let p = pos; p + clue[ri] &lt;= len; p++) {
+    // fits? cells p..p+run-1 must not be known empty; gap cell must not be known filled
+    ...
+    rec(ri + 1, gap + 1)
+  }
+}
+// certain: count[k] === total ? filled : count[k] === 0 ? empty : unknown</code></pre>
+          <p data-i18n="nn.s4.note" class="text-sm text-gray-400">Cost: the number of placements of m runs in a line of length n is C(n − m + 1, m). For n = 17 this stays small, so enumeration is fast enough to run for every line on every frame.</p>
+        </section>
+
+        <!-- 05 PROPAGATION -->
+        <section id="n5" class="space-y-6">
+          <div>
+            <p data-i18n="nn.l5" class="step-label">Step 05</p>
+            <h2 data-i18n="nn.s5.h" class="mt-2 text-3xl font-semibold">Propagation: rows, columns, repeat</h2>
+            <p data-i18n="nn.s5.p" class="mt-3 leading-relaxed text-gray-300">
+              A line's result is new knowledge for the crossing lines. Solve rows and columns in turn. Each
+              step may fill or empty cells, which tightens the placements of the lines that cross them. Stop
+              when a full cycle of 2N lines changes nothing: a fixed point. The homepage runs this one line
+              at a time, on a timer, so each step can be followed.
+            </p>
+          </div>
+          <pre><code class="language-javascript">let idle = 0
+while (!done) {
+  const line = nextLine()                   // rows 0..N-1, then columns
+  const changed = solveAndWrite(line)       // intersect placements into the grid
+  idle = changed ? 0 : idle + 1
+  if (idle &gt;= 2 * N) done = true            // a full cycle with no change: fixed point
+}</code></pre>
+          <p data-i18n="nn.s5.note" class="text-sm text-gray-400">If the loop stops with unknown cells, the puzzle needs a guess. The homepage then reveals the rest from the picture. All four shapes here finish by logic alone.</p>
+        </section>
+
+        <!-- 06 LIMITS -->
+        <section id="n6" class="space-y-6">
+          <div>
+            <p data-i18n="nn.l6" class="step-label">Step 06</p>
+            <h2 data-i18n="nn.s6.h" class="mt-2 text-3xl font-semibold">Limits</h2>
+            <p data-i18n="nn.s6.p" class="mt-3 leading-relaxed text-gray-300">
+              Line-by-line intersection is not complete. Some puzzles have several solutions, and some have
+              none that logic alone can reach. A full solver would branch: guess a cell, propagate, and back
+              up on contradiction (backtracking). The homepage keeps to logic and shows the picture when logic
+              stops, so the animation always ends on the image.
+            </p>
+          </div>
+        </section>
+
+        <!-- 07 TRY IT -->
+        <section id="n7" class="space-y-6">
+          <div>
+            <p data-i18n="nn.l7" class="step-label">Step 07</p>
+            <h2 data-i18n="nn.s7.h" class="mt-2 text-3xl font-semibold">Try it: step through the solver</h2>
+            <p data-i18n="nn.s7.p" class="mt-3 leading-relaxed text-gray-300">
+              Pick a shape. Step to solve one line at a time, or play. The highlighted line is the one being
+              solved; its clue numbers turn white. Cells appear as the solver proves them.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <select id="nn-shape" class="select select-sm" aria-label="Shape">
+              <option value="heart" data-i18n="nn.d.heart">Heart</option>
+              <option value="diamond" data-i18n="nn.d.diamond">Diamond</option>
+              <option value="flower" data-i18n="nn.d.flower">Flower</option>
+              <option value="smile" data-i18n="nn.d.smile">Smiley</option>
+            </select>
+            <button id="nn-step" type="button" class="lang-btn" data-i18n="nn.d.step">Step</button>
+            <button id="nn-play" type="button" class="lang-btn" data-i18n="nn.d.play">Play</button>
+            <button id="nn-reset" type="button" class="lang-btn" data-i18n="nn.d.reset">Reset</button>
+          </div>
+          <figure class="demo">
+            <div class="demo-head"><span data-i18n="nn.d.h1">Interactive · nonogram</span><span data-i18n="nn.d.h2">line solver</span></div>
+            <canvas id="nn-demo" class="demo-canvas"></canvas>
+          </figure>
+          <p id="nn-readout" class="text-sm text-gray-400 font-mono"></p>
+        </section>
+
+        <!-- 08 DEPLOY -->
+        <section id="n8" class="space-y-6">
+          <div>
+            <p data-i18n="nn.l8" class="step-label">Step 08</p>
+            <h2 data-i18n="nn.s8.h" class="mt-2 text-3xl font-semibold">Deploy</h2>
+            <p data-i18n="nn.s8.p" class="mt-3 leading-relaxed text-gray-300">
+              Eight projects, one build. The homepage stage is fixed and the scroll mix moves between them.
+              Each project links to its own build log:
+              <a href="docs.html" class="text-[var(--accent2)] hover:text-white">the sphere</a>,
+              <a href="docs-torus.html" class="text-[var(--accent2)] hover:text-white">the torus</a>,
+              <a href="docs-creatures.html" class="text-[var(--accent2)] hover:text-white">the colony</a>,
+              <a href="docs-life.html" class="text-[var(--accent2)] hover:text-white">the game of life</a>,
+              <a href="docs-flock.html" class="text-[var(--accent2)] hover:text-white">the flock</a>,
+              <a href="docs-rd.html" class="text-[var(--accent2)] hover:text-white">the reaction</a>,
+              <a href="docs-maze.html" class="text-[var(--accent2)] hover:text-white">the maze</a>, and this page.
+            </p>
+          </div>
+        </section>
+
+      </article>
+    </div>
+
+    <script type="module" src="./src/docs.js"></script>
+    <script type="module" src="./src/nono-demo.js"></script>
+  </body>
+</html>
