@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { i18n } from './i18n.js'
 import './theme.js'
 import { enhanceSelects } from './dropdown.js'
+import { createCube, turnFace, isSolved, randomMoves, inverseMoves, stickerList, FACE } from './rubik.js'
 import { arena,
   MAX, G as BODY, MIN_BODY_R, N_IN, H1, H2, N_OUT, NEURONS, NW, OUT_BASE, OUT, FOOD_MAX, OFF2, OFF3,
   INPUT_NAMES, OUTPUT_NAMES, TRIGGER, createWorld, stepWorld, census, statsOf, explain,
@@ -284,6 +285,7 @@ let wM = 0                             // weight of the maze
 let wN = 0                             // weight of the nonogram
 let wG = 0                             // weight of the Fourier project
 let wB = 0                             // weight of the three-body problem
+let wK = 0                             // weight of the Rubik's cube
 
 // Per-creature pose, written once per frame.
 const cX = new Float32Array(NC)
@@ -457,7 +459,7 @@ const blendHome = (t) => {
     aColor[k] = colA[k] * wS + colB[k] * wT + colC[g * 3] * cFade[g] * wCg
     aColor[k + 1] = colA[k + 1] * wS + colB[k + 1] * wT + colC[g * 3 + 1] * cFade[g] * wCg
     aColor[k + 2] = colA[k + 2] * wS + colB[k + 2] * wT + colC[g * 3 + 2] * cFade[g] * wCg
-    aSize[i] = (base * Math.max(0, 1 - wC - wL - wF - wR - wM - wN - wG - wB) + base * wCg * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wCg)
+    aSize[i] = (base * Math.max(0, 1 - wC - wL - wF - wR - wM - wN - wG - wB - wK) + base * wCg * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wCg)
   }
 }
 
@@ -557,7 +559,7 @@ window.addEventListener('pointermove', (e) => {
 })
 
 window.addEventListener('pointerdown', (e) => {
-  if (e.target.closest && e.target.closest('#fx, #dots, #cells, #win, #tb-ui, a, button, select, input')) return // UI clicks do not ripple
+  if (e.target.closest && e.target.closest('#fx, #dots, #cells, #win, #tb-ui, #kb-ui, a, button, select, input')) return // UI clicks do not ripple
   pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1)
   if (toPlane()) addRipple(field.worldToLocal(hit.clone()), clock.elapsedTime)
 })
@@ -577,10 +579,10 @@ resize()
 
 // ---------- Scroll: project switch ----------
 const track = document.querySelector('#track')
-const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-4'), document.querySelector('#copy-5'), document.querySelector('#copy-6'), document.querySelector('#copy-7'), document.querySelector('#copy-8'), document.querySelector('#copy-9'), document.querySelector('#copy-10')]
+const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-4'), document.querySelector('#copy-5'), document.querySelector('#copy-6'), document.querySelector('#copy-7'), document.querySelector('#copy-8'), document.querySelector('#copy-9'), document.querySelector('#copy-10'), document.querySelector('#copy-11')]
 const dots = [...document.querySelectorAll('#dots button')]
 const scrollMax = () => Math.max(1, track.offsetHeight - window.innerHeight)
-const P_AT = [0.01, 0.13, 0.25, 0.37, 0.48, 0.6, 0.72, 0.84, 0.96] // scroll position of each project (the colony is archived)
+const P_AT = [0.01, 0.12, 0.23, 0.34, 0.45, 0.56, 0.67, 0.78, 0.87, 0.96] // scroll position of each project (the colony is archived)
 dots.forEach((btn, idx) => {
   btn.addEventListener('click', () => window.scrollTo({ top: P_AT[idx] * scrollMax(), behavior: 'smooth' }))
 })
@@ -598,7 +600,7 @@ const dotIdx = (m) => Math.round(m)
 
 // Copy and dots follow the three weights, so text crossfades with the points.
 const applyCopy = (m) => {
-  const w = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => Math.max(0, 1 - Math.abs(m - i)))
+  const w = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => Math.max(0, 1 - Math.abs(m - i)))
   copies.forEach((el, idx) => {
     el.style.opacity = String(w[idx])
     el.style.transform = `translateY(${((1 - w[idx]) * 18).toFixed(1)}px)`
@@ -784,7 +786,7 @@ const lifePaint = (local) => {
 
 let lifeDown = false
 window.addEventListener('pointerdown', (e) => {
-  if (e.target.closest && e.target.closest('#fx, #dots, #cells, #win, #tb-ui, a, button, select, input')) return
+  if (e.target.closest && e.target.closest('#fx, #dots, #cells, #win, #tb-ui, #kb-ui, a, button, select, input')) return
   lifeDown = true
 })
 window.addEventListener('pointerup', () => { lifeDown = false })
@@ -839,7 +841,7 @@ field.add(flockMesh)
 
 let flockKick = false
 window.addEventListener('pointerdown', (e) => {
-  if (e.target.closest && e.target.closest('#fx, #dots, #cells, #win, #tb-ui, a, button, select, input')) return
+  if (e.target.closest && e.target.closest('#fx, #dots, #cells, #win, #tb-ui, #kb-ui, a, button, select, input')) return
   flockKick = true
 })
 
@@ -1966,21 +1968,136 @@ const updateTB = (dt) => {
   }
 }
 
+// ---------- Project 10 (number follows the copy order): Rubik's cube. Stickers are points. ----------
+// Moves, scramble and Solve live in rubik.js. Solve replays the recorded moves in reverse; it is not a general solver.
+const KB_COLOUR = [[0.9, 0.2, 0.2], [0.95, 0.5, 0.12], [0.93, 0.93, 0.93], [0.95, 0.85, 0.2], [0.2, 0.7, 0.35], [0.2, 0.4, 0.9]] // +x -x +y -y +z -z
+const KB_SUB = [-0.26, 0, 0.26]        // 3x3 sample grid per sticker
+const KB_SPAN = 1.1                    // cubie spacing in world units
+const kbStickers = stickerList(createCube())
+const KB_PTS = kbStickers.length * 9
+let kbCube = createCube()
+let kbAnim = null                      // { set, a, turn, p }: the layer turning now, p 0..1
+let kbQueue = []                       // [face, dir] waiting to turn
+let kbHistory = []                     // every enqueued user or scramble move, in order
+let kbMoveS = 0.32                     // seconds per quarter turn
+let kbT = 0
+let kbHudT = 0
+const kbPos = new Float32Array(KB_PTS * 3)
+const kbCol = new Float32Array(KB_PTS * 3)
+const kbSize = new Float32Array(KB_PTS)
+const kbGeo = new THREE.BufferGeometry()
+kbGeo.setAttribute("position", new THREE.BufferAttribute(kbPos, 3).setUsage(THREE.DynamicDrawUsage))
+kbGeo.setAttribute("aColor", new THREE.BufferAttribute(kbCol, 3).setUsage(THREE.DynamicDrawUsage))
+kbGeo.setAttribute("aSize", new THREE.BufferAttribute(kbSize, 1).setUsage(THREE.DynamicDrawUsage))
+const kbPoints = new THREE.Points(kbGeo, pointMat)
+kbPoints.visible = false
+scene.add(kbPoints)
+const kbStatusEl = document.getElementById("kb-status")
+const kbHudEl = document.getElementById("kb-hud")
+const kbSpeedOut = document.getElementById("kb-speed-out")
+
+// Rotate a vector by th about axis a (0 x, 1 y, 2 z), right-hand.
+const kbRot = (v, a, th) => {
+  const c = Math.cos(th), s = Math.sin(th), x = v[0], y = v[1], z = v[2]
+  if (a === 0) return [x, y * c - z * s, y * s + z * c]
+  if (a === 1) return [x * c + z * s, y, -x * s + z * c]
+  return [x * c - y * s, x * s + y * c, z]
+}
+const kbEnqueue = (moves) => { for (const mv of moves) { kbQueue.push(mv); kbHistory.push(mv) } }
+const kbStart = ([face, dir]) => {
+  const { a, l, s } = FACE[face]
+  const set = new Set()
+  kbCube.forEach((c, i) => { if (c.p[a] === l) set.add(i) })
+  turnFace(kbCube, face, dir)
+  kbAnim = { set, a, turn: s * dir, p: 0 }
+}
+
+const updateKube = (dt) => {
+  if (wK <= 0.001) return
+  kbT += dt
+  if (!kbAnim && kbQueue.length) kbStart(kbQueue.shift())
+  if (kbAnim) {
+    kbAnim.p = Math.min(1, kbAnim.p + dt / kbMoveS)
+    if (kbAnim.p >= 1) kbAnim = null
+  }
+  const yaw = kbT * 0.22
+  const pitch = 0.42 + 0.14 * Math.sin(kbT * 0.31)
+  let o = 0
+  for (let s = 0; s < kbStickers.length; s++) {
+    const st = kbStickers[s]
+    const c = kbCube[st.cubie]
+    const na = st.n[0] !== 0 ? 0 : st.n[1] !== 0 ? 1 : 2
+    const t1 = (na + 1) % 3, t2 = (na + 2) % 3
+    const moving = kbAnim !== null && kbAnim.set.has(st.cubie)
+    const th = moving ? -kbAnim.turn * (Math.PI / 2) * (1 - kbAnim.p) : 0
+    const col = KB_COLOUR[st.colour]
+    for (const u of KB_SUB) for (const v of KB_SUB) {
+      const loc = [0, 0, 0]
+      loc[na] = st.n[na] * 0.5
+      loc[t1] = u
+      loc[t2] = v
+      const mv = matVecK(c.m, loc)
+      let w = [mv[0] + c.p[0], mv[1] + c.p[1], mv[2] + c.p[2]]
+      if (moving) w = kbRot(w, kbAnim.a, th)
+      w = kbRot(kbRot(w, 1, yaw), 0, pitch)
+      kbPos[o] = w[0] * KB_SPAN; kbPos[o + 1] = w[1] * KB_SPAN; kbPos[o + 2] = w[2] * KB_SPAN
+      kbCol[o] = col[0] * wK; kbCol[o + 1] = col[1] * wK; kbCol[o + 2] = col[2] * wK
+      kbSize[o / 3] = wK * 2.2
+      o += 3
+    }
+  }
+  kbGeo.attributes.position.needsUpdate = true
+  kbGeo.attributes.aColor.needsUpdate = true
+  kbGeo.attributes.aSize.needsUpdate = true
+
+  kbHudT += dt
+  if (kbHudT > 0.25) {
+    kbHudT = 0
+    const txt = (isSolved(kbCube) ? "solved" : "scrambled") + " · moves " + kbHistory.length + (kbAnim || kbQueue.length ? " · turning" : "")
+    if (kbStatusEl) kbStatusEl.textContent = txt
+    if (kbHudEl) kbHudEl.textContent = txt
+  }
+}
+
+// Matrix times vector for the cubie rotation (row-major 3x3).
+const matVecK = (M, v) => [
+  M[0] * v[0] + M[1] * v[1] + M[2] * v[2],
+  M[3] * v[0] + M[4] * v[1] + M[5] * v[2],
+  M[6] * v[0] + M[7] * v[1] + M[8] * v[2],
+]
+
+document.querySelectorAll("[data-kb-face]").forEach((b) => {
+  b.addEventListener("click", () => kbEnqueue([[b.dataset.kbFace, 1]]))
+})
+document.getElementById("kb-scramble")?.addEventListener("click", () => kbEnqueue(randomMoves(20)))
+document.getElementById("kb-solve")?.addEventListener("click", () => {
+  const undo = inverseMoves(kbHistory)
+  kbHistory = []
+  kbQueue.push(...undo)
+})
+const kbSpeedEl = document.getElementById("kb-speed")
+kbSpeedEl?.addEventListener("input", () => {
+  kbMoveS = parseFloat(kbSpeedEl.value)
+  if (kbSpeedOut) kbSpeedOut.textContent = kbMoveS.toFixed(2) + " s"
+})
+
 // ---------- Cell menu: names, stats, live brain and reasoning of one creature ----------
 const cellsEl = document.querySelector("#cells")
 const fxEl = document.querySelector("#fx")
 const fxToggleEl = document.querySelector("#fx-toggle")
 const fxBodyEl = document.querySelector("#fx-body")
-let fxPanelTb = false
+let fxPanelMode = "fx"
 // Bottom-right panel: Effects sliders on projects 01-03, three-body settings on project 10.
 // Label and content follow the weights each frame, so a language switch cannot leave them stale.
-const syncFxPanel = (tbMode) => {
-  const label = i18n.t(tbMode ? "tb.panel" : "fx.title")
+const syncFxPanel = (mode) => {
+  const label = i18n.t(mode === "tb" ? "tb.panel" : mode === "kb" ? "kb.panel" : "fx.title")
   if (fxToggleEl.textContent !== label) fxToggleEl.textContent = label
-  if (tbMode === fxPanelTb) return
-  fxPanelTb = tbMode
+  if (mode === fxPanelMode) return
+  fxPanelMode = mode
   for (const el of fxBodyEl.children) {
-    el.hidden = el.id === "tb-ui" ? !tbMode : tbMode
+    if (el.id === "tb-ui") el.hidden = mode !== "tb"
+    else if (el.id === "kb-ui") el.hidden = mode !== "kb"
+    else el.hidden = mode !== "fx"
   }
 }
 const cellsList = document.querySelector("#cells-list")
@@ -2070,11 +2187,11 @@ const updateCells = (t) => {
   cellsEl.style.visibility = wC < 0.02 ? "hidden" : "visible"
   cellsEl.style.pointerEvents = wC > 0.5 ? "auto" : "none"
   // Bottom-right panel: visible on projects 01-03 (Effects) and 10 (three-body settings).
-  const fxW = Math.max(wS, wT, wC, wB)
+  const fxW = Math.max(wS, wT, wC, wB, wK)
   fxEl.style.opacity = String(fxW)
   fxEl.style.visibility = fxW < 0.02 ? "hidden" : "visible"
   fxEl.style.pointerEvents = fxW > 0.5 ? "auto" : "none"
-  syncFxPanel(wB > 0.5)
+  syncFxPanel(wB > 0.5 ? "tb" : wK > 0.5 ? "kb" : "fx")
   cellsBody.hidden = !cellsOpen
   cellsToggle.setAttribute("aria-expanded", String(cellsOpen))
   cellsGen.textContent = String(census(world).gen)
@@ -2291,18 +2408,18 @@ const tick = () => {
     addRipple({ x: 0, y: 0, z: 0 }, t) // shockwave from the centre on every switch
   }
   const w = applyCopy(mix)
-  if (SOLO_COLONY) { wS = wT = wL = wF = wR = wM = wN = wG = wB = 0; wC = 1 }
-  else { wS = w[0]; wT = w[1]; wL = w[2]; wF = w[3]; wR = w[4]; wM = w[5]; wN = w[6]; wG = w[7]; wB = w[8]; wC = 0 }
+  if (SOLO_COLONY) { wS = wT = wL = wF = wR = wM = wN = wG = wB = wK = 0; wC = 1 }
+  else { wS = w[0]; wT = w[1]; wL = w[2]; wF = w[3]; wR = w[4]; wM = w[5]; wN = w[6]; wG = w[7]; wB = w[8]; wK = w[9]; wC = 0 }
   updateHud(t)
 
   // Spin, pointer tilts the whole field.
   // Creatures swim in the xy plane, so the field stops turning as the colony takes over.
-  const still3d = Math.max(0, 1 - wC - wL - wF - wR - wM - wN - wG - wB)
+  const still3d = Math.max(0, 1 - wC - wL - wF - wR - wM - wN - wG - wB - wK)
   tiltTarget.set(-pointer.y * 0.15 * still3d, pointer.x * 0.15 * still3d)
   field.rotation.y += (t * fx.spin * still3d + tiltTarget.y - field.rotation.y) * 0.05
   field.rotation.x += (tiltTarget.x - field.rotation.x) * 0.05
   // Flat projects (life grid and the other xy-plane ones) stay unrotated: the turn is cancelled as they take over.
-  const flat = Math.min(1, wL + wF + wR + wM + wN + wG + wB)
+  const flat = Math.min(1, wL + wF + wR + wM + wN + wG + wB + wK)
   field.rotation.y *= 1 - flat
   field.rotation.x *= 1 - flat
 
@@ -2335,6 +2452,7 @@ const tick = () => {
   updateNono(dt)
   updateFourier(dt)
   updateTB(dt)
+  updateKube(dt)
   // Hidden projects must not draw: a zero point size can still rasterise as a 1 px dot on some GPUs.
   points.visible = wS + wT + wC > 0.001 // sphere, torus and colony bodies share this cloud
   lifePoints.visible = wL > 0.001
@@ -2355,6 +2473,7 @@ const tick = () => {
   foTrace.visible = wG > 0.001
   tbBodies.visible = wB > 0.001
   tbTrails.visible = wB > 0.001
+  kbPoints.visible = wK > 0.001
   nonoActive.visible = wN > 0.001 && ngPhase === "solve" && nonoActive.visible
   updateCells(t)
   updateWin(t)
@@ -2421,7 +2540,7 @@ const tick = () => {
       for (const step of LINKS) {
         const j = i + step
         if (j >= COUNT) continue
-        if (wC > 0.5 || wL > 0.5 || wF > 0.5 || wR > 0.5 || wM > 0.5 || wN > 0.5 || wG > 0.5 || wB > 0.5) continue // creatures and life draw their own points, no body links
+        if (wC > 0.5 || wL > 0.5 || wF > 0.5 || wR > 0.5 || wM > 0.5 || wN > 0.5 || wG > 0.5 || wB > 0.5 || wK > 0.5) continue // creatures and life draw their own points, no body links
         const a = i * 3
         const b = j * 3
         // Long links jump across the shape (torus, mid-morph). Collapse them to a point.
