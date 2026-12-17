@@ -675,7 +675,7 @@ const reasonLine = (r) => {
 }
 
 const updateCells = (t) => {
-  if (t - cellsT < 0.3) return
+  if (t - cellsT < 0.05) return
   cellsT = t
   cellsEl.style.opacity = String(wC)
   cellsEl.style.visibility = wC < 0.02 ? "hidden" : "visible"
@@ -800,7 +800,7 @@ const openWin = (g, x, y) => {
 
 // Live while the creature lives; on death the last stats and brain stay, marked dead.
 const updateWin = (t) => {
-  if (!winName || winT >= 0 && t - winT < 0.3) return
+  if (!winName || winT >= 0 && t - winT < 0.05) return
   winT = t
   let g = -1
   for (let k = 0; k < MAX; k++) if (world.alive[k] && world.names[k] === winName) { g = k; break }

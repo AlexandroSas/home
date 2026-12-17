@@ -36,11 +36,12 @@ export const REPRO_DIST = 2.0       // mate must be this close
 export const REPRO_HUE = 0.08       // mate's colour must be within this hue gap (shades ok)
 const REPRO_COOL = 2                 // sim seconds between a parent's births
 export const MIN_BODY_R = 0.45      // smallest drawn body radius: no body shrinks under this circle
-const ACC = 10                         // steering acceleration: strong enough that outputs move bodies
+const ACC = 16                         // steering acceleration: strong enough that outputs move bodies
 const FOOD_HUE = 0.09
 const MUT_SIGMA = 0.18
 export const CARN_ODDS = 10            // attack unlocks with probability 1 / 10 per birth
 export const TRIGGER = 0.4
+const RUN_ACC = 9                    // run push along heading, per second
 const HUNT_RANGE = 2.5               // a carnivore brain looks this far for prey
 const ATK_TRIGGER = 0.15            // attack fires at a lower bar: hunting is rarer than moving
 
@@ -386,6 +387,13 @@ export function stepWorld(W, dt) {
     const acc = still ? 0.4 : 1
     let vx = (W.vx[k] + aOut[OUT.SX] * ACC * acc * dt) * damp
     let vy = (W.vy[k] + aOut[OUT.SY] * ACC * acc * dt) * damp
+    // Run: a real push along heading, strength from the run output. Still: brakes hard, so the body stops.
+    if (run) {
+      const push = Math.min(1, (aOut[OUT.RUN] - TRIGGER) / (1 - TRIGGER))
+      vx += Math.cos(W.th[k]) * RUN_ACC * push * dt
+      vy += Math.sin(W.th[k]) * RUN_ACC * push * dt
+    }
+    if (still) { vx *= Math.pow(0.8, s); vy *= Math.pow(0.8, s) }
     const sp = Math.hypot(vx, vy)
     if (sp > ms) { vx *= ms / sp; vy *= ms / sp }
     let nx = W.x[k] + vx * dt
