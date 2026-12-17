@@ -851,8 +851,8 @@ const flockStep = (dt) => {
 }
 
 // Triangles: tip ahead, base behind, oriented by heading.
-const FLOCK_L = 0.17
-const FLOCK_W = 0.065
+const FLOCK_L = 0.14
+const FLOCK_W = 0.053
 const updateFlock = (dt) => {
   if (wF > 0.001) flockStep(dt)
   for (let i = 0; i < FLOCK_N; i++) {
