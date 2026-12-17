@@ -32,7 +32,6 @@ export const EDGES = W1 + W2 + W3                          // 114 synapses drawn
 export const arena = { h: 3.8 }
 const ACC = 10                         // steering acceleration: strong enough that outputs move bodies
 const FOOD_HUE = 0.09
-const GEN_PERIOD = 10                  // sim seconds per generation: the weaker half dies, survivors breed
 const MUT_SIGMA = 0.18
 export const CARN_ODDS = 10            // attack unlocks with probability 1 / 10 per birth
 export const TRIGGER = 0.4
@@ -99,7 +98,6 @@ export function forward(w, off, x, a) {
 export function createWorld() {
   const W = {
     t: 0,
-    genT: 0,
     generation: 0,
     foodT: 0,
     alive: new Uint8Array(MAX),
@@ -266,7 +264,7 @@ function separate(W) {
 }
 
 // Generation change: the weaker half (by health) dies, survivors breed the rest up to MAX.
-function generation(W) {
+export function generation(W) {
   W.generation++
   const alive = []
   for (let k = 0; k < MAX; k++) if (W.alive[k]) alive.push(k)
@@ -288,11 +286,6 @@ const ins = new Float32Array(N_IN)
 
 export function stepWorld(W, dt) {
   W.t += dt
-  W.genT += dt
-  if (W.genT >= GEN_PERIOD) {
-    W.genT -= GEN_PERIOD
-    generation(W)
-  }
   const s = dt * 60
   const damp = Math.pow(0.96, s)
   const slow = Math.pow(0.6, s)
