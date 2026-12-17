@@ -7,6 +7,7 @@ export const MAX = 15                  // creatures alive at once, at most
 export const G = 80                    // body points per creature
 export const MAXP = MAX * G            // 1600 body points in total
 export const FOOD_MAX = 200
+export const THINK_S = 4              // sim seconds between thoughts: senses read, net runs, outputs held (about 1.3 s real)
 export const N_IN = 6                  // senses, signed to [-1, 1]: distance to closest, its hue, own speed, own health, x, y
 export const H1 = 4                    // hidden layer 1
 export const H2 = 4                    // hidden layer 2
@@ -138,6 +139,8 @@ export function createWorld() {
     repro: new Float32Array(MAX),
     snap: [],
     kids: new Int32Array(MAX),
+    think: new Float32Array(MAX), // sim seconds until the next thought
+    flash: new Float32Array(MAX), // input flash after a think, decays
     sex: new Uint8Array(MAX), // 0 female, 1 male
     uid: new Int32Array(MAX), // stable id of the creature in this slot
     tree: [], // lineage: tree[id] = {id, name, gen, sex, mom, dad} (mom/dad are ids, -1 = founder)
@@ -154,6 +157,8 @@ export function createWorld() {
 function spawnFounder(W, k) {
   W.names[k] = randName()
   W.kids[k] = 0
+  W.think[k] = Math.random() * THINK_S
+  W.flash[k] = 0
   W.sex[k] = Math.random() < 0.5 ? 0 : 1
   W.uid[k] = W.tree.length
   W.tree.push({ id: W.uid[k], name: W.names[k], gen: W.generation, sex: W.sex[k], mom: -1, dad: -1 })
@@ -199,6 +204,8 @@ function spawnChild(W, mo, fa) {
   W.gen[s] = W.generation
   W.names[s] = W.names[mo] + "-" + (++W.kids[mo])
   W.kids[s] = 0
+  W.think[s] = 0
+  W.flash[s] = 0
   W.sex[s] = Math.random() < 0.5 ? 0 : 1
   W.uid[s] = W.tree.length
   W.tree.push({ id: W.uid[s], name: W.names[s], gen: W.generation, sex: W.sex[s], mom: W.uid[mo], dad: W.uid[fa] })
@@ -319,6 +326,8 @@ function restore(W, c, s, sigma) {
   W.carn[c] = s.carn
   W.gen[c] = W.generation
   W.kids[c] = sigma > 0 ? 0 : s.kids
+  W.think[c] = 0
+  W.flash[c] = 0
   W.sex[c] = sigma > 0 ? (Math.random() < 0.5 ? 0 : 1) : s.sex
   W.names[c] = sigma > 0 ? s.name + "-" + (++s.kids) : s.name
   W.uid[c] = sigma > 0 ? W.tree.length : s.uid
@@ -358,6 +367,14 @@ export function stepWorld(W, dt) {
     const st = statsOf(W.spread[k])
     const sp0 = Math.hypot(W.vx[k], W.vy[k])
 
+    // Think: every THINK_S the creature reads its senses and runs the net. In between, the last
+    // inputs and outputs hold. Inputs flash on each think so the brain shows when it reasons.
+    W.think[k] -= dt
+    const tick = W.think[k] <= 0
+    if (tick) W.think[k] += THINK_S
+    W.flash[k] *= Math.exp(-3 * dt)
+    if (tick) {
+    W.flash[k] = 1
     // Senses: nearest other creature or food.
     let best = Infinity
     let bestHue = 0
@@ -381,7 +398,8 @@ export function stepWorld(W, dt) {
 
     forward(W.net, k * NW, ins, aAct)
     for (let n = 0; n < NEURONS; n++) W.acts[k * NEURONS + n] = aAct[n]
-    for (let o = 0; o < N_OUT; o++) aOut[o] = aAct[N_IN + H1 + H2 + o]
+    }
+    for (let o = 0; o < N_OUT; o++) aOut[o] = W.acts[k * NEURONS + OUT_BASE + o]
 
     // Movement: steer, stay still, run.
     const still = aOut[OUT.STILL] > TRIGGER

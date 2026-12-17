@@ -422,6 +422,7 @@ const updateNet = () => {
       const mag = Math.abs(a)
       let gate = 1
       let flash = 0
+      if (n < N_IN) flash = world.flash[g] * 0.9 // inputs flash when the creature thinks
       if (n >= OUT_BASE) {
         const o = n - OUT_BASE
         if (o === OUT.ATTACK && !world.carn[g]) gate = 0.2 // locked until carnivory
