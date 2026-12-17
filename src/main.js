@@ -277,6 +277,7 @@ let wT = 0                             // weight of torus
 let wC = 0                             // weight of creatures
 let wL = 0                             // weight of the game of life
 let wF = 0                             // weight of the flock
+let wR = 0                             // weight of reaction-diffusion
 
 // Per-creature pose, written once per frame.
 const cX = new Float32Array(NC)
@@ -391,7 +392,7 @@ const blendHome = (t) => {
     aColor[k] = colA[k] * wS + colB[k] * wT + colC[g * 3] * cFade[g] * wCg
     aColor[k + 1] = colA[k + 1] * wS + colB[k + 1] * wT + colC[g * 3 + 1] * cFade[g] * wCg
     aColor[k + 2] = colA[k + 2] * wS + colB[k + 2] * wT + colC[g * 3 + 2] * cFade[g] * wCg
-    aSize[i] = (base * Math.max(0, 1 - wC - wL - wF) + base * wCg * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wCg)
+    aSize[i] = (base * Math.max(0, 1 - wC - wL - wF - wR) + base * wCg * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wCg)
   }
 }
 
@@ -511,10 +512,10 @@ resize()
 
 // ---------- Scroll: project switch ----------
 const track = document.querySelector('#track')
-const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-3'), document.querySelector('#copy-4'), document.querySelector('#copy-5')]
+const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-3'), document.querySelector('#copy-4'), document.querySelector('#copy-5'), document.querySelector('#copy-6')]
 const dots = [...document.querySelectorAll('#dots button')]
 const scrollMax = () => Math.max(1, track.offsetHeight - window.innerHeight)
-const P_AT = [0.03, 0.26, 0.5, 0.73, 0.96] // scroll position of each project
+const P_AT = [0.025, 0.21, 0.395, 0.58, 0.765, 0.96] // scroll position of each project
 dots.forEach((btn, idx) => {
   btn.addEventListener('click', () => window.scrollTo({ top: P_AT[idx] * scrollMax(), behavior: 'smooth' }))
 })
@@ -532,7 +533,7 @@ const dotIdx = (m) => Math.round(m)
 
 // Copy and dots follow the three weights, so text crossfades with the points.
 const applyCopy = (m) => {
-  const w = [0, 1, 2, 3, 4].map((i) => Math.max(0, 1 - Math.abs(m - i)))
+  const w = [0, 1, 2, 3, 4, 5].map((i) => Math.max(0, 1 - Math.abs(m - i)))
   copies.forEach((el, idx) => {
     el.style.opacity = String(w[idx])
     el.style.transform = `translateY(${((1 - w[idx]) * 18).toFixed(1)}px)`
@@ -877,6 +878,116 @@ const updateFlock = (dt) => {
   flockGeo.attributes.color.needsUpdate = true
 }
 
+// ---------- Project 06: reaction-diffusion (Gray-Scott). Two chemicals on a torus, one equation ----------
+const RD_N = 100
+const RD_EXT = 4.6
+const RD_CELL = (2 * RD_EXT) / RD_N
+const RD_DU = 0.16                     // diffusion of U
+const RD_DV = 0.08                     // diffusion of V
+const RD_K = 0.06                      // kill rate
+const RD_STEPS = 4                     // simulation steps per frame
+let rdU = new Float32Array(RD_N * RD_N)
+let rdV = new Float32Array(RD_N * RD_N)
+let rdU2 = new Float32Array(RD_N * RD_N)
+let rdV2 = new Float32Array(RD_N * RD_N)
+const rdPos = new Float32Array(RD_N * RD_N * 3)
+const rdCol = new Float32Array(RD_N * RD_N * 3)
+const rdSize = new Float32Array(RD_N * RD_N)
+for (let i = 0; i < RD_N * RD_N; i++) {
+  rdPos[i * 3] = ((i % RD_N) - RD_N / 2 + 0.5) * RD_CELL
+  rdPos[i * 3 + 1] = (((i / RD_N) | 0) - RD_N / 2 + 0.5) * RD_CELL
+}
+const rdGeo = new THREE.BufferGeometry()
+rdGeo.setAttribute("position", new THREE.BufferAttribute(rdPos, 3).setUsage(THREE.DynamicDrawUsage))
+rdGeo.setAttribute("aColor", new THREE.BufferAttribute(rdCol, 3).setUsage(THREE.DynamicDrawUsage))
+rdGeo.setAttribute("aSize", new THREE.BufferAttribute(rdSize, 1).setUsage(THREE.DynamicDrawUsage))
+const rdPoints = new THREE.Points(rdGeo, pointMat)
+field.add(rdPoints)
+
+let rdT = 0
+// Start: U full everywhere, V in a few random blobs.
+const rdSeed = () => {
+  rdU.fill(1)
+  rdV.fill(0)
+  for (let b = 0; b < 14; b++) {
+    const cx = (Math.random() * RD_N) | 0
+    const cy = (Math.random() * RD_N) | 0
+    const r = 2 + ((Math.random() * 4) | 0)
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (dx * dx + dy * dy > r * r) continue
+        const idx = ((cy + dy + RD_N * 4) % RD_N) * RD_N + ((cx + dx + RD_N * 4) % RD_N)
+        rdU[idx] = 0.5
+        rdV[idx] = 1
+      }
+    }
+  }
+}
+rdSeed()
+
+const rdStep = () => {
+  const N = RD_N
+  // Feed drifts slowly: the pattern changes kind (spots, stripes, moving cells) over time.
+  const F = 0.037 + 0.012 * Math.sin(rdT * 0.07)
+  for (let y = 0; y < N; y++) {
+    const ym = ((y - 1 + N) % N) * N
+    const yp = ((y + 1) % N) * N
+    const yc = y * N
+    for (let x = 0; x < N; x++) {
+      const xm = (x - 1 + N) % N
+      const xp = (x + 1) % N
+      const i = yc + x
+      const u = rdU[i]
+      const v = rdV[i]
+      // Laplacian: 0.2 for the four neighbours, 0.05 for the diagonals, minus the centre.
+      const lapU = 0.2 * (rdU[ym + x] + rdU[yp + x] + rdU[yc + xm] + rdU[yc + xp]) + 0.05 * (rdU[ym + xm] + rdU[ym + xp] + rdU[yp + xm] + rdU[yp + xp]) - u
+      const lapV = 0.2 * (rdV[ym + x] + rdV[yp + x] + rdV[yc + xm] + rdV[yc + xp]) + 0.05 * (rdV[ym + xm] + rdV[ym + xp] + rdV[yp + xm] + rdV[yp + xp]) - v
+      const uvv = u * v * v
+      rdU2[i] = Math.min(1, Math.max(0, u + RD_DU * lapU - uvv + F * (1 - u)))
+      rdV2[i] = Math.min(1, Math.max(0, v + RD_DV * lapV + uvv - (F + RD_K) * v))
+    }
+  }
+  const tu = rdU; rdU = rdU2; rdU2 = tu
+  const tv = rdV; rdV = rdV2; rdV2 = tv
+}
+
+// Paint: seed V in a disc under the pointer.
+const rdPaint = (local) => {
+  const gx = Math.floor(local.x / RD_CELL + RD_N / 2)
+  const gy = Math.floor(local.y / RD_CELL + RD_N / 2)
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      if (dx * dx + dy * dy > 4) continue
+      const idx = ((gy + dy + RD_N * 4) % RD_N) * RD_N + ((gx + dx + RD_N * 4) % RD_N)
+      rdU[idx] = 0.5
+      rdV[idx] = 1
+    }
+  }
+}
+
+const updateRD = (dt) => {
+  if (wR > 0.001) {
+    rdT += dt
+    for (let s = 0; s < RD_STEPS; s++) rdStep()
+    if (lifeDown && toPlane()) rdPaint(field.worldToLocal(hit.clone()))
+    let sum = 0
+    for (let i = 0; i < RD_N * RD_N; i++) sum += rdV[i]
+    if (sum / (RD_N * RD_N) < 0.004) rdSeed() // chemical died out: seed again
+  }
+  for (let i = 0; i < RD_N * RD_N; i++) {
+    // V sits mostly below 0.5: stretch it so patterns read, and keep empty ground nearly invisible.
+    const v = Math.min(1, rdV[i] * 2.2)
+    rdSize[i] = wR * (0.15 + 2.6 * v * v)
+    tmp.setHSL(hueOf(0.3 + 0.4 * v), palette.sat, 0.1 + 0.65 * v)
+    rdCol[i * 3] = tmp.r * wR
+    rdCol[i * 3 + 1] = tmp.g * wR
+    rdCol[i * 3 + 2] = tmp.b * wR
+  }
+  rdGeo.attributes.position.needsUpdate = true
+  rdGeo.attributes.aColor.needsUpdate = true
+  rdGeo.attributes.aSize.needsUpdate = true
+}
+
 // ---------- Cell menu: names, stats, live brain and reasoning of one creature ----------
 const cellsEl = document.querySelector("#cells")
 const cellsList = document.querySelector("#cells-list")
@@ -1181,12 +1292,12 @@ const tick = () => {
     addRipple({ x: 0, y: 0, z: 0 }, t) // shockwave from the centre on every switch
   }
   const w = applyCopy(mix)
-  wS = w[0]; wT = w[1]; wC = w[2]; wL = w[3]; wF = w[4]
+  wS = w[0]; wT = w[1]; wC = w[2]; wL = w[3]; wF = w[4]; wR = w[5]
   updateHud(t)
 
   // Spin, pointer tilts the whole field.
   // Creatures swim in the xy plane, so the field stops turning as the colony takes over.
-  const still3d = Math.max(0, 1 - wC - wL - wF)
+  const still3d = Math.max(0, 1 - wC - wL - wF - wR)
   tiltTarget.set(-pointer.y * 0.15 * still3d, pointer.x * 0.15 * still3d)
   field.rotation.y += (t * fx.spin * still3d + tiltTarget.y - field.rotation.y) * 0.05
   field.rotation.x += (tiltTarget.x - field.rotation.x) * 0.05
@@ -1215,11 +1326,13 @@ const tick = () => {
   updateFood()
   updateLife(dt)
   updateFlock(dt)
+  updateRD(dt)
   // Hidden projects must not draw: a zero point size can still rasterise as a 1 px dot on some GPUs.
   points.visible = wS + wT > 0.001
   lifePoints.visible = wL > 0.001
   lifeLines.visible = wL > 0.001
   flockMesh.visible = wF > 0.001
+  rdPoints.visible = wR > 0.001
   updateCells(t)
   updateWin(t)
   pointGeo.attributes.aColor.needsUpdate = true
@@ -1284,7 +1397,7 @@ const tick = () => {
       for (const step of LINKS) {
         const j = i + step
         if (j >= COUNT) continue
-        if (wC > 0.5 || wL > 0.5 || wF > 0.5) continue // creatures and life draw their own points, no body links
+        if (wC > 0.5 || wL > 0.5 || wF > 0.5 || wR > 0.5) continue // creatures and life draw their own points, no body links
         const a = i * 3
         const b = j * 3
         // Long links jump across the shape (torus, mid-morph). Collapse them to a point.
