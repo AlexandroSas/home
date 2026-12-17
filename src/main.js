@@ -190,9 +190,8 @@ const raycaster = new THREE.Raycaster()
 const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)
 const hit = new THREE.Vector3()
 const cursor = new THREE.Vector3(1e6, 1e6, 1e6)
-const ripple = new THREE.Vector3()
+const ripples = [] // {x, y, z, t}: one shell per click, all live at once
 let hasPointer = false
-let rippleT = -1e3
 
 const toPlane = () => {
   raycaster.setFromCamera(pointer, camera)
@@ -208,9 +207,9 @@ window.addEventListener('pointerdown', (e) => {
   if (e.target.closest && e.target.closest('#fx')) return // panel clicks do not ripple
   pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1)
   if (toPlane()) {
-    ripple.copy(hit)
-    field.worldToLocal(ripple)
-    rippleT = clock.elapsedTime
+    const p = field.worldToLocal(hit.clone())
+    ripples.push({ x: p.x, y: p.y, z: p.z, t: clock.elapsedTime })
+    if (ripples.length > 10) ripples.shift()
   }
 })
 
@@ -246,8 +245,9 @@ const tick = () => {
     cursor.set(1e6, 1e6, 1e6)
   }
 
-  const rippleR = (t - rippleT) * fx.rippleSpeed
-  const rippleOn = t - rippleT < RIPPLE_LIFE
+  for (let r = ripples.length - 1; r >= 0; r--) {
+    if (t - ripples[r].t > RIPPLE_LIFE) ripples.splice(r, 1)
+  }
 
   for (let k = 0; k < COUNT * 3; k += 3) {
     const i = k / 3
@@ -272,11 +272,12 @@ const tick = () => {
       vz += dz * fx.pull * f * s
     }
 
-    // Click ripple: travelling shell pushes points outward.
-    if (rippleOn) {
-      const rx = px - ripple.x
-      const ry = py - ripple.y
-      const rz = pz - ripple.z
+    // Click ripples: each travelling shell pushes points outward.
+    for (const rp of ripples) {
+      const rippleR = (t - rp.t) * fx.rippleSpeed
+      const rx = px - rp.x
+      const ry = py - rp.y
+      const rz = pz - rp.z
       const dist = Math.sqrt(rx * rx + ry * ry + rz * rz) + 1e-6
       const diff = (dist - rippleR) / RIPPLE_WIDTH
       if (Math.abs(diff) < 1) {

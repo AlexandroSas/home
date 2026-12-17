@@ -87,9 +87,9 @@ function demo(id, frame, { animate = false, pointer = false, click = false } = {
   if (click) {
     canvas.addEventListener('pointerdown', (e) => {
       const r = canvas.getBoundingClientRect()
-      d.ox = e.clientX - r.left
-      d.oy = e.clientY - r.top
-      d.t0 = d.t
+      d.ripples = d.ripples || []
+      d.ripples.push({ x: e.clientX - r.left, y: e.clientY - r.top, t0: d.t })
+      if (d.ripples.length > 10) d.ripples.shift()
       if (!d.animate) d.draw()
     })
   }
@@ -465,23 +465,21 @@ demo('c-ray', (d) => {
   ctx.fillText(`${i18n.t('cv.hit')} (${hx.toFixed(2)}, ${hy.toFixed(2)}, 0)   ${i18n.t('cv.move')}`, 12, h - 12)
 }, { pointer: true })
 
-// ---------- 08: Click ripple shell ----------
+// ---------- 08: Click ripple shells (several at once) ----------
 demo('c-ripple', (d) => {
-  const { ctx, w, h, t, t0 } = d
-  const cx = d.ox ?? w / 2   // ripple starts where the user clicked
-  const cy = d.oy ?? h / 2
+  const { ctx, w, h, t } = d
   const m = Math.min(w, h)
   const U = m * 0.22      // shell speed, px per second
   const WID = m * 0.14    // shell width, px
   const K = 10            // kick strength, px
-  const age = t - t0
-  const live = age < 3.5
-  const Rr = U * age
+  const LIFE = 3.5
+  const shells = (d.ripples || []).filter((rp) => t - rp.t0 < LIFE)
+  d.ripples = shells
 
-  if (live) {
+  for (const rp of shells) {
     ctx.strokeStyle = RGB('accent', 0.3)
     ctx.beginPath()
-    ctx.arc(cx, cy, Rr, 0, Math.PI * 2)
+    ctx.arc(rp.x, rp.y, U * (t - rp.t0), 0, Math.PI * 2)
     ctx.stroke()
   }
 
@@ -489,24 +487,34 @@ demo('c-ripple', (d) => {
   const rows = 20
   for (let c = 0; c < cols; c++) {
     for (let r = 0; r < rows; r++) {
-      const x = (w * (c + 0.5)) / cols
-      const y = (h * (r + 0.5)) / rows
-      const dx = x - cx
-      const dy = y - cy
-      const dist = Math.hypot(dx, dy) + 1e-6
-      const diff = (dist - Rr) / WID
-      let kick = 0
-      if (live && Math.abs(diff) < 1) kick = Math.cos((diff * Math.PI) / 2) * K
-      ctx.fillStyle = kick > 0.5 ? COL.warm : RGB('accent', 0.45)
+      const x0 = (w * (c + 0.5)) / cols
+      const y0 = (h * (r + 0.5)) / rows
+      let x = x0
+      let y = y0
+      let kickSum = 0
+      for (const rp of shells) {
+        const Rr = U * (t - rp.t0)
+        const dx = x0 - rp.x
+        const dy = y0 - rp.y
+        const dist = Math.hypot(dx, dy) + 1e-6
+        const diff = (dist - Rr) / WID
+        if (Math.abs(diff) < 1) {
+          const kick = Math.cos((diff * Math.PI) / 2) * K
+          x += (dx / dist) * kick
+          y += (dy / dist) * kick
+          kickSum += Math.abs(kick)
+        }
+      }
+      ctx.fillStyle = kickSum > 0.5 ? COL.warm : RGB('accent', 0.45)
       ctx.beginPath()
-      ctx.arc(x + (dx / dist) * kick, y + (dy / dist) * kick, 1.4 + Math.abs(kick) * 0.08, 0, Math.PI * 2)
+      ctx.arc(x, y, 1.4 + kickSum * 0.08, 0, Math.PI * 2)
       ctx.fill()
     }
   }
 
   ctx.font = FONT
   ctx.fillStyle = COL.text
-  ctx.fillText(live ? `${i18n.t('cv.shell')} ${Rr.toFixed(0)} px` : i18n.t('cv.fire'), 12, h - 12)
+  ctx.fillText(shells.length ? `${i18n.t('cv.shell')} × ${shells.length}` : i18n.t('cv.fire'), 12, h - 12)
 }, { animate: true, click: true })
 
 // Tilt is off by default. Turn on with tilt.attach() in the console.
