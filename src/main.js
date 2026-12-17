@@ -1066,6 +1066,7 @@ let mzHold = 0
 let mzLoops = 0
 let mzDeg = new Uint8Array(MZ_V)
 let mzHudT = 0
+let mzDim = 0                        // 0 to 1: how far off-path points have faded during the solve
 
 const mzDegree = (i) => {
   let d = 0
@@ -1102,6 +1103,7 @@ const mzSeed = () => {
   mzNext = 0
   mzLast = -1
   mzLoops = 0
+  mzDim = 0
   mzPhase = 'build'
 }
 mzSeed()
@@ -1142,6 +1144,7 @@ const updateMaze = (dt) => {
       }
     } else {
       mzHead += dt * MZ_PATH_SPEED
+      mzDim = Math.min(1, mzDim + dt * 0.4) // slow fade: about 2.5 s to full dim
       if (mzHead >= mzPath.length) {
         mzHold += dt
         if (mzHold > 2.5) mzSeed()
@@ -1178,7 +1181,7 @@ const updateMaze = (dt) => {
     if (inPath[i] >= 0 && inPath[i] <= mzHead) { r = 0.3; g = 1.0; b = 0.9; size = 2.2 }
     if (mzPhase === 'solve' && Math.abs(inPath[i] - mzHead) < 1.5 && inPath[i] >= 0) { r = 1; g = 1; b = 1; size = 3 }
     // Solving: off-path points dim so the path reads.
-    if (mzPhase === "solve" && inPath[i] < 0) { r *= 0.3; g *= 0.3; b *= 0.3; size *= 0.6 }
+    if (mzPhase === "solve" && inPath[i] < 0) { const k = 1 - 0.7 * mzDim; r *= k; g *= k; b *= k; size *= 1 - 0.4 * mzDim }
     if (i === mzStart || i === mzGoal) { r = 1; g = 1; b = 1; size = 2.6 } // entrance and exit
     mzCellCol[i * 3] = r * wM
     mzCellCol[i * 3 + 1] = g * wM
