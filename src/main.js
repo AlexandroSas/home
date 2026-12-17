@@ -1212,12 +1212,12 @@ const NG_N = 17
 const NG_SP = 0.27                     // spacing between cell centres
 const NG_OX = 0.9                      // shift right: row clues stay clear of the title
 const NG_SHAPE_S = 0.82                // shapes use 82% of the grid: a margin around the image
-const NG_LINES_PER_FRAME = 2
+const NG_LINE_TIME = 0.4               // seconds per solver line, so the steps can be followed
 const NG_V = NG_N * NG_N
 const NG_T_IMAGE = 3.0                 // seconds showing the picture
 const NG_T_CLUES = 1.6                 // seconds the picture turns into clues
 const NG_T_HOLD = 3.5                  // seconds showing the solved picture
-const NG_T_POP = 0.3                   // seconds a newly determined cell takes to pop in
+const NG_T_POP = 0.6                   // seconds a newly determined cell takes to pop in
 const ngX = (i) => (i % NG_N - (NG_N - 1) / 2) * NG_SP + NG_OX
 const ngY = (i) => ((NG_N - 1) / 2 - ((i / NG_N) | 0)) * NG_SP
 const ngHalf = (NG_N * NG_SP) / 2
@@ -1308,6 +1308,7 @@ let ngPhase = "image"                  // image -> clues -> solve -> hold -> ima
 let ngPhaseT = 0
 let ngTime = 0
 let ngActive = -1                      // line being solved: 0..NG_N-1 rows, NG_N.. cols
+let ngSolveT = 0                       // time since the last solver line
 
 // Clue dots: row clues left of the grid, column clues above it. Each dot takes its run's hue.
 const ngClueMax = 2 * NG_V
@@ -1459,7 +1460,7 @@ const ngSolveOne = () => {
   }
 }
 
-const setPhase = (p) => { ngPhase = p; ngPhaseT = 0 }
+const setPhase = (p) => { ngPhase = p; ngPhaseT = 0; ngSolveT = 0 }
 
 // Position the highlight segment on the active row or column.
 const updateHighlight = (on) => {
@@ -1487,7 +1488,8 @@ const updateNono = (dt) => {
     if (ngPhase === "image" && ngPhaseT > NG_T_IMAGE) setPhase("clues")
     else if (ngPhase === "clues" && ngPhaseT > NG_T_CLUES) setPhase("solve")
     else if (ngPhase === "solve") {
-      for (let s = 0; s < NG_LINES_PER_FRAME && !ngDone; s++) ngSolveOne()
+      ngSolveT += dt
+      while (ngSolveT >= NG_LINE_TIME && !ngDone) { ngSolveT -= NG_LINE_TIME; ngSolveOne() }
       if (ngDone) setPhase("hold")
     } else if (ngPhase === "hold" && ngPhaseT > NG_T_HOLD) ngNewPuzzle()
   }
