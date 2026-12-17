@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+    <meta name="description" content="The Rubik's cube: how the cube is modelled, the move notation, how the scramble works, and how the solver in this project undoes moves. Plus the layer-by-layer method people use." />
+    <title>The Rubik's cube, explained · Cool Stuff</title>
+  </head>
+  <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
+
+    <div class="mx-auto grid max-w-6xl gap-10 px-6 py-10 md:grid-cols-[200px_1fr] md:px-10">
+
+      <!-- SIDEBAR -->
+      <aside class="md:sticky md:top-10 md:self-start">
+        <div class="flex items-center justify-between gap-4">
+          <a href="index.html" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
+          <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
+        </div>
+        <div class="mt-3">
+          <select data-setting="theme" class="select select-sm w-full" aria-label="Theme">
+                <option value="violet">Violet &amp; gold</option>
+                <option value="ocean">Ocean &amp; coral</option>
+                <option value="forest">Forest &amp; mint</option>
+                <option value="contrast">High contrast</option>
+                <option value="crimson">Crimson &amp; silver</option>
+                <option value="indigo">Indigo &amp; rose</option>
+              </select>
+              <select data-setting="cvd" class="select select-sm w-full" aria-label="Colour vision">
+                <option value="none">Colour vision: normal</option>
+                <option value="protanopia">Protanopia (red-blind)</option>
+                <option value="deuteranopia">Deuteranopia (green-blind)</option>
+                <option value="tritanopia">Tritanopia (blue-blind)</option>
+                <option value="achromatopsia">Greyscale</option>
+              </select>
+        </div>
+        <p class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <nav class="mt-3 flex flex-col gap-1 text-sm">
+          <a href="#t1" class="navlink">01 The cube</a>
+          <a href="#t2" class="navlink">02 Notation</a>
+          <a href="#t3" class="navlink">03 The model</a>
+          <a href="#t4" class="navlink">04 Scramble</a>
+          <a href="#t5" class="navlink">05 Solve here</a>
+          <a href="#t6" class="navlink">06 Layer method</a>
+          <a href="#t7" class="navlink">07 Limits</a>
+        </nav>
+      </aside>
+
+      <!-- CONTENT -->
+      <article class="min-w-0 space-y-28">
+
+        <header class="space-y-4">
+          <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Explainer · project 10</p>
+          <h1 class="text-4xl md:text-6xl font-bold tracking-tight">The Rubik's cube, explained</h1>
+          <p class="max-w-2xl leading-relaxed text-gray-300">
+            A cube is 27 small blocks, called cubies. Turning one face moves nine blocks at once. This page
+            explains the cube, the move notation, how this project models it, and how the solver works. The
+            solver here undoes the moves you made. It is not a general solver. The last section describes the
+            layer-by-layer method people use from any starting state.
+          </p>
+        </header>
+
+        <!-- 01 THE CUBE -->
+        <section id="t1" class="space-y-6">
+          <div>
+            <p class="step-label">Step 01</p>
+            <h2 class="mt-2 text-3xl font-semibold">The cube</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              A standard cube is a 3 × 3 × 3 grid. The centre of each face is fixed relative to the others, so it
+              shows one colour forever. The 8 corner cubies carry 3 stickers each, the 12 edge cubies carry 2,
+              and the 6 centres carry 1. That gives 54 stickers in six colours, nine per colour.
+            </p>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span class="card-title">8 corners</span><span class="card-text">3 stickers each, at the eight vertices.</span></li>
+            <li class="card"><span class="card-title">12 edges</span><span class="card-text">2 stickers each, between two corners.</span></li>
+            <li class="card"><span class="card-title">6 centres</span><span class="card-text">1 sticker each. They define the colour of each face.</span></li>
+            <li class="card"><span class="card-title">About 4.3 × 10¹⁹</span><span class="card-text">Reachable arrangements of a solved-start cube.</span></li>
+          </ul>
+        </section>
+
+        <!-- 02 NOTATION -->
+        <section id="t2" class="space-y-6">
+          <div>
+            <p class="step-label">Step 02</p>
+            <h2 class="mt-2 text-3xl font-semibold">Notation</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Every move names a face as seen from the front of the cube. A bare letter is a clockwise quarter turn
+              of that face. A trailing apostrophe is counter-clockwise. A trailing 2 is a half turn.
+            </p>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span class="card-title">U · D</span><span class="card-text">Up (top) and down (bottom).</span></li>
+            <li class="card"><span class="card-title">L · R</span><span class="card-text">Left and right.</span></li>
+            <li class="card"><span class="card-title">F · B</span><span class="card-text">Front and back.</span></li>
+            <li class="card"><span class="card-title">X′ and X2</span><span class="card-text">Counter-clockwise quarter turn, and half turn of face X.</span></li>
+          </ul>
+          <p class="leading-relaxed text-gray-300">
+            The face buttons in the panel make a clockwise quarter turn. Scramble and Solve use both directions.
+          </p>
+        </section>
+
+        <!-- 03 THE MODEL -->
+        <section id="t3" class="space-y-6">
+          <div>
+            <p class="step-label">Step 03</p>
+            <h2 class="mt-2 text-3xl font-semibold">The model in this project</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              The cube is stored as 27 cubies. Each cubie has a home position on the 3 × 3 × 3 grid, a current
+              position, and a 3 × 3 rotation matrix. A face turn picks every cubie whose current position lies on
+              that layer, then rotates each one a quarter turn about the face axis. Its position and matrix both
+              update. The stickers are drawn from those values, so the picture always matches the model.
+            </p>
+          </div>
+          <p class="leading-relaxed text-gray-300">
+            The model is pure data, with no rendering. The same code runs in a node test that checks four quarter
+            turns return to the start, and that a sequence followed by its inverse restores the cube.
+          </p>
+        </section>
+
+        <!-- 04 SCRAMBLE -->
+        <section id="t4" class="space-y-6">
+          <div>
+            <p class="step-label">Step 04</p>
+            <h2 class="mt-2 text-3xl font-semibold">Scramble</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Scramble plays 20 random face turns. Each turn picks one of the six faces and a direction at random.
+              A face is never turned twice in a row, because two turns of the same face in a row are one turn in
+              disguise and would waste a move. The moves are added to the history, so you can undo them.
+            </p>
+          </div>
+        </section>
+
+        <!-- 05 SOLVE HERE -->
+        <section id="t5" class="space-y-6">
+          <div>
+            <p class="step-label">Step 05</p>
+            <h2 class="mt-2 text-3xl font-semibold">How Solve works here</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Solve does not analyse the cube. It keeps a list of every move since the last solve, from your face
+              turns and from Scramble. Solve takes that list and plays the inverse of each move, in reverse order.
+              A quarter turn's inverse is the same face in the opposite direction. The inverse of a sequence is the
+              reversed list with each move inverted. Playing it returns the cube to its starting state.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">(m_1, m_2, \dots, m_n)^{-1} = (m_n^{-1}, \dots, m_2^{-1}, m_1^{-1})</div><p class="tex-say">The inverse of a move sequence: reverse the order, invert each move.</p></div>
+          </div>
+          <p class="leading-relaxed text-gray-300">
+            This only works from a state the app already knows. If you scramble the cube by hand in the real world
+            and copy the moves in, Solve will undo them. From a random real cube with no history, it cannot help.
+            That needs a general solver, which this version does not include.
+          </p>
+        </section>
+
+        <!-- 06 LAYER METHOD -->
+        <section id="t6" class="space-y-6">
+          <div>
+            <p class="step-label">Step 06</p>
+            <h2 class="mt-2 text-3xl font-semibold">The layer-by-layer method</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              This is the beginner method people use on a real cube from any state. It is not implemented in this
+              project. It solves one layer at a time and uses short move sequences, called algorithms, that change
+              only a few pieces at once. Each step below keeps the earlier steps intact.
+            </p>
+          </div>
+          <ol class="space-y-4 text-gray-300">
+            <li><span class="card-title">1 · White cross.</span> Place the four white edges on the bottom face so each matches its centre colour.</li>
+            <li><span class="card-title">2 · White corners.</span> Move each white corner under its matching position, then turn it into place with a repeated sequence.</li>
+            <li><span class="card-title">3 · Middle layer.</span> Insert the four edges of the middle layer, using a sequence that brings each edge up and out of the way.</li>
+            <li><span class="card-title">4 · Yellow cross.</span> On the top face, make a cross. Repeat one sequence until the pattern is a dot, an L, a line, then a cross.</li>
+            <li><span class="card-title">5 · Yellow edges.</span> Put the four yellow edges in the right places with a sequence that swaps two at a time.</li>
+            <li><span class="card-title">6 · Yellow corners.</span> Move each corner to its place, then twist each corner in place until the top face is one colour.</li>
+          </ol>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">R\,U\,R'\,U'</div><p class="tex-say">A common short sequence. Repeated, it cycles pieces on the top layer.</p></div>
+          </div>
+          <p class="leading-relaxed text-gray-300">
+            Each algorithm is written once and reused. The method is slow, about 100 moves, but each step is
+            simple to check by eye.
+          </p>
+        </section>
+
+        <!-- 07 LIMITS -->
+        <section id="t7" class="space-y-6">
+          <div>
+            <p class="step-label">Step 07</p>
+            <h2 class="mt-2 text-3xl font-semibold">Limits</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Solve here replays your history, so it is always correct for a cube the app turned. It cannot solve a
+              state it did not reach. A general solver, such as the two-phase method, finds a short solution from
+              any state. Every cube can be solved in at most 26 quarter turns, or 20 half-turn moves. Adding that
+              solver is the next step if the project should solve any cube.
+            </p>
+          </div>
+        </section>
+
+      </article>
+    </div>
+
+    <script type="module" src="./src/docs.js"></script>
+  </body>
+</html>

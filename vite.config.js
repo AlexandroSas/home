@@ -25,6 +25,7 @@ export default defineConfig({
         docsLsystem: page('./docs-lsystem.html'),
         docsFourier: page('./docs-fourier.html'),
         docsThreebody: page('./docs-threebody.html'),
+        docsRubik: page('./docs-rubik.html'),
       },
     },
   },
