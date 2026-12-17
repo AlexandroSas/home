@@ -240,6 +240,7 @@ pre code {
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(0, 0, 0, 0.35);
   overflow: hidden;
+  overflow: clip; /* clip cannot be scrolled by focus or scrollIntoView */
 }
 .demo-head {
   display: flex;
