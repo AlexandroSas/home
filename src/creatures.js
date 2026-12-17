@@ -35,6 +35,7 @@ const GEN_PERIOD = 10                  // sim seconds per generation: the weaker
 const MUT_SIGMA = 0.18
 export const CARN_ODDS = 10            // attack unlocks with probability 1 / 10 per birth
 export const TRIGGER = 0.4
+const BITE_GAP = 0.35                // bite reaches this far past body contact
 const ATK_TRIGGER = 0.15            // attack fires at a lower bar: hunting is rarer than moving
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
@@ -125,6 +126,9 @@ export function createWorld() {
     births: 0,
     deaths: 0,
     kills: 0,
+    hits: 0,
+    biteTo: new Int32Array(MAX).fill(-1),
+    biteT: new Float32Array(MAX),
     carnUnlocks: 0,
   }
   for (let k = 0; k < 10; k++) spawnFounder(W, k)
@@ -354,19 +358,22 @@ export function stepWorld(W, dt) {
 
     // Attack: carnivores only. Hit the nearest creature in reach and feed on it.
     if (W.carn[k] && aOut[OUT.ATTACK] > ATK_TRIGGER) {
-      const reach = 0.9 + 0.5 * st.size
+      // Reach is body contact plus a bite gap: bodies are kept apart, so reach must cover that.
       let tgt = -1
-      let td = reach
+      let best = Infinity
       for (let j = 0; j < MAX; j++) {
         if (j === k || !W.alive[j]) continue
-        const d = Math.hypot(W.x[j] - nx, W.y[j] - ny)
-        if (d < td) { td = d; tgt = j }
+        const gap = Math.hypot(W.x[j] - nx, W.y[j] - ny) - (reach(W, k) + reach(W, j))
+        if (gap < BITE_GAP && gap < best) { best = gap; tgt = j }
       }
       if (tgt >= 0) {
         const hit = 28 * st.strength * dt
         W.hp[tgt] -= hit
+        W.hits++
         W.lastHit[tgt] = k
         W.hp[k] = Math.min(st.hpMax, W.hp[k] + hit * 0.7)
+        W.biteTo[k] = tgt
+        W.biteT[k] = W.t
       }
     }
 
