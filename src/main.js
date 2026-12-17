@@ -977,11 +977,11 @@ const updateRD = (dt) => {
   for (let i = 0; i < RD_N * RD_N; i++) {
     // V sits mostly below 0.5: stretch it so patterns read, and keep empty ground nearly invisible.
     const v = Math.min(1, rdV[i] * 2.2)
-    rdSize[i] = wR * (0.15 + 2.6 * v * v)
+    rdSize[i] = wR * (0.15 + 2.6 * v * v) * lifeMask[i] // same radial mask as project 04
     tmp.setHSL(hueOf(0.3 + 0.4 * v), palette.sat, 0.1 + 0.65 * v)
-    rdCol[i * 3] = tmp.r * wR
-    rdCol[i * 3 + 1] = tmp.g * wR
-    rdCol[i * 3 + 2] = tmp.b * wR
+    rdCol[i * 3] = tmp.r * wR * lifeMask[i]
+    rdCol[i * 3 + 1] = tmp.g * wR * lifeMask[i]
+    rdCol[i * 3 + 2] = tmp.b * wR * lifeMask[i]
   }
   rdGeo.attributes.position.needsUpdate = true
   rdGeo.attributes.aColor.needsUpdate = true
