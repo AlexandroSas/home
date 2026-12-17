@@ -694,7 +694,7 @@ demo("c-brain", (d) => {
   ctx.font = FONT
   ctx.fillStyle = COL.text
   ctx.textAlign = "left"
-  ctx.fillText("4 inputs · 6 + 6 hidden · 9 outputs · 3D", 12, h - 12)
+  ctx.fillText("4 inputs · 4 + 4 hidden · 9 outputs · 3D", 12, h - 12)
 }, { animate: true })
 
 // Selection: 20 nets fit sin(2x). Each step: tournament pick, mutate, replace the worst if better.

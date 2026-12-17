@@ -561,3 +561,35 @@ aside .mt-3 > .dd + .dd { margin-top: 0.5rem; }
 /* Home: hide the scrollbar. The page still scrolls; only the bar is hidden. */
 html:has(#track) { scrollbar-width: none; }
 html:has(#track)::-webkit-scrollbar { display: none; }
+
+/* Creature menu: bottom-left, shown while the colony is on screen (opacity set by JS). */
+.cells {
+  position: fixed; right: calc(1.25rem + 15rem + 0.75rem); bottom: 1.25rem; z-index: 30;
+  width: min(19rem, calc(100vw - 17rem)); display: flex; flex-direction: column; align-items: flex-end;
+}
+.cells-body[hidden] { display: none; }
+.cells-body {
+  width: 100%; max-height: calc(100dvh - 5rem); overflow: auto;
+  margin-bottom: 0.5rem; padding: 0.75rem; border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--link) 35%, transparent);
+  font-size: 0.75rem; color: var(--muted, #cbd5e1);
+  transition: opacity 0.3s;
+}
+.cells-head { display: flex; justify-content: space-between; align-items: baseline; text-transform: uppercase; letter-spacing: 0.2em; font-size: 0.65rem; }
+.cells-gen strong { font-size: 1.6rem; color: var(--accent2); margin-left: 0.25rem; font-variant-numeric: tabular-nums; }
+.cells-list { margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.cells-list li { position: relative; display: grid; grid-template-columns: 1fr auto auto; gap: 0.5rem; padding: 0.25rem 0.4rem; border-radius: 0.35rem; cursor: pointer; overflow: hidden; }
+.cells-list li:hover, .cells-list li.is-on { background: color-mix(in srgb, var(--link) 18%, transparent); }
+.cells-list li b { font-weight: 600; }
+.cells-list li i { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--accent2); }
+.cells-stats h3 { font-size: 0.9rem; margin-top: 0.6rem; font-weight: 600; }
+.cells-stats dl { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.6rem; margin-top: 0.3rem; }
+.cells-stats dt { opacity: 0.6; }
+.cells-stats dd { text-align: right; font-variant-numeric: tabular-nums; }
+.cells-stats p { margin-top: 0.5rem; opacity: 0.7; }
+.cells-brain { width: 100%; height: auto; margin-top: 0.6rem; }
+.cells-reason { margin-top: 0.4rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.cells-reason li { display: flex; flex-direction: column; }
+.cells-reason li span { opacity: 0.75; font-family: ui-monospace, Consolas, monospace; font-size: 0.68rem; }
+.cells-reason li.none { opacity: 0.6; }

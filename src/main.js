@@ -4,7 +4,8 @@ import { i18n } from './i18n.js'
 import './theme.js'
 import { enhanceSelects } from './dropdown.js'
 import {
-  MAX, G as BODY, NEURONS, NW, OUT_BASE, OUT, createWorld, stepWorld, census, statsOf,
+  MAX, G as BODY, N_IN, H1, H2, N_OUT, NEURONS, NW, OUT_BASE, OUT, FOOD_MAX, OFF2, OFF3,
+  INPUT_NAMES, OUTPUT_NAMES, TRIGGER, createWorld, stepWorld, census, statsOf, explain,
   neuronLayout, synapses, templateOf,
 } from './creatures.js'
 
@@ -265,7 +266,7 @@ const torusPoint = (i, t, out) => {
 const GROUP = BODY
 const NC = MAX
 const BODY_SCALE = 1.4
-const TRIGGER = 0.4                    // output above this counts as fired (flashes)
+const BRAIN_S = 0.3                  // fixed brain radius, identical for every creature
 const world = createWorld()
 const TEMPLATE = templateOf(GROUP, 1)
 const LAYOUT = neuronLayout()
@@ -378,7 +379,7 @@ const blendHome = (t) => {
     aColor[k] = colA[k] * wS + colB[k] * wT + colC[g * 3] * cFade[g] * wC
     aColor[k + 1] = colA[k + 1] * wS + colB[k + 1] * wT + colC[g * 3 + 1] * cFade[g] * wC
     aColor[k + 2] = colA[k + 2] * wS + colB[k + 2] * wT + colC[g * 3 + 2] * cFade[g] * wC
-    aSize[i] = base * (1 - wC) + base * wC * cFade[g] * Math.min(1.4, cSize[g])
+    aSize[i] = (base * (1 - wC) + base * wC * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1)
   }
 }
 
@@ -399,7 +400,7 @@ const updateNet = () => {
     for (let n = 0; n < NEURONS; n++) {
       const k = g * NEURONS + n
       // Brain inside the body: local 3D layout scaled by body radius, turned by heading in xy only.
-      const bs = cR[g] * 0.8
+      const bs = BRAIN_S
       const lx = LAYOUT[n * 3] * bs
       const ly = LAYOUT[n * 3 + 1] * bs
       const lz = LAYOUT[n * 3 + 2] * bs
@@ -476,7 +477,7 @@ window.addEventListener('pointermove', (e) => {
 })
 
 window.addEventListener('pointerdown', (e) => {
-  if (e.target.closest && e.target.closest('#fx, #dots, a, button, select')) return // UI clicks do not ripple
+  if (e.target.closest && e.target.closest('#fx, #dots, #cells, a, button, select')) return // UI clicks do not ripple
   pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1)
   if (toPlane()) addRipple(field.worldToLocal(hit.clone()), clock.elapsedTime)
 })
@@ -521,6 +522,176 @@ const applyCopy = (m) => {
   dots.forEach((d, idx) => d.classList.toggle('is-on', idx === dotIdx(m)))
   return w
 }
+
+// ---------- Food: small bright points where the world has food ----------
+const foodPos = new Float32Array(FOOD_MAX * 3)
+const foodCol = new Float32Array(FOOD_MAX * 3)
+const foodSize = new Float32Array(FOOD_MAX)
+const foodGeo = new THREE.BufferGeometry()
+foodGeo.setAttribute("position", new THREE.BufferAttribute(foodPos, 3).setUsage(THREE.DynamicDrawUsage))
+foodGeo.setAttribute("aColor", new THREE.BufferAttribute(foodCol, 3).setUsage(THREE.DynamicDrawUsage))
+foodGeo.setAttribute("aSize", new THREE.BufferAttribute(foodSize, 1).setUsage(THREE.DynamicDrawUsage))
+field.add(new THREE.Points(foodGeo, pointMat))
+
+const updateFood = () => {
+  for (let f = 0; f < FOOD_MAX; f++) {
+    const on = world.foodOn[f] ? wC : 0
+    foodPos[f * 3] = world.food[f * 2]
+    foodPos[f * 3 + 1] = world.food[f * 2 + 1]
+    foodPos[f * 3 + 2] = 0.05
+    foodSize[f] = on * 2.4
+    foodCol[f * 3] = 0.75 * on
+    foodCol[f * 3 + 1] = 1.0 * on
+    foodCol[f * 3 + 2] = 0.45 * on
+  }
+  foodGeo.attributes.position.needsUpdate = true
+  foodGeo.attributes.aColor.needsUpdate = true
+  foodGeo.attributes.aSize.needsUpdate = true
+}
+
+// ---------- Cell menu: names, stats, live brain and reasoning of one creature ----------
+const cellsEl = document.querySelector("#cells")
+const cellsList = document.querySelector("#cells-list")
+const cellsStats = document.querySelector("#cells-stats")
+const cellsGen = document.querySelector("#cells-gen")
+const cellsReason = document.querySelector("#cells-reason")
+const cellsBody = document.querySelector("#cells-body")
+const cellsToggle = document.querySelector("#cells-toggle")
+let cellsOpen = true
+const brainCv = document.querySelector("#cells-brain")
+const brainCtx = brainCv.getContext("2d")
+const BRAIN_W = 420
+const BRAIN_H = 220
+const COLS = [80, 160, 240, 310]          // x of input, hidden 1, hidden 2, output columns
+const COL_N = [N_IN, H1, H2, N_OUT]
+const COL_START = [0, N_IN, N_IN + H1, N_IN + H1 + H2]
+let selName = ""
+let selG = -1
+let cellsT = -1
+let cellsKey = ""
+const nodeXY = (col, i) => [COLS[col], ((i + 0.5) * BRAIN_H) / COL_N[col]]
+const hue = (h, s, l, a) => "hsla(" + ((palette.hueBase + palette.hueSpan * h) % 360) + ", " + s + "%, " + l + "%, " + a + ")"
+
+// Draw one creature's net. Edge brightness = |sender activation * weight|: the signal it carries now.
+const drawBrain = (g) => {
+  const c = brainCtx
+  const A = world.acts
+  const net = world.net
+  const base = g * NW
+  const act = g * NEURONS
+  c.clearRect(0, 0, BRAIN_W, BRAIN_H)
+  const edge = (ca, ia, cb, ib, wi) => {
+    const v = A[act + COL_START[ca] + ia] * net[base + wi]
+    const m = Math.min(1, Math.abs(v) * 3)
+    const p1 = nodeXY(ca, ia)
+    const p2 = nodeXY(cb, ib)
+    c.strokeStyle = v >= 0 ? hue(0.3, 85, 65, 0.1 + 0.9 * m) : hue(0.8, 70, 60, 0.08 + 0.7 * m)
+    c.lineWidth = 0.6 + 2.2 * m
+    c.beginPath()
+    c.moveTo(p1[0], p1[1])
+    c.lineTo(p2[0], p2[1])
+    c.stroke()
+  }
+  for (let h = 0; h < H1; h++) for (let i = 0; i < N_IN; i++) edge(0, i, 1, h, h * N_IN + i)
+  for (let h2 = 0; h2 < H2; h2++) for (let h1 = 0; h1 < H1; h1++) edge(1, h1, 2, h2, OFF2 + h2 * H1 + h1)
+  for (let o = 0; o < N_OUT; o++) for (let h2 = 0; h2 < H2; h2++) edge(2, h2, 3, o, OFF3 + o * H2 + h2)
+
+  for (let col = 0; col < 4; col++) {
+    for (let i = 0; i < COL_N[col]; i++) {
+      const a = A[act + COL_START[col] + i]
+      const m = Math.min(1, Math.abs(a))
+      const p = nodeXY(col, i)
+      c.fillStyle = a >= 0 ? hue(0.3, 85, 55 + 20 * m, 0.25 + 0.75 * m) : hue(0.8, 70, 50 + 15 * m, 0.25 + 0.75 * m)
+      c.beginPath()
+      c.arc(p[0], p[1], 3.5 + 2.5 * m, 0, Math.PI * 2)
+      c.fill()
+    }
+  }
+  c.font = "10px ui-monospace, Consolas, monospace"
+  c.textBaseline = "middle"
+  for (let i = 0; i < N_IN; i++) {
+    const p = nodeXY(0, i)
+    c.fillStyle = "rgba(200,200,210,0.85)"
+    c.textAlign = "right"
+    c.fillText(INPUT_NAMES[i], p[0] - 10, p[1])
+  }
+  for (let o = 0; o < N_OUT; o++) {
+    const a = A[act + OUT_BASE + o]
+    const p = nodeXY(3, o)
+    const fired = a > TRIGGER && !(o === OUT.ATTACK && !world.carn[g])
+    c.fillStyle = fired ? "rgba(255,255,255,1)" : "rgba(160,160,170,0.6)"
+    c.textAlign = "left"
+    c.fillText(OUTPUT_NAMES[o] + " " + a.toFixed(2), p[0] + 10, p[1])
+  }
+}
+
+const reasonLine = (r) => {
+  const parts = r.chain.map((c) => c.n).join(" → ")
+  const lock = r.locked ? " (" + i18n.t("cells.locked") + ")" : ""
+  return "<li><b>" + r.out + lock + "</b><span>" + parts + "</span></li>"
+}
+
+const updateCells = (t) => {
+  if (t - cellsT < 0.3) return
+  cellsT = t
+  cellsEl.style.opacity = String(wC)
+  cellsEl.style.visibility = wC < 0.02 ? "hidden" : "visible"
+  cellsEl.style.pointerEvents = wC > 0.5 ? "auto" : "none"
+  cellsBody.hidden = !cellsOpen
+  cellsToggle.setAttribute("aria-expanded", String(cellsOpen))
+  cellsGen.textContent = String(census(world).gen)
+
+  // Creature list. Rebuilt only when its content changes.
+  let rows = ""
+  selG = -1
+  for (let g = 0; g < MAX; g++) {
+    if (!world.alive[g]) continue
+    const name = world.names[g]
+    if (name === selName) selG = g
+    const life = Math.round((100 * world.hp[g]) / statsOf(world.spread[g]).hpMax)
+    rows += '<li data-name="' + name + '"' + (name === selName ? ' class="is-on"' : "") + "><b>" + name + "</b><span>" +
+      (world.carn[g] ? i18n.t("cells.carn") : i18n.t("cells.herb")) + "</span><span>" + i18n.t("cells.gen") + " " + world.gen[g] +
+      '</span><i style="width:' + Math.max(0, Math.min(100, life)) + '%"></i></li>'
+  }
+  if (rows !== cellsKey) {
+    cellsKey = rows
+    cellsList.innerHTML = rows
+  }
+
+  if (selG < 0) {
+    cellsStats.innerHTML = "<p>" + i18n.t(selName ? "cells.gone" : "cells.pick") + "</p>"
+    cellsReason.innerHTML = ""
+    return
+  }
+  const st = statsOf(world.spread[selG])
+  const sp = Math.hypot(world.vx[selG], world.vy[selG])
+  const sizeKey = st.size < 0.8 ? "cells.small" : st.size < 1.1 ? "cells.medium" : "cells.large"
+  cellsStats.innerHTML =
+    "<h3>" + selName + "</h3><dl>" +
+    "<dt>" + i18n.t("cells.type") + "</dt><dd>" + (world.carn[selG] ? i18n.t("cells.carn") : i18n.t("cells.herb")) + " · " + i18n.t(sizeKey) + "</dd>" +
+    "<dt>" + i18n.t("cells.life") + "</dt><dd>" + Math.round(world.hp[selG]) + " / " + Math.round(st.hpMax) + "</dd>" +
+    "<dt>" + i18n.t("cells.speed") + "</dt><dd>" + sp.toFixed(2) + " / " + st.maxSpeed.toFixed(2) + "</dd>" +
+    "<dt>" + i18n.t("cells.gen") + "</dt><dd>" + world.gen[selG] + "</dd>" +
+    "<dt>" + i18n.t("cells.age") + "</dt><dd>" + Math.round(world.age[selG]) + " s</dd>" +
+    "<dt>" + i18n.t("cells.eaten") + "</dt><dd>" + world.eaten[selG] + "</dd></dl>"
+  drawBrain(selG)
+  const rs = explain(world, selG)
+  cellsReason.innerHTML = rs.length ? rs.map(reasonLine).join("") : '<li class="none">' + i18n.t("cells.none") + "</li>"
+}
+
+cellsToggle.addEventListener("click", () => {
+  cellsOpen = !cellsOpen
+  cellsT = -1
+  updateCells(clock.elapsedTime)
+})
+
+cellsList.addEventListener("click", (e) => {
+  const li = e.target.closest("li[data-name]")
+  if (!li) return
+  selName = selName === li.dataset.name ? "" : li.dataset.name
+  cellsT = -1
+  updateCells(clock.elapsedTime)
+})
 
 const hud = document.querySelector('#hud')
 let hudT = -1
@@ -578,6 +749,8 @@ const tick = () => {
   updateCreatures()
   blendHome(t)
   updateNet()
+  updateFood()
+  updateCells(t)
   pointGeo.attributes.aColor.needsUpdate = true
   pointGeo.attributes.aSize.needsUpdate = true
 

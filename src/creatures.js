@@ -3,13 +3,13 @@
 // reproduce from the fitter of two random neighbours (natural selection with mutation),
 // and a rare mutation unlocks carnivory (the attack output).
 
-export const MAX = 20                  // creatures alive at once, at most
+export const MAX = 15                  // creatures alive at once, at most
 export const G = 80                    // body points per creature
 export const MAXP = MAX * G            // 1600 body points in total
 export const FOOD_MAX = 120
 export const N_IN = 4                  // senses: distance to closest, its hue, own speed, own health
-export const H1 = 6                    // hidden layer 1
-export const H2 = 6                    // hidden layer 2
+export const H1 = 4                    // hidden layer 1
+export const H2 = 4                    // hidden layer 2
 export const N_OUT = 9                 // outputs, see OUT
 export const OUT = {
   SX: 0, SY: 1, BREATH: 2, BEND: 3, RESHAPE: 4, STILL: 5, COLOR: 6, ATTACK: 7, RUN: 8,
@@ -21,16 +21,20 @@ const B1 = H1
 const W2 = H1 * H2
 const B2 = H2
 const W3 = H2 * N_OUT
+export const OFF2 = W1 + B1              // offset of layer-2 weights in the net
+export const OFF3 = OFF2 + W2 + B2       // offset of layer-3 weights
+export const INPUT_NAMES = ["distance", "colour", "speed", "health"]
+export const OUTPUT_NAMES = ["steer x", "steer y", "breath", "bend", "reshape", "stay still", "change colour", "attack", "run"]
 const B3 = N_OUT
 export const NW = W1 + B1 + W2 + B2 + W3 + B3            // 4*6+6+6*6+6+6*9+9 = 135
 export const EDGES = W1 + W2 + W3                          // 114 synapses drawn per creature
-export const BOUND = 3.2
+export const BOUND = 3.4
 const ACC = 2.4
 const FOOD_HUE = 0.09
 const REPRO_T = 1.6                    // seconds between births
 const MUT_SIGMA = 0.12
-export const CARN_ODDS = 50            // attack unlocks with probability 1 / 50 per birth
-const TRIGGER = 0.4
+export const CARN_ODDS = 10            // attack unlocks with probability 1 / 10 per birth
+export const TRIGGER = 0.4
 const ATK_TRIGGER = 0.15            // attack fires at a lower bar: hunting is rarer than moving
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
@@ -39,6 +43,14 @@ export const gauss = () => {
   let u = 0
   while (u === 0) u = Math.random()
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random())
+}
+
+// Random creature names: two or three syllables.
+const SYL_A = ["Ka", "Ro", "Mi", "Zu", "Vel", "Tan", "Sor", "Pi", "Qua", "Hem", "Lu", "Oro"]
+const SYL_B = ["ri", "vo", "ta", "lo", "ne", "ko", "shi", "bu", "zen", "dar", "mi", "xa"]
+export const randName = () => {
+  const pick = (a) => a[(Math.random() * a.length) | 0]
+  return pick(SYL_A) + pick(SYL_B) + (Math.random() < 0.4 ? pick(SYL_B) : "")
 }
 
 // Body stats come from the spread of the body points.
@@ -93,6 +105,7 @@ export function createWorld() {
     lastHit: new Int32Array(MAX).fill(-1),
     age: new Float32Array(MAX),
     hp: new Float32Array(MAX),
+    names: new Array(MAX).fill(""),
     x: new Float32Array(MAX),
     y: new Float32Array(MAX),
     vx: new Float32Array(MAX),
@@ -118,6 +131,7 @@ export function createWorld() {
 }
 
 function spawnFounder(W, k) {
+  W.names[k] = randName()
   W.alive[k] = 1
   W.carn[k] = 0
   W.gen[k] = 0
@@ -166,6 +180,7 @@ function spawnChild(W) {
   const c = slot
   W.alive[c] = 1
   W.gen[c] = W.gen[p] + 1
+  W.names[c] = randName()
   W.age[c] = 0
   W.eaten[c] = 0
   W.dying[c] = 0
@@ -202,6 +217,43 @@ function kill(W, k) {
   W.lastHit[k] = -1
 }
 
+// Body radius with cell-membrane lumps (1.25) and the brain inside the body.
+const reach = (W, k) => W.spread[k] * 1.4 * 1.1
+
+// No two creatures overlap, brain included. Pairs closer than their reach plus a gap are pushed
+// apart along the line between them. Positions stay inside the arena.
+function separate(W) {
+  for (let pass = 0; pass < 10; pass++) {
+    for (let a = 0; a < MAX; a++) {
+      if (!W.alive[a]) continue
+      for (let b = a + 1; b < MAX; b++) {
+        if (!W.alive[b]) continue
+        let dx = W.x[b] - W.x[a]
+        let dy = W.y[b] - W.y[a]
+        let d = Math.hypot(dx, dy)
+        const minD = reach(W, a) + reach(W, b) + 0.08
+        if (d >= minD) continue
+        if (d < 1e-4) { dx = 1; dy = 0; d = 1 } // same spot: split along x
+        const ux = dx / d
+        const uy = dy / d
+        const push = (minD - d) / 2
+        W.x[a] -= ux * push
+        W.y[a] -= uy * push
+        W.x[b] += ux * push
+        W.y[b] += uy * push
+        W.vx[a] *= 0.8
+        W.vy[a] *= 0.8
+        W.vx[b] *= 0.8
+        W.vy[b] *= 0.8
+      }
+    }
+    for (let k = 0; k < MAX; k++) {
+      W.x[k] = clamp(W.x[k], -BOUND, BOUND)
+      W.y[k] = clamp(W.y[k], -BOUND, BOUND)
+    }
+  }
+}
+
 // One simulation step. Creatures sense, decide, act, eat, age, die and reproduce.
 const aOut = new Float32Array(N_OUT)
 const aAct = new Float32Array(NEURONS)
@@ -215,7 +267,7 @@ export function stepWorld(W, dt) {
 
   // Food supply: a steady drip, capped by FOOD_MAX.
   W.foodT += dt
-  if (W.foodT > 0.9) {
+  if (W.foodT > 0.6) {
     W.foodT = 0
     spawnFoodAt(W, (Math.random() * 2 - 1) * BOUND, (Math.random() * 2 - 1) * BOUND)
   }
@@ -309,6 +361,8 @@ export function stepWorld(W, dt) {
     W.age[k] += dt
   }
 
+  separate(W)
+
   // Deaths: out of health, or killed by an attack.
   for (let k = 0; k < MAX; k++) {
     if (W.alive[k] && W.hp[k] <= 0) kill(W, k)
@@ -328,6 +382,7 @@ export function stepWorld(W, dt) {
     spawnChild(W)
     W.reproT = REPRO_T
   }
+  separate(W) // a newborn may land on a neighbour
 
 }
 
@@ -406,4 +461,48 @@ export function synapses() {
   for (let h = 0; h < H2; h++) for (let i = 0; i < H1; i++) pairs.push([L1 + i, L2 + h, o2 + h * H1 + i])
   for (let o = 0; o < N_OUT; o++) for (let h = 0; h < H2; h++) pairs.push([L2 + h, L3 + o, o3 + o * H2 + h])
   return pairs
+}
+
+// Reasoning: for each firing output, the strongest greedy chain back to an input.
+// Output -> best H2 unit -> best H1 unit -> best input, by |activation * weight| at each hop.
+export function explain(W, g) {
+  const A = W.acts
+  const net = W.net
+  const base = g * NW
+  const act = g * NEURONS
+  const res = []
+  for (let o = 0; o < N_OUT; o++) {
+    const v = A[act + OUT_BASE + o]
+    if (v <= TRIGGER) continue
+    let h2 = 0
+    let best = -1
+    for (let h = 0; h < H2; h++) {
+      const s = Math.abs(A[act + N_IN + H1 + h] * net[base + OFF3 + o * H2 + h])
+      if (s > best) { best = s; h2 = h }
+    }
+    let h1 = 0
+    best = -1
+    for (let h = 0; h < H1; h++) {
+      const s = Math.abs(A[act + N_IN + h] * net[base + OFF2 + h2 * H1 + h])
+      if (s > best) { best = s; h1 = h }
+    }
+    let i = 0
+    best = -1
+    for (let k = 0; k < N_IN; k++) {
+      const s = Math.abs(A[act + k] * net[base + h1 * N_IN + k])
+      if (s > best) { best = s; i = k }
+    }
+    res.push({
+      out: OUTPUT_NAMES[o],
+      v,
+      locked: o === OUT.ATTACK && !W.carn[g],
+      chain: [
+        { n: INPUT_NAMES[i], v: A[act + i] },
+        { n: "H1-" + h1, v: A[act + N_IN + h1] },
+        { n: "H2-" + h2, v: A[act + N_IN + H1 + h2] },
+        { n: OUTPUT_NAMES[o], v },
+      ],
+    })
+  }
+  return res
 }

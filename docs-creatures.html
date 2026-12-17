@@ -52,7 +52,7 @@
           <p data-i18n="tc.kicker" class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 03</p>
           <h1 data-i18n="tc.title" class="text-4xl md:text-6xl font-bold tracking-tight">How the colony is built</h1>
           <p data-i18n="tc.intro" class="max-w-2xl leading-relaxed text-gray-300">
-            The third project on the homepage. Twenty creatures share a patch of food. Each has a
+            The third project on the homepage. Fifteen creatures share a patch of food. Each has a
             body, a small neural brain and health. They eat, wear down, die, and their children
             inherit a mutated brain. Nothing scripts the behaviour. Selection keeps what works.
           </p>
@@ -67,9 +67,9 @@
           </div>
           <ul class="grid gap-3 md:grid-cols-2">
             <li class="card"><span data-i18n="tc.c1.t" class="card-title">Bodies that matter</span><span data-i18n="tc.c1.x" class="card-text">Body spread sets size, speed and strength. Tight means small and fast. Wide means big and strong.</span></li>
-            <li class="card"><span data-i18n="tc.c2.t" class="card-title">Brains that fit</span><span data-i18n="tc.c2.x" class="card-text">A 4-6-6-9 net per creature. Four senses in, nine actions out, two hidden layers.</span></li>
+            <li class="card"><span data-i18n="tc.c2.t" class="card-title">Brains that fit</span><span data-i18n="tc.c2.x" class="card-text">A 4-4-4-9 net per creature. Four senses in, nine actions out, two hidden layers.</span></li>
             <li class="card"><span data-i18n="tc.c3.t" class="card-title">Food and health</span><span data-i18n="tc.c3.x" class="card-text">Food restores health. Health drains with time and movement. At zero, a creature dies.</span></li>
-            <li class="card"><span data-i18n="tc.c4.t" class="card-title">Natural selection</span><span data-i18n="tc.c4.x" class="card-text">Births come from the fitter of two random neighbours. At most twenty alive at once.</span></li>
+            <li class="card"><span data-i18n="tc.c4.t" class="card-title">Natural selection</span><span data-i18n="tc.c4.x" class="card-text">Births come from the fitter of two random neighbours. At most fifteen alive at once.</span></li>
           </ul>
         </section>
 
@@ -104,7 +104,7 @@ const rx = cos(th) * lx - sin(th) * ly</code></pre>
             <h2 data-i18n="tc.s3.h" class="mt-2 text-3xl font-semibold">Brain: 4 senses, 2 hidden layers, 9 actions</h2>
             <p data-i18n="tc.s3.p" class="mt-3 leading-relaxed text-gray-300">
               The input neurons sit in a fixed column, the same shape for every creature. Two hidden
-              layers of six follow, then nine outputs. Neurons glow with activation and synapses light
+              layers of four follow, then nine outputs. Neurons glow with activation and synapses light
               when a signal passes. Attack stays dark unless the creature is a carnivore.
             </p>
           </div>
@@ -128,7 +128,7 @@ const rx = cos(th) * lx - sin(th) * ly</code></pre>
             <div class="demo-head"><span data-i18n="tc.d3.h1">Interactive · brain</span><span data-i18n="tc.d3.h2">live activations</span></div>
             <canvas id="c-brain" class="demo-canvas demo-tall"></canvas>
           </figure>
-          <pre><code class="language-javascript">forward(net, off, inputs, acts)   // acts: 4 inputs, 6 + 6 hidden, 9 outputs</code></pre>
+          <pre><code class="language-javascript">forward(net, off, inputs, acts)   // acts: 4 inputs, 4 + 4 hidden, 9 outputs</code></pre>
         </section>
 
         <!-- 04 LIFE -->
@@ -158,7 +158,7 @@ const rx = cos(th) * lx - sin(th) * ly</code></pre>
               A birth happens every 1.6 seconds while there is room. Two random creatures compete. The
               one with more food eaten, plus a little age, becomes the parent. The child copies the
               parent's net with small noise, and inherits spread and hue with a little drift. One child
-              in fifty unlocks carnivory, and carnivory is inherited.
+              in ten unlocks carnivory, and carnivory is inherited.
             </p>
           </div>
           <div class="tex-grid">
