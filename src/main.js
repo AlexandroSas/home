@@ -354,8 +354,52 @@ const updateCreatures = () => {
   }
 }
 
+// Torus -> life: each torus point owns one random grid cell. The cells it owns are the life
+// start pattern. Mid-transition the points scatter at random, then settle onto their cells.
+let lifeLinkN = 0
+let lifeCellOf = new Int32Array(0)
+let lifeTarget = new Float32Array(0)
+let lifeScatter = new Float32Array(0)
+let lifeSeededFromTorus = false
+const buildLifeLink = () => {
+  const cells = Array.from({ length: LIFE_N * LIFE_N }, (_, c) => c)
+  for (let c = cells.length - 1; c > 0; c--) {
+    const r = (Math.random() * (c + 1)) | 0
+    ;[cells[c], cells[r]] = [cells[r], cells[c]]
+  }
+  lifeLinkN = COUNT
+  lifeCellOf = Int32Array.from(cells.slice(0, COUNT))
+  lifeTarget = new Float32Array(COUNT * 3)
+  lifeScatter = new Float32Array(COUNT * 3)
+  for (let i = 0; i < COUNT; i++) {
+    const c = lifeCellOf[i]
+    lifeTarget[i * 3] = lifePos[c * 3]
+    lifeTarget[i * 3 + 1] = lifePos[c * 3 + 1]
+    lifeScatter[i * 3] = (Math.random() * 2 - 1) * LIFE_EXTENT
+    lifeScatter[i * 3 + 1] = (Math.random() * 2 - 1) * LIFE_EXTENT
+    lifeScatter[i * 3 + 2] = (Math.random() * 2 - 1) * 1.5
+  }
+}
+// Start pattern: exactly the torus points' cells alive, the rest dead. Life then runs on from here.
+const seedLifeFromTorus = () => {
+  life.fill(0)
+  lifeAge.fill(0)
+  for (let i = 0; i < lifeLinkN; i++) life[lifeCellOf[i]] = 1
+  lifeStill = 0
+  lifeSeededFromTorus = true
+}
+
 // Blend the three targets into home, nrm, colour and size, per point.
 const blendHome = (t) => {
+  // Torus -> life segment: wT and wL both active. u = wL runs 0 -> 1.
+  const torusToLife = wT > 0.0005 && wL > 0.0005
+  if (torusToLife) {
+    if (lifeLinkN !== COUNT) buildLifeLink()
+    if (!lifeSeededFromTorus) seedLifeFromTorus()
+  } else if (wT <= 0.0005) {
+    lifeSeededFromTorus = false
+  }
+  const u = wL
   for (let i = 0; i < COUNT; i++) {
     const k = i * 3
     const g0 = (i / GROUP) | 0
@@ -389,9 +433,24 @@ const blendHome = (t) => {
       by += (cY[pr] - by) * pe * 0.8
     }
 
-    home[k] = homeA[k] * wS + torusOut[0] * wT + bx * wCg
-    home[k + 1] = homeA[k + 1] * wS + torusOut[1] * wT + by * wCg
-    home[k + 2] = homeA[k + 2] * wS + torusOut[2] * wT + lz * wCg
+    if (torusToLife) {
+      // First half: torus -> random scatter. Second half: scatter -> own grid cell.
+      if (u < 0.5) {
+        const e = smooth(2 * u)
+        home[k] = torusOut[0] + (lifeScatter[k] - torusOut[0]) * e
+        home[k + 1] = torusOut[1] + (lifeScatter[k + 1] - torusOut[1]) * e
+        home[k + 2] = torusOut[2] + (lifeScatter[k + 2] - torusOut[2]) * e
+      } else {
+        const e = smooth(2 * u - 1)
+        home[k] = lifeScatter[k] + (lifeTarget[k] - lifeScatter[k]) * e
+        home[k + 1] = lifeScatter[k + 1] + (lifeTarget[k + 1] - lifeScatter[k + 1]) * e
+        home[k + 2] = lifeScatter[k + 2] + (0 - lifeScatter[k + 2]) * e
+      }
+    } else {
+      home[k] = homeA[k] * wS + torusOut[0] * wT + bx * wCg
+      home[k + 1] = homeA[k + 1] * wS + torusOut[1] * wT + by * wCg
+      home[k + 2] = homeA[k + 2] * wS + torusOut[2] * wT + lz * wCg
+    }
     nrm[k] = nrmA[k] * wS + torusOut[3] * wT + (rx / len) * wCg
     nrm[k + 1] = nrmA[k + 1] * wS + torusOut[4] * wT + (ry / len) * wCg
     nrm[k + 2] = nrmA[k + 2] * wS + torusOut[5] * wT + (lz / len) * wCg
@@ -2342,7 +2401,8 @@ const tick = () => {
   }
   pointGeo.attributes.position.needsUpdate = true
 
-  lineMat.opacity = fx.linkOpacity
+  // Links fade out as the torus turns into life (gone by wL = 1/3).
+  lineMat.opacity = fx.linkOpacity * Math.max(0, 1 - 3 * wL)
   lines.visible = fx.links
   if (fx.links) {
     // Rebuild link segments. No wrap-around: links across the index seam would cut through the shape.
