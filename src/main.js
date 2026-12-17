@@ -280,6 +280,7 @@ let wF = 0                             // weight of the flock
 let wR = 0                             // weight of reaction-diffusion
 let wM = 0                             // weight of the maze
 let wN = 0                             // weight of the nonogram
+let wG = 0                             // weight of the Fourier project
 
 // Per-creature pose, written once per frame.
 const cX = new Float32Array(NC)
@@ -394,7 +395,7 @@ const blendHome = (t) => {
     aColor[k] = colA[k] * wS + colB[k] * wT + colC[g * 3] * cFade[g] * wCg
     aColor[k + 1] = colA[k + 1] * wS + colB[k + 1] * wT + colC[g * 3 + 1] * cFade[g] * wCg
     aColor[k + 2] = colA[k + 2] * wS + colB[k + 2] * wT + colC[g * 3 + 2] * cFade[g] * wCg
-    aSize[i] = (base * Math.max(0, 1 - wC - wL - wF - wR - wM - wN) + base * wCg * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wCg)
+    aSize[i] = (base * Math.max(0, 1 - wC - wL - wF - wR - wM - wN - wG) + base * wCg * cFade[g] * Math.min(1.4, cSize[g])) * (g === selG ? 1.8 : 1) * (1 - 0.8 * pe) * (1 + 0.5 * world.running[g] * wCg)
   }
 }
 
@@ -514,10 +515,10 @@ resize()
 
 // ---------- Scroll: project switch ----------
 const track = document.querySelector('#track')
-const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-3'), document.querySelector('#copy-4'), document.querySelector('#copy-5'), document.querySelector('#copy-6'), document.querySelector('#copy-7'), document.querySelector('#copy-8')]
+const copies = [document.querySelector('#copy-1'), document.querySelector('#copy-2'), document.querySelector('#copy-3'), document.querySelector('#copy-4'), document.querySelector('#copy-5'), document.querySelector('#copy-6'), document.querySelector('#copy-7'), document.querySelector('#copy-8'), document.querySelector('#copy-9')]
 const dots = [...document.querySelectorAll('#dots button')]
 const scrollMax = () => Math.max(1, track.offsetHeight - window.innerHeight)
-const P_AT = [0.015, 0.155, 0.295, 0.435, 0.575, 0.715, 0.855, 0.96] // scroll position of each project
+const P_AT = [0.01, 0.13, 0.25, 0.37, 0.49, 0.61, 0.73, 0.85, 0.96] // scroll position of each project
 dots.forEach((btn, idx) => {
   btn.addEventListener('click', () => window.scrollTo({ top: P_AT[idx] * scrollMax(), behavior: 'smooth' }))
 })
@@ -535,7 +536,7 @@ const dotIdx = (m) => Math.round(m)
 
 // Copy and dots follow the three weights, so text crossfades with the points.
 const applyCopy = (m) => {
-  const w = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => Math.max(0, 1 - Math.abs(m - i)))
+  const w = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => Math.max(0, 1 - Math.abs(m - i)))
   copies.forEach((el, idx) => {
     el.style.opacity = String(w[idx])
     el.style.transform = `translateY(${((1 - w[idx]) * 18).toFixed(1)}px)`
@@ -1570,6 +1571,116 @@ const updateNono = (dt) => {
   }
 }
 
+// ---------- Project 09: Fourier. A closed path as a sum of rotating circles (epicycles) ----------
+const FO_N = 256                       // samples of the path
+const FO_K = 60                        // harmonics computed: n from -60 to 60
+const FO_M = 36                        // circles drawn: the largest |c_n|
+const FO_TRACE = 420                   // trace points kept
+const FO_SCALE = 2.0                   // path units to world units
+const foSample = (t) => [Math.sin(t) ** 3, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16]
+
+// DFT of the heart: c_n = (1/N) sum z_k e^(-i n t_k), z = x + i y. Keep the largest circles first.
+const foCoef = new Map()
+const foOrder = []
+{
+  const pts = Array.from({ length: FO_N }, (_, k) => foSample((2 * Math.PI * k) / FO_N))
+  for (let n = -FO_K; n <= FO_K; n++) {
+    let sr = 0, si = 0
+    for (let k = 0; k < FO_N; k++) {
+      const t = (2 * Math.PI * k) / FO_N
+      const [x, y] = pts[k]
+      const cs = Math.cos(n * t), sn = Math.sin(n * t)
+      sr += x * cs + y * sn                // (x + i y)(cos - i sin)
+      si += y * cs - x * sn
+    }
+    foCoef.set(n, { re: sr / FO_N, im: si / FO_N })
+    foOrder.push(n)
+  }
+  foOrder.sort((p, q) => Math.hypot(foCoef.get(q).re, foCoef.get(q).im) - Math.hypot(foCoef.get(p).re, foCoef.get(p).im))
+}
+
+const foLinePos = new Float32Array(FO_M * 6)
+const foLineGeo = new THREE.BufferGeometry()
+foLineGeo.setAttribute("position", new THREE.BufferAttribute(foLinePos, 3).setUsage(THREE.DynamicDrawUsage))
+const foLines = new THREE.LineSegments(foLineGeo, new THREE.LineBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }))
+field.add(foLines)
+
+const foJointPos = new Float32Array((FO_M + 1) * 3)
+const foJointCol = new Float32Array((FO_M + 1) * 3)
+const foJointSize = new Float32Array(FO_M + 1)
+const foJointGeo = new THREE.BufferGeometry()
+foJointGeo.setAttribute("position", new THREE.BufferAttribute(foJointPos, 3).setUsage(THREE.DynamicDrawUsage))
+foJointGeo.setAttribute("aColor", new THREE.BufferAttribute(foJointCol, 3).setUsage(THREE.DynamicDrawUsage))
+foJointGeo.setAttribute("aSize", new THREE.BufferAttribute(foJointSize, 1).setUsage(THREE.DynamicDrawUsage))
+const foJoints = new THREE.Points(foJointGeo, pointMat)
+field.add(foJoints)
+
+const foTracePos = new Float32Array(FO_TRACE * 3)
+const foTraceCol = new Float32Array(FO_TRACE * 3)
+const foTraceSize = new Float32Array(FO_TRACE)
+const foTraceGeo = new THREE.BufferGeometry()
+foTraceGeo.setAttribute("position", new THREE.BufferAttribute(foTracePos, 3).setUsage(THREE.DynamicDrawUsage))
+foTraceGeo.setAttribute("aColor", new THREE.BufferAttribute(foTraceCol, 3).setUsage(THREE.DynamicDrawUsage))
+foTraceGeo.setAttribute("aSize", new THREE.BufferAttribute(foTraceSize, 1).setUsage(THREE.DynamicDrawUsage))
+const foTrace = new THREE.Points(foTraceGeo, pointMat)
+field.add(foTrace)
+
+let foT = 0                            // time along the loop
+let foI = 0                            // trace write index
+
+// Epicycles: each circle starts where the previous one ends. The last tip is the path.
+const updateFourier = (dt) => {
+  if (wG <= 0.001) return
+  foT += dt * 0.5
+  const hue = hueOf(0.6)
+  let x = 0, y = 0
+  foJointPos[0] = 0; foJointPos[1] = 0; foJointPos[2] = 0.02
+  for (let j = 0; j < FO_M; j++) {
+    const n = foOrder[j]
+    const c = foCoef.get(n)
+    const a = n * foT
+    const cs = Math.cos(a), sn = Math.sin(a)
+    const vr = c.re * cs - c.im * sn
+    const vi = c.re * sn + c.im * cs
+    const nx = x + vr * FO_SCALE
+    const ny = y + vi * FO_SCALE
+    foLinePos[j * 6] = x; foLinePos[j * 6 + 1] = y; foLinePos[j * 6 + 2] = 0
+    foLinePos[j * 6 + 3] = nx; foLinePos[j * 6 + 4] = ny; foLinePos[j * 6 + 5] = 0
+    foJointPos[(j + 1) * 3] = nx; foJointPos[(j + 1) * 3 + 1] = ny; foJointPos[(j + 1) * 3 + 2] = 0.02
+    x = nx
+    y = ny
+  }
+  foLineGeo.attributes.position.needsUpdate = true
+  tmp.setHSL(hue, palette.sat, 0.7)
+  for (let j = 0; j <= FO_M; j++) {
+    const k = j === 0 || j === FO_M ? 1.0 : 0.55       // origin and tip brighter
+    foJointCol[j * 3] = tmp.r * k * wG
+    foJointCol[j * 3 + 1] = tmp.g * k * wG
+    foJointCol[j * 3 + 2] = tmp.b * k * wG
+    foJointSize[j] = wG * (j === FO_M ? 2.4 : 1.2)
+  }
+  foJointGeo.attributes.position.needsUpdate = true
+  foJointGeo.attributes.aColor.needsUpdate = true
+  foJointGeo.attributes.aSize.needsUpdate = true
+  foLineGeo.setDrawRange(0, FO_M * 2)
+
+  // Trace: the tip, one point per frame. Older points fade.
+  foTracePos[foI * 3] = x; foTracePos[foI * 3 + 1] = y; foTracePos[foI * 3 + 2] = 0
+  foI = (foI + 1) % FO_TRACE
+  tmp.setHSL(hueOf(0.12), palette.sat, 0.65)
+  for (let i = 0; i < FO_TRACE; i++) {
+    const age = ((foI - 1 - i + FO_TRACE * 2) % FO_TRACE) / FO_TRACE   // 0 newest, 1 oldest
+    const k = (1 - age) * (1 - age) * wG
+    foTraceCol[i * 3] = tmp.r * k
+    foTraceCol[i * 3 + 1] = tmp.g * k
+    foTraceCol[i * 3 + 2] = tmp.b * k
+    foTraceSize[i] = wG * (0.4 + 1.6 * (1 - age))
+  }
+  foTraceGeo.attributes.position.needsUpdate = true
+  foTraceGeo.attributes.aColor.needsUpdate = true
+  foTraceGeo.attributes.aSize.needsUpdate = true
+}
+
 // ---------- Cell menu: names, stats, live brain and reasoning of one creature ----------
 const cellsEl = document.querySelector("#cells")
 const cellsList = document.querySelector("#cells-list")
@@ -1874,12 +1985,12 @@ const tick = () => {
     addRipple({ x: 0, y: 0, z: 0 }, t) // shockwave from the centre on every switch
   }
   const w = applyCopy(mix)
-  wS = w[0]; wT = w[1]; wC = w[2]; wL = w[3]; wF = w[4]; wR = w[5]; wM = w[6]; wN = w[7]
+  wS = w[0]; wT = w[1]; wC = w[2]; wL = w[3]; wF = w[4]; wR = w[5]; wM = w[6]; wN = w[7]; wG = w[8]
   updateHud(t)
 
   // Spin, pointer tilts the whole field.
   // Creatures swim in the xy plane, so the field stops turning as the colony takes over.
-  const still3d = Math.max(0, 1 - wC - wL - wF - wR - wM - wN)
+  const still3d = Math.max(0, 1 - wC - wL - wF - wR - wM - wN - wG)
   tiltTarget.set(-pointer.y * 0.15 * still3d, pointer.x * 0.15 * still3d)
   field.rotation.y += (t * fx.spin * still3d + tiltTarget.y - field.rotation.y) * 0.05
   field.rotation.x += (tiltTarget.x - field.rotation.x) * 0.05
@@ -1911,6 +2022,7 @@ const tick = () => {
   updateRD(dt)
   updateMaze(dt)
   updateNono(dt)
+  updateFourier(dt)
   // Hidden projects must not draw: a zero point size can still rasterise as a 1 px dot on some GPUs.
   points.visible = wS + wT + wC > 0.001 // sphere, torus and colony bodies share this cloud
   lifePoints.visible = wL > 0.001
@@ -1922,6 +2034,9 @@ const tick = () => {
   nonoPoints.visible = wN > 0.001
   nonoLines.visible = wN > 0.001
   nonoClues.visible = wN > 0.001
+  foLines.visible = wG > 0.001
+  foJoints.visible = wG > 0.001
+  foTrace.visible = wG > 0.001
   nonoActive.visible = wN > 0.001 && ngPhase === "solve" && nonoActive.visible
   updateCells(t)
   updateWin(t)
@@ -1987,7 +2102,7 @@ const tick = () => {
       for (const step of LINKS) {
         const j = i + step
         if (j >= COUNT) continue
-        if (wC > 0.5 || wL > 0.5 || wF > 0.5 || wR > 0.5 || wM > 0.5 || wN > 0.5) continue // creatures and life draw their own points, no body links
+        if (wC > 0.5 || wL > 0.5 || wF > 0.5 || wR > 0.5 || wM > 0.5 || wN > 0.5 || wG > 0.5) continue // creatures and life draw their own points, no body links
         const a = i * 3
         const b = j * 3
         // Long links jump across the shape (torus, mid-morph). Collapse them to a point.

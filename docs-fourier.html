@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+    <meta name="description" content="What a Fourier series is, how the coefficients are computed with the discrete Fourier transform, how epicycles draw any closed path, and an interactive visualizer." />
+    <title>Fourier series, explained · Alexandro Sas</title>
+  </head>
+  <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
+
+    <div class="mx-auto grid max-w-6xl gap-10 px-6 py-10 md:grid-cols-[200px_1fr] md:px-10">
+
+      <!-- SIDEBAR -->
+      <aside class="md:sticky md:top-10 md:self-start">
+        <div class="flex items-center justify-between gap-4">
+          <a href="index.html" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
+          <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
+        </div>
+        <div class="mt-3">
+          <select data-setting="theme" class="select select-sm w-full" aria-label="Theme">
+                <option value="violet">Violet &amp; gold</option>
+                <option value="ocean">Ocean &amp; coral</option>
+                <option value="forest">Forest &amp; mint</option>
+                <option value="contrast">High contrast</option>
+                <option value="crimson">Crimson &amp; silver</option>
+                <option value="indigo">Indigo &amp; rose</option>
+              </select>
+              <select data-setting="cvd" class="select select-sm w-full" aria-label="Colour vision">
+                <option value="none">Colour vision: normal</option>
+                <option value="protanopia">Protanopia (red-blind)</option>
+                <option value="deuteranopia">Deuteranopia (green-blind)</option>
+                <option value="tritanopia">Tritanopia (blue-blind)</option>
+                <option value="achromatopsia">Greyscale</option>
+              </select>
+        </div>
+        <p class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <nav class="mt-3 flex flex-col gap-1 text-sm">
+          <a href="#f1" class="navlink">01 Requirements</a>
+          <a href="#f2" class="navlink">02 Series</a>
+          <a href="#f3" class="navlink">03 Coefficients</a>
+          <a href="#f4" class="navlink">04 Epicycles</a>
+          <a href="#f5" class="navlink">05 Gibbs</a>
+          <a href="#f6" class="navlink">06 Try it</a>
+          <a href="#f7" class="navlink">07 Deploy</a>
+        </nav>
+      </aside>
+
+      <!-- CONTENT -->
+      <article class="min-w-0 space-y-28">
+
+        <header class="space-y-4">
+          <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Explainer · archive</p>
+          <h1 class="text-4xl md:text-6xl font-bold tracking-tight">Fourier series, explained</h1>
+          <p class="max-w-2xl leading-relaxed text-gray-300">
+            Any repeating signal, and any closed path, can be written as a sum of rotating circles. This page
+            shows the maths behind that sum, then lets you draw a path and watch the circles redraw it.
+          </p>
+        </header>
+
+        <!-- 01 REQUIREMENTS -->
+        <section id="f1" class="space-y-6">
+          <div>
+            <p class="step-label">Step 01</p>
+            <h2 class="mt-2 text-3xl font-semibold">Requirements</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">Four goals: the series, a way to compute it, a picture of why it works, and something to play with.</p>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span class="card-title">One sum</span><span class="card-text">A periodic function as a sum of sines and cosines of growing frequency.</span></li>
+            <li class="card"><span class="card-title">Computable</span><span class="card-text">Coefficients from samples, with the discrete Fourier transform.</span></li>
+            <li class="card"><span class="card-title">Visible</span><span class="card-text">Each term is a circle; the sum of circles is the signal.</span></li>
+            <li class="card"><span class="card-title">Hands on</span><span class="card-text">Pick a signal, or draw your own path, and set how many terms to use.</span></li>
+          </ul>
+        </section>
+
+        <!-- 02 SERIES -->
+        <section id="f2" class="space-y-6">
+          <div>
+            <p class="step-label">Step 02</p>
+            <h2 class="mt-2 text-3xl font-semibold">The series</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              A signal <code>f</code> with period <code>T = 2π</code> is written as a sum of harmonics: frequency
+              <code>n</code> times the base frequency. In complex form every harmonic is one term, and negative
+              <code>n</code> gives the clockwise half.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">f(t) = \sum_{n=-\infty}^{\infty} c_n\, e^{i n t}</div><p class="tex-say">Complex Fourier series: one term per integer frequency n.</p></div>
+            <div class="tex-row"><div class="tex">e^{i n t} = \cos(n t) + i \sin(n t)</div><p class="tex-say">A unit vector rotating n times per period.</p></div>
+          </div>
+        </section>
+
+        <!-- 03 COEFFICIENTS -->
+        <section id="f3" class="space-y-6">
+          <div>
+            <p class="step-label">Step 03</p>
+            <h2 class="mt-2 text-3xl font-semibold">Coefficients: the DFT</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              The coefficients are an integral over one period. Sampled at N points, the integral becomes a
+              sum: the discrete Fourier transform. Each <code>c_n</code> measures how much of the rotation at
+              frequency <code>n</code> is in the signal. The visualizer computes these for 241 frequencies
+              (n from −120 to 120) with a direct sum, which is O(N·K), fast enough for 512 samples.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">c_n = \dfrac{1}{2\pi} \int_0^{2\pi} f(t)\, e^{-i n t}\, dt \;\approx\; \dfrac{1}{N} \sum_{k=0}^{N-1} f(t_k)\, e^{-i n t_k}, \qquad t_k = \dfrac{2\pi k}{N}</div><p class="tex-say">Integral, then its discrete form on N samples.</p></div>
+          </div>
+          <pre><code class="language-javascript">for (let n = -KMAX; n &lt;= KMAX; n++) {
+  let re = 0, im = 0
+  for (let k = 0; k &lt; N; k++) {
+    const e = expi(-n * TAU * k / N)            // e^(-i n t_k)
+    re += samples[k].re * e.re - samples[k].im * e.im
+    im += samples[k].re * e.im + samples[k].im * e.re
+  }
+  coef.set(n, { re: re / N, im: im / N })
+}</code></pre>
+        </section>
+
+        <!-- 04 EPICYCLES -->
+        <section id="f4" class="space-y-6">
+          <div>
+            <p class="step-label">Step 04</p>
+            <h2 class="mt-2 text-3xl font-semibold">Epicycles: circles on circles</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Each term is a vector of length <code>|c_n|</code> and angle <code>arg c_n</code>, spinning at
+              rate <code>n</code>. Chain them tip to tail: the last tip traces the signal. Sorting the
+              terms by <code>|c_n|</code> and keeping the largest first means a few circles already give the
+              main shape. This works for any closed path, not only waves: the path is the signal in the
+              complex plane, <code>z(t) = x(t) + i y(t)</code>.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">z(t) \approx \sum_{j=1}^{M} c_{n_j}\, e^{i n_j t}, \qquad |c_{n_1}| \ge |c_{n_2}| \ge \dots</div><p class="tex-say">Partial sum with the M largest terms.</p></div>
+          </div>
+          <pre><code class="language-javascript">let x = LX, y = LY
+for (let j = 0; j &lt; M; j++) {
+  const n = order[j]                       // largest |c_n| first
+  const v = cmul(coef.get(n), expi(n * tau))
+  const nx = x + v.re * SCALE, ny = y - v.im * SCALE
+  // draw the circle of radius |c_n| around (x, y), then the vector to (nx, ny)
+  x = nx; y = ny
+}</code></pre>
+        </section>
+
+        <!-- 05 GIBBS -->
+        <section id="f5" class="space-y-6">
+          <div>
+            <p class="step-label">Step 05</p>
+            <h2 class="mt-2 text-3xl font-semibold">Gibbs ringing</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              A sharp jump, such as a square wave's edge, needs infinitely many terms to be exact. With a finite
+              sum the partial sums overshoot near the jump by about 9% of its height, however many terms you
+              add. The overshoot narrows but never disappears. Watch the square wave with 10, 40 and 120
+              terms: the ripples move towards the edges and stay.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\text{overshoot} \approx 0.0895 \cdot \text{jump height}, \qquad \text{as } M \to \infty \text{ still}</div><p class="tex-say">Gibbs constant: the limit of the overshoot at a jump.</p></div>
+          </div>
+        </section>
+
+        <!-- 06 TRY IT -->
+        <section id="f6" class="space-y-6">
+          <div>
+            <p class="step-label">Step 06</p>
+            <h2 class="mt-2 text-3xl font-semibold">Try it</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Left: the circles. Right: the trace. For signals, the right panel plots the value over time, with
+              the original in grey. For paths, it traces the shape. Choose <em>draw</em> and drag on the
+              right panel to draw a closed-ish path: it is resampled, centred and fitted to a unit circle,
+              then transformed.
+            </p>
+          </div>
+          <figure class="demo">
+            <div class="demo-head"><span>Interactive · Fourier</span><span>epicycles and trace</span></div>
+            <canvas id="fo-demo" class="demo-canvas"></canvas>
+          </figure>
+          <div class="grid gap-4 md:grid-cols-3">
+            <label class="flex flex-col gap-2 text-sm text-gray-300">
+              <span>Signal</span>
+              <select id="fo-mode" class="select select-sm">
+                <option value="square">Square wave</option>
+                <option value="sawtooth">Sawtooth</option>
+                <option value="triangle">Triangle</option>
+                <option value="heart">Heart</option>
+                <option value="flower">Flower</option>
+                <option value="draw">Draw your own</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-2 text-sm text-gray-300">
+              <span>Terms (circles)</span>
+              <input id="fo-terms" type="range" min="1" max="120" step="1" value="40" class="w-full" />
+            </label>
+            <label class="flex flex-col gap-2 text-sm text-gray-300">
+              <span>Speed</span>
+              <input id="fo-speed" type="range" min="0.1" max="2" step="0.05" value="0.6" class="w-full" />
+            </label>
+          </div>
+          <p id="fo-readout" class="text-sm text-gray-400 font-mono"></p>
+        </section>
+
+        <!-- 07 DEPLOY -->
+        <section id="f7" class="space-y-6">
+          <div>
+            <p class="step-label">Step 07</p>
+            <h2 class="mt-2 text-3xl font-semibold">Where it lives</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              This explainer sits in the archive, next to the L-system plant. It shares the site build and
+              the same styles, and it has no three.js: the visualizer is plain canvas 2D.
+            </p>
+          </div>
+        </section>
+
+      </article>
+    </div>
+
+    <script type="module" src="./src/docs.js"></script>
+    <script type="module" src="./src/fourier-demo.js"></script>
+  </body>
+</html>
