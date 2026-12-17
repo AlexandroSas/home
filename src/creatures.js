@@ -372,7 +372,7 @@ export function stepWorld(W, dt) {
     W.think[k] -= dt
     const tick = W.think[k] <= 0
     if (tick) W.think[k] += THINK_S
-    W.flash[k] *= Math.exp(-3 * dt)
+    W.flash[k] = Math.max(0, W.flash[k] - dt * 0.5) // linear: about 0.6 s real after each think
     if (tick) {
     W.flash[k] = 1
     // Senses: nearest other creature or food.
