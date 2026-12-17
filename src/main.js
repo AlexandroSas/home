@@ -620,7 +620,8 @@ const lifeGeo = new THREE.BufferGeometry()
 lifeGeo.setAttribute("position", new THREE.BufferAttribute(lifePos, 3).setUsage(THREE.DynamicDrawUsage))
 lifeGeo.setAttribute("aColor", new THREE.BufferAttribute(lifeCol, 3).setUsage(THREE.DynamicDrawUsage))
 lifeGeo.setAttribute("aSize", new THREE.BufferAttribute(lifeSize, 1).setUsage(THREE.DynamicDrawUsage))
-field.add(new THREE.Points(lifeGeo, pointMat))
+const lifePoints = new THREE.Points(lifeGeo, pointMat)
+field.add(lifePoints)
 
 // Mask: 1 at the centre, smooth falloff to 0 at the grid's inscribed square.
 const lifeMaskAt = (x, y) => {
@@ -767,7 +768,8 @@ const flockGeo = new THREE.BufferGeometry()
 flockGeo.setAttribute("position", new THREE.BufferAttribute(flockPos, 3).setUsage(THREE.DynamicDrawUsage))
 flockGeo.setAttribute("color", new THREE.BufferAttribute(flockCol, 3).setUsage(THREE.DynamicDrawUsage))
 const FLOCK_FOV_COS = Math.cos((330 / 2) * Math.PI / 180) // 330 degree field of view: boids ignore what is directly behind
-field.add(new THREE.Mesh(flockGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })))
+const flockMesh = new THREE.Mesh(flockGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }))
+field.add(flockMesh)
 
 let flockKick = false
 window.addEventListener('pointerdown', (e) => {
@@ -1213,6 +1215,11 @@ const tick = () => {
   updateFood()
   updateLife(dt)
   updateFlock(dt)
+  // Hidden projects must not draw: a zero point size can still rasterise as a 1 px dot on some GPUs.
+  points.visible = wS + wT > 0.001
+  lifePoints.visible = wL > 0.001
+  lifeLines.visible = wL > 0.001
+  flockMesh.visible = wF > 0.001
   updateCells(t)
   updateWin(t)
   pointGeo.attributes.aColor.needsUpdate = true
