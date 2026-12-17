@@ -1,210 +1,354 @@
-// Colony: point groups become small creatures. Each creature is a tiny neural net that
-// learns behaviours by an evolution strategy (1+1)-ES: mutate, run an episode, keep the
-// candidate only if it scores better than the parent.
+// Colony: an ecosystem of small creatures. Each creature is a body of G points around a
+// tiny neural net. The net reads 4 senses and drives 9 outputs. Creatures eat food to live,
+// reproduce from the fitter of two random neighbours (natural selection with mutation),
+// and a rare mutation unlocks carnivory (the attack output).
 
-export const N_IN = 9          // inputs: heading (2), speed, target (2), neighbours (2), position (2)
-export const HID = 10          // hidden tanh units
-export const N_OUT = 4         // outputs: steer x, steer y, bend, breath
-export const NW = N_IN * HID + HID + HID * N_OUT + N_OUT
-export const BOUND = 3.2       // arena half-size in world units
-export const MAXV = 1.2        // speed cap
-export const EPISODE = 6       // seconds per candidate evaluation
-export const LESSONS = ['walk', 'chase', 'flock']
-const AUTO_SPAN = 45           // seconds per lesson when on auto
-const ACC = 2.2                // steering acceleration scale
-const SIGMA_MIN = 0.02
-const SIGMA_MAX = 0.4
+export const MAX = 20                  // creatures alive at once, at most
+export const G = 80                    // body points per creature
+export const MAXP = MAX * G            // 1600 body points in total
+export const FOOD_MAX = 120
+export const N_IN = 4                  // senses: distance to closest, its hue, own speed, own health
+export const H1 = 6                    // hidden layer 1
+export const H2 = 6                    // hidden layer 2
+export const N_OUT = 9                 // outputs, see OUT
+export const OUT = {
+  SX: 0, SY: 1, BREATH: 2, BEND: 3, RESHAPE: 4, STILL: 5, COLOR: 6, ATTACK: 7, RUN: 8,
+}
+export const NEURONS = N_IN + H1 + H2 + N_OUT            // 25 neurons per creature
+export const OUT_BASE = N_IN + H1 + H2                    // index of the first output neuron
+const W1 = N_IN * H1
+const B1 = H1
+const W2 = H1 * H2
+const B2 = H2
+const W3 = H2 * N_OUT
+const B3 = N_OUT
+export const NW = W1 + B1 + W2 + B2 + W3 + B3            // 4*6+6+6*6+6+6*9+9 = 135
+export const EDGES = W1 + W2 + W3                          // 114 synapses drawn per creature
+export const BOUND = 3.2
+const ACC = 2.4
+const FOOD_HUE = 0.09
+const REPRO_T = 1.6                    // seconds between births
+const MUT_SIGMA = 0.12
+export const CARN_ODDS = 50            // attack unlocks with probability 1 / 50 per birth
+const TRIGGER = 0.4
+const ATK_TRIGGER = 0.15            // attack fires at a lower bar: hunting is rarer than moving
 
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
+const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 export const gauss = () => {
   let u = 0
   while (u === 0) u = Math.random()
-  const v = Math.random()
-  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random())
 }
 
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
-const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+// Body stats come from the spread of the body points.
+// Wide spread: big and strong. Tight spread: small and fast.
+export function statsOf(spread) {
+  const size = spread / 0.45
+  return {
+    size,
+    maxSpeed: 1.3 * Math.pow(0.45 / spread, 0.8),
+    strength: Math.pow(size, 1.2),
+    hpMax: 100 * Math.pow(size, 1.2),
+  }
+}
 
-// Forward pass for the net stored at w[off .. off + NW). Layout: W1, b1, W2, b2.
-export function forward(w, off, x, out, hid) {
-  const b1 = off + N_IN * HID
-  for (let h = 0; h < HID; h++) {
+// Forward pass: 4 -> 6 -> 6 -> 9, all tanh. Net stored at w[off .. off + NW).
+// Writes all activations: a[0..3] inputs, a[4..9] hidden 1, a[10..15] hidden 2, a[16..24] outputs.
+export function forward(w, off, x, a) {
+  const b1 = off + W1
+  const o2 = b1 + B1
+  const b2 = o2 + W2
+  const o3 = b2 + B2
+  const b3 = o3 + W3
+  for (let i = 0; i < N_IN; i++) a[i] = x[i]
+  for (let h = 0; h < H1; h++) {
     let s = w[b1 + h]
     const row = off + h * N_IN
     for (let i = 0; i < N_IN; i++) s += w[row + i] * x[i]
-    hid[h] = Math.tanh(s)
+    a[N_IN + h] = Math.tanh(s)
   }
-  const w2 = b1 + HID
-  const b2 = w2 + HID * N_OUT
+  for (let h = 0; h < H2; h++) {
+    let s = w[b2 + h]
+    const row = o2 + h * H1
+    for (let i = 0; i < H1; i++) s += w[row + i] * a[N_IN + i]
+    a[N_IN + H1 + h] = Math.tanh(s)
+  }
   for (let o = 0; o < N_OUT; o++) {
-    let s = w[b2 + o]
-    const row = w2 + o * HID
-    for (let h = 0; h < HID; h++) s += w[row + h] * hid[h]
-    out[o] = Math.tanh(s)
+    let s = w[b3 + o]
+    const row = o3 + o * H2
+    for (let i = 0; i < H2; i++) s += w[row + i] * a[N_IN + H1 + i]
+    a[N_IN + H1 + H2 + o] = Math.tanh(s)
   }
 }
 
-export function createColony(n) {
-  const c = {
-    n,
-    W: new Float32Array(n * NW),       // parent weights (kept when better)
-    C: new Float32Array(n * NW),       // candidate weights (what runs now)
-    sigma: new Float32Array(n).fill(0.15),
-    x: new Float32Array(n),
-    y: new Float32Array(n),
-    vx: new Float32Array(n),
-    vy: new Float32Array(n),
-    th: new Float32Array(n),
-    bend: new Float32Array(n),
-    breath: new Float32Array(n),
-    ep: new Float32Array(n),           // time into the current episode
-    sum: new Float32Array(n),          // reward sum this episode
-    scoreP: new Float32Array(n).fill(-Infinity),
-    fit: new Float32Array(n),          // display 0..1
-    gen: new Int32Array(n),
-    hid: new Float32Array(HID),
-    xin: new Float32Array(N_IN),
-    out: new Float32Array(N_OUT),
-    lesson: 'auto',
-    lessonT: 0,
-    active: 'walk',
+export function createWorld() {
+  const W = {
+    t: 0,
+    reproT: 0,
+    foodT: 0,
+    alive: new Uint8Array(MAX),
+    carn: new Uint8Array(MAX),
+    gen: new Int32Array(MAX),
+    lastHit: new Int32Array(MAX).fill(-1),
+    age: new Float32Array(MAX),
+    hp: new Float32Array(MAX),
+    x: new Float32Array(MAX),
+    y: new Float32Array(MAX),
+    vx: new Float32Array(MAX),
+    vy: new Float32Array(MAX),
+    th: new Float32Array(MAX),
+    spread: new Float32Array(MAX),
+    hue: new Float32Array(MAX),
+    shape: new Float32Array(MAX),
+    dying: new Float32Array(MAX),
+    eaten: new Float32Array(MAX),
+    net: new Float32Array(MAX * NW),
+    acts: new Float32Array(MAX * NEURONS),
+    foodOn: new Uint8Array(FOOD_MAX),
+    food: new Float32Array(FOOD_MAX * 2),
+    births: 0,
+    deaths: 0,
+    kills: 0,
+    carnUnlocks: 0,
   }
-  const scale = 1 / Math.sqrt(N_IN)
-  for (let k = 0; k < n; k++) {
-    for (let j = 0; j < NW; j++) c.W[k * NW + j] = (Math.random() * 2 - 1) * scale * 1.5
-    c.x[k] = (Math.random() * 2 - 1) * 2
-    c.y[k] = (Math.random() * 2 - 1) * 2
-    c.th[k] = Math.random() * Math.PI * 2
-    c.ep[k] = Math.random() * EPISODE // stagger episodes so they do not all end together
-    mutate(c, k)
-  }
-  return c
+  for (let k = 0; k < 10; k++) spawnFounder(W, k)
+  for (let f = 0; f < 30; f++) spawnFoodAt(W, (Math.random() * 2 - 1) * BOUND, (Math.random() * 2 - 1) * BOUND)
+  return W
 }
 
-// Candidate = parent + sigma * noise.
-function mutate(c, k) {
-  const off = k * NW
-  for (let j = 0; j < NW; j++) c.C[off + j] = c.W[off + j] + c.sigma[k] * gauss()
+function spawnFounder(W, k) {
+  W.alive[k] = 1
+  W.carn[k] = 0
+  W.gen[k] = 0
+  W.age[k] = 0
+  W.x[k] = (Math.random() * 2 - 1) * 2.2
+  W.y[k] = (Math.random() * 2 - 1) * 2.2
+  W.vx[k] = 0
+  W.vy[k] = 0
+  W.th[k] = Math.random() * Math.PI * 2
+  W.spread[k] = 0.3 + Math.random() * 0.3
+  W.hue[k] = Math.random()
+  W.shape[k] = 0
+  W.dying[k] = 0
+  W.eaten[k] = 0
+  W.lastHit[k] = -1
+  W.hp[k] = statsOf(W.spread[k]).hpMax * 0.8
+  const scale = 1.5 / Math.sqrt(N_IN)
+  for (let j = 0; j < NW; j++) W.net[k * NW + j] = (Math.random() * 2 - 1) * scale
 }
 
-// Lesson name. Auto cycles through the list; a fixed choice stays put.
-export function setLesson(c, name) {
-  c.lesson = name
-  c.lessonT = 0
-  // New task: parents' scores are stale, so the next candidate is accepted.
-  c.scoreP.fill(-Infinity)
-}
-
-function currentLesson(c, dt) {
-  if (c.lesson !== 'auto') return c.lesson
-  c.lessonT += dt
-  if (c.lessonT >= AUTO_SPAN) {
-    c.lessonT = 0
-    const i = LESSONS.indexOf(c.active)
-    c.active = LESSONS[(i + 1) % LESSONS.length]
-    c.scoreP.fill(-Infinity)
-  }
-  return c.active
-}
-
-function finishEpisode(c, k) {
-  const score = c.sum[k] / EPISODE
-  const off = k * NW
-  if (score > c.scoreP[k]) {
-    for (let j = 0; j < NW; j++) c.W[off + j] = c.C[off + j]
-    c.scoreP[k] = score
-    c.sigma[k] = clamp(c.sigma[k] * 1.15, SIGMA_MIN, SIGMA_MAX)
-  } else {
-    c.sigma[k] = clamp(c.sigma[k] * 0.92, SIGMA_MIN, SIGMA_MAX)
-  }
-  c.sum[k] = 0
-  c.ep[k] = 0
-  c.gen[k]++
-  c.fit[k] = (clamp(c.scoreP[k], -1, 1) + 1) / 2
-  mutate(c, k)
-}
-
-// One simulation step. target: {x, y} (cursor) or null, then a moving prey is used.
-// t: scene time (for the prey path). dt: seconds.
-export function stepColony(c, dt, t, target) {
-  const lesson = currentLesson(c, dt)
-  const n = c.n
-
-  // Means over all creatures: neighbours are everyone else.
-  let sx = 0, sy = 0, sc = 0, ss = 0
-  for (let k = 0; k < n; k++) {
-    sx += c.x[k]; sy += c.y[k]
-    sc += Math.cos(c.th[k]); ss += Math.sin(c.th[k])
-  }
-  const damp = Math.pow(0.985, dt * 60)
-
-  for (let k = 0; k < n; k++) {
-    const off = k * NW
-    const x = c.x[k], y = c.y[k]
-    const ox = n > 1 ? (sx - x) / (n - 1) : x
-    const oy = n > 1 ? (sy - y) / (n - 1) : y
-    const mh = Math.atan2(ss - Math.sin(c.th[k]), sc - Math.cos(c.th[k]))
-
-    let tx, ty
-    if (target) {
-      tx = target.x; ty = target.y
-    } else {
-      tx = 2.4 * Math.cos(0.3 * t)
-      ty = 1.6 * Math.sin(0.47 * t)
+function spawnFoodAt(W, x, y) {
+  for (let f = 0; f < FOOD_MAX; f++) {
+    if (!W.foodOn[f]) {
+      W.foodOn[f] = 1
+      W.food[f * 2] = clamp(x, -BOUND, BOUND)
+      W.food[f * 2 + 1] = clamp(y, -BOUND, BOUND)
+      return
     }
+  }
+}
 
-    const speed = Math.hypot(c.vx[k], c.vy[k])
-    const xin = c.xin
-    xin[0] = Math.cos(c.th[k])
-    xin[1] = Math.sin(c.th[k])
-    xin[2] = speed / MAXV
-    xin[3] = clamp((tx - x) / 4, -1, 1)
-    xin[4] = clamp((ty - y) / 4, -1, 1)
-    xin[5] = clamp((ox - x) / 4, -1, 1)
-    xin[6] = clamp((oy - y) / 4, -1, 1)
-    xin[7] = x / BOUND
-    xin[8] = y / BOUND
-    forward(c.C, off, xin, c.out, c.hid)
+// Birth: tournament pick of two parents, mutate their net, inherit genes, rare carnivory.
+function spawnChild(W) {
+  let slot = -1
+  for (let k = 0; k < MAX; k++) if (!W.alive[k]) { slot = k; break }
+  if (slot < 0) return
+  const alive = []
+  for (let k = 0; k < MAX; k++) if (W.alive[k]) alive.push(k)
+  if (alive.length === 0) return
+  const pick = () => alive[(Math.random() * alive.length) | 0]
+  const score = (k) => W.eaten[k] + W.age[k] * 0.02
+  const a = pick()
+  const b = pick()
+  const p = score(a) >= score(b) ? a : b
 
-    // Physics: steer, drag, cap, arena walls.
-    let vx = (c.vx[k] + c.out[0] * ACC * dt) * damp
-    let vy = (c.vy[k] + c.out[1] * ACC * dt) * damp
+  const c = slot
+  W.alive[c] = 1
+  W.gen[c] = W.gen[p] + 1
+  W.age[c] = 0
+  W.eaten[c] = 0
+  W.dying[c] = 0
+  W.lastHit[c] = -1
+  W.vx[c] = 0
+  W.vy[c] = 0
+  W.x[c] = clamp(W.x[p] + gauss() * 0.35, -BOUND, BOUND)
+  W.y[c] = clamp(W.y[p] + gauss() * 0.35, -BOUND, BOUND)
+  W.th[c] = W.th[p]
+  W.spread[c] = clamp(W.spread[p] + gauss() * 0.03, 0.3, 0.6)
+  W.hue[c] = (W.hue[p] + gauss() * 0.03 + 1) % 1
+  W.shape[c] = W.shape[p]
+  W.carn[c] = W.carn[p]
+  if (!W.carn[c] && Math.random() < 1 / CARN_ODDS) {
+    W.carn[c] = 1
+    W.carnUnlocks++
+  }
+  for (let j = 0; j < NW; j++) W.net[c * NW + j] = W.net[p * NW + j] + MUT_SIGMA * gauss()
+  W.hp[c] = statsOf(W.spread[c]).hpMax * 0.7
+  W.births++
+}
+
+function kill(W, k) {
+  W.alive[k] = 0
+  W.dying[k] = 1
+  W.deaths++
+  const h = W.lastHit[k]
+  if (h >= 0 && W.alive[h]) {
+    W.eaten[h] += 4
+    W.kills++
+  }
+  // The body feeds the rest: four food items drop where it died.
+  for (let f = 0; f < 4; f++) spawnFoodAt(W, W.x[k] + gauss() * 0.25, W.y[k] + gauss() * 0.25)
+  W.lastHit[k] = -1
+}
+
+// One simulation step. Creatures sense, decide, act, eat, age, die and reproduce.
+const aOut = new Float32Array(N_OUT)
+const aAct = new Float32Array(NEURONS)
+const ins = new Float32Array(N_IN)
+
+export function stepWorld(W, dt) {
+  W.t += dt
+  const s = dt * 60
+  const damp = Math.pow(0.97, s)
+  const slow = Math.pow(0.6, s)
+
+  // Food supply: a steady drip, capped by FOOD_MAX.
+  W.foodT += dt
+  if (W.foodT > 0.9) {
+    W.foodT = 0
+    spawnFoodAt(W, (Math.random() * 2 - 1) * BOUND, (Math.random() * 2 - 1) * BOUND)
+  }
+
+  for (let k = 0; k < MAX; k++) {
+    if (!W.alive[k]) continue
+    const st = statsOf(W.spread[k])
+    const sp0 = Math.hypot(W.vx[k], W.vy[k])
+
+    // Senses: nearest other creature or food.
+    let best = Infinity
+    let bestHue = 0
+    for (let j = 0; j < MAX; j++) {
+      if (j === k || !W.alive[j]) continue
+      const d = Math.hypot(W.x[j] - W.x[k], W.y[j] - W.y[k])
+      if (d < best) { best = d; bestHue = W.hue[j] }
+    }
+    for (let f = 0; f < FOOD_MAX; f++) {
+      if (!W.foodOn[f]) continue
+      const d = Math.hypot(W.food[f * 2] - W.x[k], W.food[f * 2 + 1] - W.y[k])
+      if (d < best) { best = d; bestHue = FOOD_HUE }
+    }
+    ins[0] = Math.min(best, 4) / 4
+    ins[1] = bestHue
+    ins[2] = sp0 / st.maxSpeed
+    ins[3] = W.hp[k] / st.hpMax
+
+    forward(W.net, k * NW, ins, aAct)
+    for (let n = 0; n < NEURONS; n++) W.acts[k * NEURONS + n] = aAct[n]
+    for (let o = 0; o < N_OUT; o++) aOut[o] = aAct[N_IN + H1 + H2 + o]
+
+    // Movement: steer, stay still, run.
+    const still = aOut[OUT.STILL] > TRIGGER
+    const run = aOut[OUT.RUN] > TRIGGER && W.hp[k] > 5
+    const ms = st.maxSpeed * (run ? 1.8 : 1)
+    const acc = still ? 0.2 : 1
+    let vx = (W.vx[k] + aOut[OUT.SX] * ACC * acc * dt) * damp
+    let vy = (W.vy[k] + aOut[OUT.SY] * ACC * acc * dt) * damp
+    if (still) { vx *= slow; vy *= slow }
     const sp = Math.hypot(vx, vy)
-    if (sp > MAXV) { vx *= MAXV / sp; vy *= MAXV / sp }
-    let nx = x + vx * dt
-    let ny = y + vy * dt
+    if (sp > ms) { vx *= ms / sp; vy *= ms / sp }
+    let nx = W.x[k] + vx * dt
+    let ny = W.y[k] + vy * dt
     if (Math.abs(nx) > BOUND) { nx = clamp(nx, -BOUND, BOUND); vx = -vx * 0.5 }
     if (Math.abs(ny) > BOUND) { ny = clamp(ny, -BOUND, BOUND); vy = -vy * 0.5 }
-    c.x[k] = nx; c.y[k] = ny
-    c.vx[k] = vx; c.vy[k] = vy
-    if (Math.hypot(vx, vy) > 0.03) {
-      const want = Math.atan2(vy, vx)
-      c.th[k] += wrap(want - c.th[k]) * Math.min(1, 6 * dt)
-    }
-    c.bend[k] = c.out[2]
-    c.breath[k] = c.out[3]
+    W.x[k] = nx
+    W.y[k] = ny
+    W.vx[k] = vx
+    W.vy[k] = vy
+    if (Math.hypot(vx, vy) > 0.03) W.th[k] += wrapA(Math.atan2(vy, vx) - W.th[k]) * Math.min(1, 6 * dt)
 
-    // Reward for the active lesson, per second.
-    let r
-    const dt2 = Math.hypot(tx - nx, ty - ny)
-    if (lesson === 'chase') {
-      r = -Math.min(dt2, 6) / 6
-    } else if (lesson === 'flock') {
-      const dn = Math.hypot(ox - nx, oy - ny)
-      const align = Math.cos(c.th[k] - mh)
-      r = 0.5 * align - Math.min(dn, 4) / 4 + 0.2 * Math.hypot(vx, vy) / MAXV
-    } else {
-      const edge = Math.abs(nx) > 0.9 * BOUND || Math.abs(ny) > 0.9 * BOUND
-      r = Math.hypot(vx, vy) / MAXV - (edge ? 0.5 : 0)
-    }
-    c.sum[k] += r * dt
+    // Metabolism: bigger bodies, faster moves, running and attacking cost more. Standing still saves.
+    const cost = (0.5 + 0.6 * (sp / st.maxSpeed)) * Math.sqrt(st.size) * (run ? 1.8 : 1) * (still ? 0.35 : 1)
+    W.hp[k] -= cost * dt
 
-    c.ep[k] += dt
-    if (c.ep[k] >= EPISODE) finishEpisode(c, k)
+    // Colour and body shape are the other outputs, they change what the creature looks like.
+    if (aOut[OUT.COLOR] > TRIGGER) W.hue[k] = (W.hue[k] + 0.15 * dt) % 1
+    W.shape[k] = clamp(W.shape[k] + aOut[OUT.RESHAPE] * 0.8 * dt, -1, 1)
+
+    // Attack: carnivores only. Hit the nearest creature in reach and feed on it.
+    if (W.carn[k] && aOut[OUT.ATTACK] > ATK_TRIGGER) {
+      const reach = 0.9 + 0.5 * st.size
+      let tgt = -1
+      let td = reach
+      for (let j = 0; j < MAX; j++) {
+        if (j === k || !W.alive[j]) continue
+        const d = Math.hypot(W.x[j] - nx, W.y[j] - ny)
+        if (d < td) { td = d; tgt = j }
+      }
+      if (tgt >= 0) {
+        const hit = 28 * st.strength * dt
+        W.hp[tgt] -= hit
+        W.lastHit[tgt] = k
+        W.hp[k] = Math.min(st.hpMax, W.hp[k] + hit * 0.7)
+      }
+    }
+
+    // Eat: one food item per step at most, if in reach.
+    const eatR = 0.25 * st.size + 0.12
+    for (let f = 0; f < FOOD_MAX; f++) {
+      if (!W.foodOn[f]) continue
+      if (Math.hypot(W.food[f * 2] - nx, W.food[f * 2 + 1] - ny) < eatR) {
+        W.foodOn[f] = 0
+        W.hp[k] = Math.min(st.hpMax, W.hp[k] + 30 * st.strength)
+        W.eaten[k] += 1
+        break
+      }
+    }
+
+    W.hp[k] = Math.min(W.hp[k], st.hpMax)
+    W.age[k] += dt
   }
+
+  // Deaths: out of health, or killed by an attack.
+  for (let k = 0; k < MAX; k++) {
+    if (W.alive[k] && W.hp[k] <= 0) kill(W, k)
+  }
+  for (let k = 0; k < MAX; k++) {
+    if (!W.alive[k] && W.dying[k] > 0) W.dying[k] = Math.max(0, W.dying[k] - dt * 0.8)
+  }
+
+  // Births: a steady pulse while the colony has room. If everyone is gone, found new ones.
+  let alive = 0
+  for (let k = 0; k < MAX; k++) alive += W.alive[k]
+  if (alive === 0) {
+    for (let k = 0; k < 3; k++) spawnFounder(W, k)
+  }
+  W.reproT -= dt
+  if (W.reproT <= 0 && alive < MAX) {
+    spawnChild(W)
+    W.reproT = REPRO_T
+  }
+
 }
 
-// Points per creature. Template on a small sphere; the pose comes from the net outputs.
+// Creature summary for rendering and the HUD.
+export function census(W) {
+  let alive = 0
+  let carn = 0
+  let gen = 0
+  let food = 0
+  for (let k = 0; k < MAX; k++) {
+    if (W.alive[k]) {
+      alive++
+      if (W.carn[k]) carn++
+      if (W.gen[k] > gen) gen = W.gen[k]
+    }
+  }
+  for (let f = 0; f < FOOD_MAX; f++) food += W.foodOn[f]
+  return { alive, carn, gen, food, births: W.births, deaths: W.deaths, kills: W.kills }
+}
+
+// Template points for one body, on a small golden-spaced sphere of the given radius.
 export function templateOf(G, radius) {
   const PHI = (1 + Math.sqrt(5)) / 2
   const GA = 2 * Math.PI * (1 - 1 / PHI)
@@ -218,4 +362,40 @@ export function templateOf(G, radius) {
     t[j * 3 + 2] = Math.sin(a) * r * radius
   }
   return t
+}
+
+// Fixed neuron layout in the creature frame. Same shape for every creature, scaled by body spread.
+// Columns: inputs, hidden 1, hidden 2, outputs. Used for drawing and for the docs demo.
+export function neuronLayout() {
+  const cols = [
+    { n: N_IN, x: -0.42, span: 0.34 },
+    { n: H1, x: -0.15, span: 0.4 },
+    { n: H2, x: 0.15, span: 0.4 },
+    { n: N_OUT, x: 0.42, span: 0.5 },
+  ]
+  const out = new Float32Array(NEURONS * 2)
+  let idx = 0
+  for (const c of cols) {
+    for (let i = 0; i < c.n; i++) {
+      const y = c.n === 1 ? 0 : -c.span + (2 * c.span * i) / (c.n - 1)
+      out[idx * 2] = c.x
+      out[idx * 2 + 1] = y
+      idx++
+    }
+  }
+  return out
+}
+
+// Synapses for the drawn net: [from neuron, to neuron, index of its weight in the net].
+export function synapses() {
+  const pairs = []
+  const L1 = N_IN
+  const L2 = N_IN + H1
+  const L3 = N_IN + H1 + H2
+  const o2 = W1 + B1          // first weight of layer 2
+  const o3 = o2 + W2 + B2     // first weight of layer 3
+  for (let h = 0; h < H1; h++) for (let i = 0; i < N_IN; i++) pairs.push([i, L1 + h, h * N_IN + i])
+  for (let h = 0; h < H2; h++) for (let i = 0; i < H1; i++) pairs.push([L1 + i, L2 + h, o2 + h * H1 + i])
+  for (let o = 0; o < N_OUT; o++) for (let h = 0; h < H2; h++) pairs.push([L2 + h, L3 + o, o3 + o * H2 + h])
+  return pairs
 }

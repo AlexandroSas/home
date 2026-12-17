@@ -6,7 +6,7 @@ import cppLang from 'highlight.js/lib/languages/cpp'
 import yamlLang from 'highlight.js/lib/languages/yaml'
 import katex from 'katex'
 import { tilt } from './tilt.js'
-import { forward, NW, N_IN, HID, N_OUT, gauss } from './creatures.js'
+import { forward, NW, NEURONS, N_IN, OUT_BASE, gauss, neuronLayout, synapses } from './creatures.js'
 import { i18n } from './i18n.js'
 import { theme } from './theme.js'
 import 'katex/dist/katex.min.css'
@@ -628,126 +628,128 @@ const morphDemo = demo('c-torus-morph', (d) => {
 })
 if (morphDemo && $('torus-mix')) $('torus-mix').addEventListener('input', () => morphDemo.draw())
 
-// ---------- Colony: brain and learning (project 3 on the homepage) ----------
-// Seeded noise so the brain demo has the same weights on every load.
+// ---------- Colony: brain and selection (project 3 on the homepage) ----------
+// Seeded random so the demos look the same on every load.
 let seed = 7
 const rnd = () => {
   seed = (seed * 16807) % 2147483647
   return seed / 2147483647
 }
+
+const LAY = neuronLayout()             // fixed neuron positions, same for every creature
+const SYN_D = synapses()               // [from, to, weight index]
+
+// Brain: fixed shape, live activations. Synapses carry w * activation of the sender.
 const brainW = new Float32Array(NW)
 for (let j = 0; j < NW; j++) brainW[j] = (rnd() * 2 - 1) * 0.9
-const brainHid = new Float32Array(HID)
-const brainOut = new Float32Array(N_OUT)
 const brainIn = new Float32Array(N_IN)
-
-// Layer positions in a canvas: inputs left, outputs right.
-const layerX = (l, w) => w * (0.14 + 0.72 * (l / 2))
-const layerY = (i, n, h) => h * (0.12 + (0.76 * (i + 0.5)) / n)
+const brainAct = new Float32Array(NEURONS)
+const OUT_NAMES = ['steer x', 'steer y', 'breath', 'bend', 'reshape', 'still', 'colour', 'attack', 'run']
+const IN_NAMES = ['dist', 'hue', 'speed', 'hp']
 
 demo('c-brain', (d) => {
   const { ctx, w, h, t } = d
-  // Sensors sweep around the arena, so the activations move.
-  brainIn[0] = Math.cos(t * 0.8)
-  brainIn[1] = Math.sin(t * 0.8)
-  brainIn[2] = 0.5 + 0.5 * Math.sin(t * 0.3)
-  brainIn[3] = Math.cos(t * 0.5)
-  brainIn[4] = Math.sin(t * 0.5)
-  brainIn[5] = -0.4
-  brainIn[6] = 0.3
-  brainIn[7] = Math.sin(t * 0.2)
-  brainIn[8] = Math.cos(t * 0.2)
-  forward(brainW, 0, brainIn, brainOut, brainHid)
+  brainIn[0] = 0.5 + 0.5 * Math.sin(t * 0.7)
+  brainIn[1] = 0.5 + 0.5 * Math.sin(t * 0.23 + 1)
+  brainIn[2] = 0.5 + 0.5 * Math.cos(t * 0.5)
+  brainIn[3] = 0.6 + 0.4 * Math.sin(t * 0.13)
+  forward(brainW, 0, brainIn, brainAct)
 
-  const layers = [
-    { n: N_IN, v: brainIn },
-    { n: HID, v: brainHid },
-    { n: N_OUT, v: brainOut },
-  ]
-  // Edges: input to hidden, hidden to output. Weight sign picks the colour.
-  const b1 = N_IN * HID
-  const w2 = b1 + HID
+  const X = (n) => w / 2 + LAY[2 * n] * w * 0.9
+  const Y = (n) => h / 2 + LAY[2 * n + 1] * h * 0.9
+
   ctx.lineWidth = 1
-  for (let hI = 0; hI < HID; hI++) {
-    for (let i = 0; i < N_IN; i++) {
-      const wt = brainW[hI * N_IN + i]
-      ctx.strokeStyle = wt > 0 ? RGB('accent', Math.min(0.35, Math.abs(wt) * 0.3)) : RGB('link', Math.min(0.3, Math.abs(wt) * 0.3))
-      ctx.beginPath()
-      ctx.moveTo(layerX(0, w), layerY(i, N_IN, h))
-      ctx.lineTo(layerX(1, w), layerY(hI, HID, h))
-      ctx.stroke()
-    }
+  for (const [a, b, wi] of SYN_D) {
+    const v = brainAct[a] * brainW[wi]
+    const m = Math.min(0.7, Math.abs(v) * 2.5)
+    ctx.strokeStyle = v >= 0 ? RGB('accent2', m) : RGB('link', m)
+    ctx.beginPath()
+    ctx.moveTo(X(a), Y(a))
+    ctx.lineTo(X(b), Y(b))
+    ctx.stroke()
   }
-  for (let o = 0; o < N_OUT; o++) {
-    for (let hI = 0; hI < HID; hI++) {
-      const wt = brainW[w2 + o * HID + hI] // W2 row o, column hI
-      ctx.strokeStyle = wt > 0 ? RGB('accent', Math.min(0.35, Math.abs(wt) * 0.3)) : RGB('link', Math.min(0.3, Math.abs(wt) * 0.3))
-      ctx.beginPath()
-      ctx.moveTo(layerX(1, w), layerY(hI, HID, h))
-      ctx.lineTo(layerX(2, w), layerY(o, N_OUT, h))
-      ctx.stroke()
-    }
+  for (let n = 0; n < NEURONS; n++) {
+    const a = brainAct[n]
+    const mag = Math.abs(a)
+    const o = n - OUT_BASE
+    const locked = o === 7 // attack stays dark for a non-carnivore
+    ctx.fillStyle = a >= 0 ? RGB('accent2', (locked ? 0.2 : 0.3) + 0.7 * mag) : RGB('link', 0.3 + 0.7 * mag)
+    ctx.beginPath()
+    ctx.arc(X(n), Y(n), 3 + 4 * mag, 0, Math.PI * 2)
+    ctx.fill()
   }
-  // Nodes: brightness is the activation.
-  layers.forEach((L, l) => {
-    for (let i = 0; i < L.n; i++) {
-      const a = Math.min(1, Math.abs(L.v[i]))
-      ctx.fillStyle = L.v[i] >= 0 ? RGB('accent2', 0.3 + 0.7 * a) : RGB('link', 0.3 + 0.7 * a)
-      ctx.beginPath()
-      ctx.arc(layerX(l, w), layerY(i, L.n, h), 4 + 3 * a, 0, Math.PI * 2)
-      ctx.fill()
-    }
-  })
-  const names = ['steer x', 'steer y', 'bend', 'breath']
   ctx.font = FONT
   ctx.fillStyle = COL.text
-  for (let o = 0; o < N_OUT; o++) {
-    ctx.fillText(names[o] + ' ' + brainOut[o].toFixed(2), layerX(2, w) + 12, layerY(o, N_OUT, h) + 4)
+  ctx.textAlign = 'right'
+  for (let i = 0; i < N_IN; i++) ctx.fillText(IN_NAMES[i], X(i) - 12, Y(i) + 4)
+  ctx.textAlign = 'left'
+  for (let o = 0; o < 9; o++) {
+    const n = OUT_BASE + o
+    ctx.fillText(OUT_NAMES[o] + ' ' + brainAct[n].toFixed(2), X(n) + 12, Y(n) + 4)
   }
-  ctx.fillText('9 inputs · 10 tanh · 4 tanh', 12, h - 12)
+  ctx.textAlign = 'left'
+  ctx.fillText('4 inputs · 6 + 6 hidden · 9 outputs', 12, h - 12)
 }, { animate: true })
 
-// Evolution strategy on a toy job: fit sin(2x) with a 9-10-4 net, one candidate per frame.
-const esFit = { parent: new Float32Array(NW), parentScore: -Infinity, sigma: 0.2, cand: new Float32Array(NW), hist: [], gens: 0 }
-for (let j = 0; j < NW; j++) esFit.parent[j] = (rnd() * 2 - 1) * 0.5
-const esXs = Array.from({ length: 16 }, (_, i) => -2 + (4 * i) / 15)
-const esIn = new Float32Array(N_IN)
-const esOut = new Float32Array(N_OUT)
-const esHid = new Float32Array(HID)
-// Score: negative mean squared error over the sample points.
-const esScore = (wv) => {
+// Selection: 20 nets fit sin(2x). Each step: tournament pick, mutate, replace the worst if better.
+const POP = 20
+const selX = Array.from({ length: 16 }, (_, i) => -2 + (4 * i) / 15)
+const selIn = new Float32Array(N_IN)
+const selAct = new Float32Array(NEURONS)
+const popW = []
+const popF = new Float64Array(POP)
+const selHist = []
+let selGens = 0
+
+// Fitness: negative mean squared error of output 0 (times 1.5) against sin(2x).
+const fitOf = (wv) => {
   let err = 0
-  for (const x of esXs) {
-    esIn.fill(0)
-    esIn[0] = x / 2
-    forward(wv, 0, esIn, esOut, esHid)
-    const pred = esOut[0] * 1.5
-    const diff = pred - Math.sin(2 * x)
+  for (const x of selX) {
+    selIn.fill(0)
+    selIn[0] = x / 2
+    forward(wv, 0, selIn, selAct)
+    const diff = selAct[OUT_BASE] * 1.5 - Math.sin(2 * x)
     err += diff * diff
   }
-  return -err / esXs.length
+  return -err / selX.length
 }
-const esStep = () => {
-  for (let j = 0; j < NW; j++) esFit.cand[j] = esFit.parent[j] + esFit.sigma * gauss()
-  const sc = esScore(esFit.cand)
-  if (sc > esFit.parentScore) {
-    esFit.parent.set(esFit.cand)
-    esFit.parentScore = sc
-    esFit.sigma = Math.min(0.5, esFit.sigma * 1.15)
-  } else {
-    esFit.sigma = Math.max(0.01, esFit.sigma * 0.92)
-  }
-  esFit.gens++
-  esFit.hist.push(esFit.parentScore)
-  if (esFit.hist.length > 400) esFit.hist.shift()
+for (let p = 0; p < POP; p++) {
+  const wv = new Float32Array(NW)
+  for (let j = 0; j < NW; j++) wv[j] = (rnd() * 2 - 1) * 0.6
+  popW.push(wv)
+  popF[p] = fitOf(wv)
 }
 
-demo('c-learn', (d) => {
+const selStep = () => {
+  const pick = () => (Math.random() * POP) | 0
+  const a = pick()
+  const b = pick()
+  const p = popF[a] >= popF[b] ? a : b
+  const child = new Float32Array(NW)
+  for (let j = 0; j < NW; j++) child[j] = popW[p][j] + 0.12 * gauss()
+  const cf = fitOf(child)
+  let worst = 0
+  for (let q = 1; q < POP; q++) if (popF[q] < popF[worst]) worst = q
+  if (cf > popF[worst]) {
+    popW[worst] = child
+    popF[worst] = cf
+  }
+  selGens++
+  let best = -Infinity
+  for (let q = 0; q < POP; q++) best = Math.max(best, popF[q])
+  selHist.push(best)
+  if (selHist.length > 400) selHist.shift()
+}
+
+demo('c-select', (d) => {
   const { ctx, w, h } = d
-  for (let k = 0; k < 4; k++) esStep()
+  for (let k = 0; k < 6; k++) selStep()
+
+  let bi = 0
+  for (let q = 1; q < POP; q++) if (popF[q] > popF[bi]) bi = q
+
   const top = h * 0.08
   const plotH = h * 0.4
-  // Top: target sin(2x) and the net's prediction.
   const px = (x) => ((x + 2) / 4) * w * 0.94 + w * 0.03
   const py = (y) => top + plotH / 2 - y * (plotH / 2) * 0.9
   ctx.strokeStyle = COL.grid
@@ -764,26 +766,26 @@ demo('c-learn', (d) => {
   ctx.beginPath()
   for (let i = 0; i <= 80; i++) {
     const x = -2 + (4 * i) / 80
-    esIn.fill(0)
-    esIn[0] = x / 2
-    forward(esFit.parent, 0, esIn, esOut, esHid)
-    const y = esOut[0] * 1.5
+    selIn.fill(0)
+    selIn[0] = x / 2
+    forward(popW[bi], 0, selIn, selAct)
+    const y = selAct[OUT_BASE] * 1.5
     i ? ctx.lineTo(px(x), py(y)) : ctx.moveTo(px(x), py(y))
   }
   ctx.stroke()
-  // Bottom: score history, best so far.
+
+  // Best fitness per generation: higher is better, floor at -1.5.
   const baseY = h * 0.92
-  const lossTop = h * 0.56
+  const topY = h * 0.56
   ctx.strokeStyle = RGB('accent', 0.9)
   ctx.beginPath()
-  const H = esFit.hist
-  for (let i = 0; i < H.length; i++) {
+  selHist.forEach((f, i) => {
     const x = (i / 400) * w * 0.94 + w * 0.03
-    const y = baseY - Math.min(1, -H[i] / 1.5) * (baseY - lossTop)
+    const y = baseY - Math.min(1, Math.max(0, (f + 1.5) / 1.5)) * (baseY - topY)
     i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)
-  }
+  })
   ctx.stroke()
   ctx.font = FONT
   ctx.fillStyle = COL.text
-  ctx.fillText('gen ' + esFit.gens + ' · score ' + esFit.parentScore.toFixed(3) + ' · sigma ' + esFit.sigma.toFixed(3), 12, h - 12)
+  ctx.fillText('gen ' + selGens + ' · best ' + popF[bi].toFixed(3) + ' · population ' + POP, 12, h - 12)
 }, { animate: true })

@@ -3,7 +3,10 @@ import * as THREE from 'three'
 import { i18n } from './i18n.js'
 import './theme.js'
 import { enhanceSelects } from './dropdown.js'
-import { createColony, stepColony, setLesson, templateOf } from './creatures.js'
+import {
+  MAX, G as BODY, NEURONS, NW, OUT_BASE, OUT, createWorld, stepWorld, census, statsOf,
+  neuronLayout, synapses, templateOf,
+} from './creatures.js'
 
 // Golden ratio, golden angle (rad) and golden conjugate.
 const PHI = (1 + Math.sqrt(5)) / 2
@@ -256,60 +259,185 @@ const torusPoint = (i, t, out) => {
 }
 
 // ---------- Project 3: colony of creatures ----------
-// Groups of GROUP points form one creature. Its points are a template on a small sphere,
-// rotated by the creature's heading and deformed by the net's bend and breath outputs.
-const GROUP = 100                      // points per creature
-const NC = 16                          // 16 * 100 covers the largest count (1597)
-const colony = createColony(NC)
-const TEMPLATE = templateOf(GROUP, 0.32)
-const colC = new Float32Array(NC * 3)  // creature colour per group
+// Creature g owns BODY consecutive points: its body, a unit-sphere template scaled by spread and
+// posed by bend, breath and reshape. Beside each body sits its fixed neuron net (same shape for
+// every creature), drawn as neurons and synapses that glow with activation.
+const GROUP = BODY
+const NC = MAX
+const BODY_SCALE = 1.4
+const TRIGGER = 0.4                    // output above this counts as fired (flashes)
+const world = createWorld()
+const TEMPLATE = templateOf(GROUP, 1)
+const LAYOUT = neuronLayout()
+const SYN = synapses()
+const NS = SYN.length
 let wS = 1                             // weight of sphere
 let wT = 0                             // weight of torus
 let wC = 0                             // weight of creatures
-let colourT = -1
 
-const colourCreatures = () => {
+// Per-creature pose, written once per frame.
+const cX = new Float32Array(NC)
+const cY = new Float32Array(NC)
+const cCs = new Float32Array(NC)
+const cSn = new Float32Array(NC)
+const cR = new Float32Array(NC)
+const cSx = new Float32Array(NC)
+const cSy = new Float32Array(NC)
+const cSz = new Float32Array(NC)
+const cSize = new Float32Array(NC)
+const cFade = new Float32Array(NC)     // 1 alive, falls to 0 after death
+const aliveG = new Uint8Array(NC)
+const colC = new Float32Array(NC * 3)  // creature colour, from its hue gene
+
+const hueOf = (h) => ((palette.hueBase + palette.hueSpan * h) / 360) % 1
+
+// Neurons: one point per neuron, all creatures in one buffer.
+const neuPos = new Float32Array(NC * NEURONS * 3)
+const neuCol = new Float32Array(NC * NEURONS * 3)
+const neuSize = new Float32Array(NC * NEURONS)
+const neuGeo = new THREE.BufferGeometry()
+neuGeo.setAttribute('position', new THREE.BufferAttribute(neuPos, 3).setUsage(THREE.DynamicDrawUsage))
+neuGeo.setAttribute('aColor', new THREE.BufferAttribute(neuCol, 3).setUsage(THREE.DynamicDrawUsage))
+neuGeo.setAttribute('aSize', new THREE.BufferAttribute(neuSize, 1).setUsage(THREE.DynamicDrawUsage))
+field.add(new THREE.Points(neuGeo, pointMat))
+
+// Synapses: two vertices per edge, coloured by signal strength (additive).
+const synPos = new Float32Array(NC * NS * 6)
+const synCol = new Float32Array(NC * NS * 6)
+const synGeo = new THREE.BufferGeometry()
+synGeo.setAttribute('position', new THREE.BufferAttribute(synPos, 3).setUsage(THREE.DynamicDrawUsage))
+synGeo.setAttribute('color', new THREE.BufferAttribute(synCol, 3).setUsage(THREE.DynamicDrawUsage))
+const synMat = new THREE.LineBasicMaterial({
+  vertexColors: true,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+})
+field.add(new THREE.LineSegments(synGeo, synMat))
+
+// Read the world: creature centre, heading, body pose, colour, fade.
+const updateCreatures = () => {
+  const A = world.acts
   for (let g = 0; g < NC; g++) {
-    const hue = ((palette.hueBase + palette.hueSpan * ((g * GOLDEN_CONJ) % 1)) / 360) % 1
-    tmp.setHSL(hue, palette.sat, 0.5 + 0.25 * colony.fit[g])
+    const alive = world.alive[g]
+    aliveG[g] = alive
+    cFade[g] = alive ? 1 : world.dying[g]
+    const st = statsOf(world.spread[g])
+    cSize[g] = st.size
+    const o = g * NEURONS + OUT_BASE
+    const bend = A[o + OUT.BEND]
+    const breath = A[o + OUT.BREATH]
+    const shape = world.shape[g]
+    const th = world.th[g]
+    cX[g] = world.x[g]
+    cY[g] = world.y[g]
+    cCs[g] = Math.cos(th)
+    cSn[g] = Math.sin(th)
+    cR[g] = world.spread[g] * BODY_SCALE * (1 + 0.12 * breath)
+    cSx[g] = 1 + 0.4 * bend + 0.3 * shape
+    cSy[g] = Math.max(0.2, 1 - 0.3 * bend - 0.3 * shape)
+    cSz[g] = 1 + 0.25 * breath
+    tmp.setHSL(hueOf(world.hue[g]), palette.sat, 0.58)
     colC[g * 3] = tmp.r
     colC[g * 3 + 1] = tmp.g
     colC[g * 3 + 2] = tmp.b
   }
 }
 
-// Blend the three targets (sphere, torus, creatures) into home, nrm and colour.
+// Blend the three targets into home, nrm, colour and size, per point.
 const blendHome = (t) => {
   for (let i = 0; i < COUNT; i++) {
     const k = i * 3
     const g = (i / GROUP) | 0
     const j = i - g * GROUP
-    torusPoint(i, t, torusOut)
+    if (wT > 0) torusPoint(i, t, torusOut)
+    const base = 0.6 + 0.8 * ((i * PHI) % 1)
 
-    const th = colony.th[g]
-    const b = colony.bend[g]
-    const lx = TEMPLATE[j * 3] * (1 + 0.5 * b)
-    const ly = TEMPLATE[j * 3 + 1] * (1 - 0.3 * b)
-    const lz = TEMPLATE[j * 3 + 2] * (1 + 0.25 * colony.breath[g])
-    const cs = Math.cos(th)
-    const sn = Math.sin(th)
-    const rx = cs * lx - sn * ly
-    const ry = sn * lx + cs * ly
+    // Body point of creature g in world space.
+    const ti = j * 3
+    const lx = TEMPLATE[ti] * cSx[g] * cR[g]
+    const ly = TEMPLATE[ti + 1] * cSy[g] * cR[g]
+    const lz = TEMPLATE[ti + 2] * cSz[g] * cR[g]
+    const rx = cCs[g] * lx - cSn[g] * ly
+    const ry = cSn[g] * lx + cCs[g] * ly
     const len = Math.hypot(rx, ry, lz) || 1
-    const cX = colony.x[g] + rx
-    const cY = colony.y[g] + ry
-    const cZ = lz
+    const bx = cX[g] + rx
+    const by = cY[g] + ry
 
-    home[k] = homeA[k] * wS + torusOut[0] * wT + cX * wC
-    home[k + 1] = homeA[k + 1] * wS + torusOut[1] * wT + cY * wC
-    home[k + 2] = homeA[k + 2] * wS + torusOut[2] * wT + cZ * wC
+    home[k] = homeA[k] * wS + torusOut[0] * wT + bx * wC
+    home[k + 1] = homeA[k + 1] * wS + torusOut[1] * wT + by * wC
+    home[k + 2] = homeA[k + 2] * wS + torusOut[2] * wT + lz * wC
     nrm[k] = nrmA[k] * wS + torusOut[3] * wT + (rx / len) * wC
     nrm[k + 1] = nrmA[k + 1] * wS + torusOut[4] * wT + (ry / len) * wC
     nrm[k + 2] = nrmA[k + 2] * wS + torusOut[5] * wT + (lz / len) * wC
-    aColor[k] = colA[k] * wS + colB[k] * wT + colC[g * 3] * wC
-    aColor[k + 1] = colA[k + 1] * wS + colB[k + 1] * wT + colC[g * 3 + 1] * wC
-    aColor[k + 2] = colA[k + 2] * wS + colB[k + 2] * wT + colC[g * 3 + 2] * wC
+    aColor[k] = colA[k] * wS + colB[k] * wT + colC[g * 3] * cFade[g] * wC
+    aColor[k + 1] = colA[k + 1] * wS + colB[k + 1] * wT + colC[g * 3 + 1] * cFade[g] * wC
+    aColor[k + 2] = colA[k + 2] * wS + colB[k + 2] * wT + colC[g * 3 + 2] * cFade[g] * wC
+    aSize[i] = base * (1 - wC) + base * wC * cFade[g] * Math.min(1.4, cSize[g])
   }
+}
+
+// Neurons and synapses of every creature. Fixed layout in the creature frame, beside the body.
+// Dead creatures fade out with their last activations; the whole net is hidden while the
+// colony is off screen (wC = 0).
+const updateNet = () => {
+  const A = world.acts
+  for (let g = 0; g < NC; g++) {
+    const fade = cFade[g] * wC
+    const size = cSize[g]
+    const cs = cCs[g]
+    const sn = cSn[g]
+    const ox = cX[g]
+    const oy = cY[g]
+    const cr = colC[g * 3]
+    const cg = colC[g * 3 + 1]
+    const cb = colC[g * 3 + 2]
+    for (let n = 0; n < NEURONS; n++) {
+      const k = g * NEURONS + n
+      const lx = 1.3 * size + LAYOUT[n * 2] * 1.6 * size
+      const ly = LAYOUT[n * 2 + 1] * 1.6 * size
+      neuPos[k * 3] = ox + cs * lx - sn * ly
+      neuPos[k * 3 + 1] = oy + sn * lx + cs * ly
+      neuPos[k * 3 + 2] = 0
+
+      const a = A[k]
+      const mag = Math.abs(a)
+      let gate = 1
+      let flash = 0
+      if (n >= OUT_BASE) {
+        const o = n - OUT_BASE
+        if (o === OUT.ATTACK && !world.carn[g]) gate = 0.2 // locked until carnivory
+        if (a > TRIGGER) flash = 0.5                        // fired: bright flash
+      }
+      const br = (0.25 + 0.9 * mag) * gate * fade
+      neuCol[k * 3] = cr * br + flash * fade
+      neuCol[k * 3 + 1] = cg * br + flash * fade
+      neuCol[k * 3 + 2] = cb * br + flash * fade
+      neuSize[k] = fade * (1.6 + 2.6 * mag * gate + flash * 2)
+    }
+    for (let e = 0; e < NS; e++) {
+      const syn = SYN[e]
+      const pre = A[g * NEURONS + syn[0]]
+      const strength = Math.min(1, Math.abs(pre * world.net[g * NW + syn[2]]) * 2.5) * fade
+      const pa = (g * NEURONS + syn[0]) * 3
+      const pb = (g * NEURONS + syn[1]) * 3
+      const v = (g * NS + e) * 6
+      synPos[v] = neuPos[pa]
+      synPos[v + 1] = neuPos[pa + 1]
+      synPos[v + 2] = neuPos[pa + 2]
+      synPos[v + 3] = neuPos[pb]
+      synPos[v + 4] = neuPos[pb + 1]
+      synPos[v + 5] = neuPos[pb + 2]
+      synCol[v] = synCol[v + 3] = cr * strength
+      synCol[v + 1] = synCol[v + 4] = cg * strength
+      synCol[v + 2] = synCol[v + 5] = cb * strength
+    }
+  }
+  neuGeo.attributes.position.needsUpdate = true
+  neuGeo.attributes.aColor.needsUpdate = true
+  neuGeo.attributes.aSize.needsUpdate = true
+  synGeo.attributes.position.needsUpdate = true
+  synGeo.attributes.color.needsUpdate = true
 }
 
 // Pointer state. Cursor is projected to the z=0 plane (field equator).
@@ -388,22 +516,13 @@ const applyCopy = (m) => {
 }
 
 const hud = document.querySelector('#hud')
-const lessonSel = document.querySelector('#lesson')
 let hudT = -1
 const updateHud = (t) => {
   if (t - hudT < 0.5) return
   hudT = t
-  const groups = Math.ceil(COUNT / GROUP)
-  let gen = 0
-  let fit = 0
-  for (let g = 0; g < groups; g++) {
-    gen = Math.max(gen, colony.gen[g])
-    fit += colony.fit[g]
-  }
-  const name = colony.lesson === 'auto' ? colony.active : colony.lesson
-  hud.textContent = `${i18n.t('hud.gen')} ${gen} · ${i18n.t('lesson.' + name)} · ${i18n.t('hud.fit')} ${(fit / groups).toFixed(2)}`
+  const c = census(world)
+  hud.textContent = `${i18n.t('hud.gen')} ${c.gen} · ${i18n.t('hud.alive')} ${c.alive}/${MAX} · ${i18n.t('hud.carn')} ${c.carn} · ${i18n.t('hud.food')} ${c.food}`
 }
-lessonSel.addEventListener('change', () => setLesson(colony, lessonSel.value))
 
 const clock = new THREE.Clock()
 const tiltTarget = new THREE.Vector2()
@@ -445,19 +564,13 @@ const tick = () => {
     if ((t - ripples[r].t) * fx.rippleSpeed > ripples[r].reach) ripples.splice(r, 1)
   }
 
-  // Creatures learn and move in every frame, even off screen.
-  stepColony(colony, dt, t, cursor.x < 1e5 ? cursor : null)
-  if (t - colourT > 0.25) { colourT = t; colourCreatures() }
-
-  // Target shape: a blend of sphere, torus and creatures.
-  if (mix <= 0) {
-    home.set(homeA)
-    nrm.set(nrmA)
-    aColor.set(colA)
-  } else {
-    blendHome(t)
-  }
+  // Colony runs only while on screen: three world steps per frame, so it moves briskly.
+  if (wC > 0.001) for (let n = 0; n < 3; n++) stepWorld(world, dt)
+  updateCreatures()
+  blendHome(t)
+  updateNet()
   pointGeo.attributes.aColor.needsUpdate = true
+  pointGeo.attributes.aSize.needsUpdate = true
 
   // Sphere and creatures pull the cursor in; the torus pushes it away.
   const pull = fx.pull * (wS + wC - wT)
@@ -518,7 +631,7 @@ const tick = () => {
       for (const step of LINKS) {
         const j = i + step
         if (j >= COUNT) continue
-        if (wC > 0.5 && ((i / GROUP) | 0) !== ((j / GROUP) | 0)) continue
+        if (wC > 0.5) continue // creatures draw their own synapses, no body links
         const a = i * 3
         const b = j * 3
         // Long links jump across the shape (torus, mid-morph). Collapse them to a point.
