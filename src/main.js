@@ -641,11 +641,14 @@ const updateCells = (t) => {
   cellsToggle.setAttribute("aria-expanded", String(cellsOpen))
   cellsGen.textContent = String(census(world).gen)
 
-  // Creature list. Rebuilt only when its content changes.
+  // Creature list: one row per fixed slot. Empty slots keep their row. Rebuilt only when content changes.
   let rows = ""
   selG = -1
   for (let g = 0; g < MAX; g++) {
-    if (!world.alive[g]) continue
+    if (!world.alive[g]) {
+      rows += '<li class="is-empty"><b>—</b></li>'
+      continue
+    }
     const name = world.names[g]
     if (name === selName) selG = g
     const life = Math.round((100 * world.hp[g]) / statsOf(world.spread[g]).hpMax)
@@ -686,7 +689,7 @@ cellsToggle.addEventListener("click", () => {
 })
 
 cellsList.addEventListener("click", (e) => {
-  const li = e.target.closest("li[data-name]")
+  const li = e.target.closest("li[data-name]:not(.is-empty)")
   if (!li) return
   selName = selName === li.dataset.name ? "" : li.dataset.name
   cellsT = -1

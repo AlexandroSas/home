@@ -582,6 +582,8 @@ html:has(#track)::-webkit-scrollbar { display: none; }
 .cells-list li { position: relative; display: grid; grid-template-columns: 1fr auto auto; gap: 0.5rem; padding: 0.25rem 0.4rem; border-radius: 0.35rem; cursor: pointer; overflow: hidden; }
 .cells-list li:hover, .cells-list li.is-on { background: color-mix(in srgb, var(--link) 18%, transparent); }
 .cells-list li b { font-weight: 600; }
+.cells-list li.is-empty { cursor: default; opacity: 0.35; }
+.cells-list li.is-empty:hover { background: none; }
 .cells-list li i { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--accent2); }
 .cells-stats h3 { font-size: 0.9rem; margin-top: 0.6rem; font-weight: 600; }
 .cells-stats dl { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.6rem; margin-top: 0.3rem; }
