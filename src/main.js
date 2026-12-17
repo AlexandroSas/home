@@ -437,7 +437,8 @@ const updateNet = () => {
     for (let e = 0; e < NS; e++) {
       const syn = SYN[e]
       const pre = A[g * NEURONS + syn[0]]
-      const strength = Math.min(1, Math.abs(pre * world.net[g * NW + syn[2]]) * 2.5) * fade
+      // Links dimmer than neurons: additive links would otherwise hide the nodes.
+      const strength = Math.min(1, Math.abs(pre * world.net[g * NW + syn[2]]) * 2.5) * fade * 0.35
       const pa = (g * NEURONS + syn[0]) * 3
       const pb = (g * NEURONS + syn[1]) * 3
       const v = (g * NS + e) * 6
