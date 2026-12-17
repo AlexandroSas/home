@@ -364,25 +364,33 @@ export function templateOf(G, radius) {
   return t
 }
 
-// Fixed neuron layout in the creature frame. Same shape for every creature, scaled by body spread.
-// Columns: inputs, hidden 1, hidden 2, outputs. Used for drawing and for the docs demo.
+// Fixed 3D brain layout, unit scale: x = layer (inputs to outputs), y and z = position in the
+// layer. Brain sits inside the body, so the caller scales it by body radius. Same shape for every creature.
+// Output: x, y, z per neuron (NEURONS * 3).
 export function neuronLayout() {
-  const cols = [
-    { n: N_IN, x: -0.42, span: 0.34 },
-    { n: H1, x: -0.15, span: 0.4 },
-    { n: H2, x: 0.15, span: 0.4 },
-    { n: N_OUT, x: 0.42, span: 0.5 },
-  ]
-  const out = new Float32Array(NEURONS * 2)
+  const out = new Float32Array(NEURONS * 3)
   let idx = 0
-  for (const c of cols) {
-    for (let i = 0; i < c.n; i++) {
-      const y = c.n === 1 ? 0 : -c.span + (2 * c.span * i) / (c.n - 1)
-      out[idx * 2] = c.x
-      out[idx * 2 + 1] = y
-      idx++
-    }
+  const put = (x, y, z) => {
+    out[idx * 3] = x
+    out[idx * 3 + 1] = y
+    out[idx * 3 + 2] = z
+    idx++
   }
+  // Inputs: square in the y-z plane, left side.
+  const sq = [[-0.35, -0.35], [0.35, -0.35], [0.35, 0.35], [-0.35, 0.35]]
+  for (const [y, z] of sq) put(-0.5, y, z)
+  // Hidden 1: ring of six.
+  for (let k = 0; k < H1; k++) {
+    const a = (k / H1) * Math.PI * 2
+    put(-0.17, 0.42 * Math.cos(a), 0.42 * Math.sin(a))
+  }
+  // Hidden 2: ring of six, rotated half a step.
+  for (let k = 0; k < H2; k++) {
+    const a = ((k + 0.5) / H2) * Math.PI * 2
+    put(0.17, 0.42 * Math.cos(a), 0.42 * Math.sin(a))
+  }
+  // Outputs: 3 by 3 grid, right side.
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) put(0.5, -0.4 + 0.4 * i, -0.4 + 0.4 * j)
   return out
 }
 

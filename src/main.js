@@ -354,10 +354,15 @@ const blendHome = (t) => {
     const base = 0.6 + 0.8 * ((i * PHI) % 1)
 
     // Body point of creature g in world space.
+    // Cell membrane: the unit template is lumpy, so the body reads as a cell, not a ball.
     const ti = j * 3
-    const lx = TEMPLATE[ti] * cSx[g] * cR[g]
-    const ly = TEMPLATE[ti + 1] * cSy[g] * cR[g]
-    const lz = TEMPLATE[ti + 2] * cSz[g] * cR[g]
+    const tx = TEMPLATE[ti]
+    const ty = TEMPLATE[ti + 1]
+    const tz = TEMPLATE[ti + 2]
+    const lump = 1 + 0.16 * Math.sin(3.1 * tx + 1.7 * ty) * Math.cos(2.3 * tz) + 0.08 * Math.sin(5 * tz + 2 * ty)
+    const lx = tx * lump * cSx[g] * cR[g]
+    const ly = ty * lump * cSy[g] * cR[g]
+    const lz = tz * lump * cSz[g] * cR[g]
     const rx = cCs[g] * lx - cSn[g] * ly
     const ry = cSn[g] * lx + cCs[g] * ly
     const len = Math.hypot(rx, ry, lz) || 1
@@ -384,7 +389,6 @@ const updateNet = () => {
   const A = world.acts
   for (let g = 0; g < NC; g++) {
     const fade = cFade[g] * wC
-    const size = cSize[g]
     const cs = cCs[g]
     const sn = cSn[g]
     const ox = cX[g]
@@ -394,11 +398,14 @@ const updateNet = () => {
     const cb = colC[g * 3 + 2]
     for (let n = 0; n < NEURONS; n++) {
       const k = g * NEURONS + n
-      const lx = 1.3 * size + LAYOUT[n * 2] * 1.6 * size
-      const ly = LAYOUT[n * 2 + 1] * 1.6 * size
+      // Brain inside the body: local 3D layout scaled by body radius, turned by heading in xy only.
+      const bs = cR[g] * 0.8
+      const lx = LAYOUT[n * 3] * bs
+      const ly = LAYOUT[n * 3 + 1] * bs
+      const lz = LAYOUT[n * 3 + 2] * bs
       neuPos[k * 3] = ox + cs * lx - sn * ly
       neuPos[k * 3 + 1] = oy + sn * lx + cs * ly
-      neuPos[k * 3 + 2] = 0
+      neuPos[k * 3 + 2] = lz
 
       const a = A[k]
       const mag = Math.abs(a)
@@ -413,7 +420,7 @@ const updateNet = () => {
       neuCol[k * 3] = cr * br + flash * fade
       neuCol[k * 3 + 1] = cg * br + flash * fade
       neuCol[k * 3 + 2] = cb * br + flash * fade
-      neuSize[k] = fade * (1.6 + 2.6 * mag * gate + flash * 2)
+      neuSize[k] = fade * (0.6 + 1.1 * mag * gate + flash * 0.9)
     }
     for (let e = 0; e < NS; e++) {
       const syn = SYN[e]
@@ -549,8 +556,10 @@ const tick = () => {
   updateHud(t)
 
   // Spin, pointer tilts the whole field.
-  tiltTarget.set(-pointer.y * 0.15, pointer.x * 0.15)
-  field.rotation.y += (t * fx.spin + tiltTarget.y - field.rotation.y) * 0.05
+  // Creatures swim in the xy plane, so the field stops turning as the colony takes over.
+  const still3d = 1 - wC
+  tiltTarget.set(-pointer.y * 0.15 * still3d, pointer.x * 0.15 * still3d)
+  field.rotation.y += (t * fx.spin * still3d + tiltTarget.y - field.rotation.y) * 0.05
   field.rotation.x += (tiltTarget.x - field.rotation.x) * 0.05
 
   if (hasPointer && toPlane()) {

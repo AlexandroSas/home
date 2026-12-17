@@ -636,18 +636,18 @@ const rnd = () => {
   return seed / 2147483647
 }
 
-const LAY = neuronLayout()             // fixed neuron positions, same for every creature
+const LAY = neuronLayout()             // fixed 3D neuron positions, unit scale
 const SYN_D = synapses()               // [from, to, weight index]
 
-// Brain: fixed shape, live activations. Synapses carry w * activation of the sender.
+// Brain: fixed 3D shape, turns slowly so the layers read in depth.
 const brainW = new Float32Array(NW)
 for (let j = 0; j < NW; j++) brainW[j] = (rnd() * 2 - 1) * 0.9
 const brainIn = new Float32Array(N_IN)
 const brainAct = new Float32Array(NEURONS)
-const OUT_NAMES = ['steer x', 'steer y', 'breath', 'bend', 'reshape', 'still', 'colour', 'attack', 'run']
-const IN_NAMES = ['dist', 'hue', 'speed', 'hp']
+const OUT_NAMES = ["steer x", "steer y", "breath", "bend", "reshape", "still", "colour", "attack", "run"]
+const IN_NAMES = ["dist", "hue", "speed", "hp"]
 
-demo('c-brain', (d) => {
+demo("c-brain", (d) => {
   const { ctx, w, h, t } = d
   brainIn[0] = 0.5 + 0.5 * Math.sin(t * 0.7)
   brainIn[1] = 0.5 + 0.5 * Math.sin(t * 0.23 + 1)
@@ -655,40 +655,46 @@ demo('c-brain', (d) => {
   brainIn[3] = 0.6 + 0.4 * Math.sin(t * 0.13)
   forward(brainW, 0, brainIn, brainAct)
 
-  const X = (n) => w / 2 + LAY[2 * n] * w * 0.9
-  const Y = (n) => h / 2 + LAY[2 * n + 1] * h * 0.9
+  // Turn around the vertical axis, then project. Scale so the brain fits the canvas.
+  const ang = t * 0.35
+  const cs = Math.cos(ang)
+  const sn = Math.sin(ang)
+  const sc = Math.min(w, h) * 0.85
+  const P = (n) => {
+    const x = LAY[n * 3]
+    const y = LAY[n * 3 + 1]
+    const z = LAY[n * 3 + 2]
+    return { X: w / 2 + (x * cs + z * sn) * sc, Y: h / 2 + y * sc, D: -x * sn + z * cs }
+  }
+  const pts = []
+  for (let n = 0; n < NEURONS; n++) pts.push(P(n))
 
   ctx.lineWidth = 1
   for (const [a, b, wi] of SYN_D) {
     const v = brainAct[a] * brainW[wi]
     const m = Math.min(0.7, Math.abs(v) * 2.5)
-    ctx.strokeStyle = v >= 0 ? RGB('accent2', m) : RGB('link', m)
+    ctx.strokeStyle = v >= 0 ? RGB("accent2", m) : RGB("link", m)
     ctx.beginPath()
-    ctx.moveTo(X(a), Y(a))
-    ctx.lineTo(X(b), Y(b))
+    ctx.moveTo(pts[a].X, pts[a].Y)
+    ctx.lineTo(pts[b].X, pts[b].Y)
     ctx.stroke()
   }
-  for (let n = 0; n < NEURONS; n++) {
+  // Far neurons drawn first, so near ones sit on top.
+  const order = [...pts.keys()].sort((p, q) => pts[p].D - pts[q].D)
+  for (const n of order) {
     const a = brainAct[n]
     const mag = Math.abs(a)
     const o = n - OUT_BASE
     const locked = o === 7 // attack stays dark for a non-carnivore
-    ctx.fillStyle = a >= 0 ? RGB('accent2', (locked ? 0.2 : 0.3) + 0.7 * mag) : RGB('link', 0.3 + 0.7 * mag)
+    ctx.fillStyle = a >= 0 ? RGB("accent2", (locked ? 0.2 : 0.3) + 0.7 * mag) : RGB("link", 0.3 + 0.7 * mag)
     ctx.beginPath()
-    ctx.arc(X(n), Y(n), 3 + 4 * mag, 0, Math.PI * 2)
+    ctx.arc(pts[n].X, pts[n].Y, 2 + 3 * mag, 0, Math.PI * 2)
     ctx.fill()
   }
   ctx.font = FONT
   ctx.fillStyle = COL.text
-  ctx.textAlign = 'right'
-  for (let i = 0; i < N_IN; i++) ctx.fillText(IN_NAMES[i], X(i) - 12, Y(i) + 4)
-  ctx.textAlign = 'left'
-  for (let o = 0; o < 9; o++) {
-    const n = OUT_BASE + o
-    ctx.fillText(OUT_NAMES[o] + ' ' + brainAct[n].toFixed(2), X(n) + 12, Y(n) + 4)
-  }
-  ctx.textAlign = 'left'
-  ctx.fillText('4 inputs · 6 + 6 hidden · 9 outputs', 12, h - 12)
+  ctx.textAlign = "left"
+  ctx.fillText("4 inputs · 6 + 6 hidden · 9 outputs · 3D", 12, h - 12)
 }, { animate: true })
 
 // Selection: 20 nets fit sin(2x). Each step: tournament pick, mutate, replace the worst if better.
