@@ -1537,6 +1537,12 @@ const updateNono = (dt) => {
     const hot = sol && ngActive >= 0 && line === ngActive
     const cell = ngClueCell[q]
     const used = sol && !hot && ngKnown[cell] >= 0 && ngStamp[cell] <= ngTime // this dot's cell is drawn: black
+    if (used) { // shut off: a visible dim grey dot, smaller than a live one
+      ngClueCol[q * 3] = ngClueCol[q * 3 + 1] = 0.3 * wN
+      ngClueCol[q * 3 + 2] = 0.36 * wN
+      ngClueSize[q] = wN * 0.9
+      continue
+    }
     tmp.setHSL(hueOf(ngClueHue[q]), palette.sat, hot ? 0.9 : 0.6)
     const k = used ? 0 : hot ? 1 : 0.8 * clueA
     ngClueCol[q * 3] = (hot ? 1 : tmp.r) * k * wN
