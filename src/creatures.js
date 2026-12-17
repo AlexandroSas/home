@@ -243,6 +243,7 @@ function spawnChild(W, mo, fa) {
 }
 
 function kill(W, k) {
+  offerBest(W, k)
   W.alive[k] = 0
   W.dying[k] = 1
   W.deaths++
@@ -296,14 +297,19 @@ function separate(W) {
 // Best survivors: the 7 longest-lived living creatures, saved every step so the colony
 // can restart after extinction.
 const SURVIVORS = 7
-function snapshotBest(W) {
-  const ks = []
-  for (let k = 0; k < MAX; k++) if (W.alive[k]) ks.push(k)
-  ks.sort((p, q) => W.age[q] - W.age[p])
-  W.snap = ks.slice(0, SURVIVORS).map((k) => ({
-    net: W.net.slice(k * NW, k * NW + NW),
-    spread: W.spread[k], hue: W.hue[k], shape: W.shape[k], carn: W.carn[k], gen: W.gen[k], name: W.names[k], kids: W.kids[k], sex: W.sex[k], uid: W.uid[k],
-  }))
+// Best pool of this generation: the SURVIVORS creatures with the longest lives, filled as they die.
+// Dead creatures count, so the pool is full when the whole generation has died.
+function offerBest(W, k) {
+  const rec = {
+    age: W.age[k], net: W.net.slice(k * NW, k * NW + NW),
+    spread: W.spread[k], hue: W.hue[k], shape: W.shape[k], carn: W.carn[k], gen: W.gen[k],
+    name: W.names[k], kids: W.kids[k], sex: W.sex[k], uid: W.uid[k],
+  }
+  const pool = W.snap
+  if (pool.length < SURVIVORS) { pool.push(rec); return }
+  let w = 0
+  for (let i = 1; i < pool.length; i++) if (pool[i].age < pool[w].age) w = i
+  if (rec.age > pool[w].age) pool[w] = rec
 }
 
 // Put a saved creature into slot c. sigma 0 = exact copy; > 0 = mutated child.
@@ -341,14 +347,13 @@ function restore(W, c, s, sigma) {
 // All dead: survivors back as they were, one mutant child per survivor, one random founder.
 function respawnFromSnap(W) {
   const S = W.snap
+  const n = S.length
   W.generation++
-  S.forEach((s, i) => restore(W, i, s, 0))
-  S.forEach((s, i) => restore(W, S.length + i, s, MUT_SIGMA * 0.5))
-  const r = 2 * S.length
-  if (r < MAX) {
-    spawnFounder(W, r)
-    W.gen[r] = W.generation
-  }
+  // 7 best survive as they were; 7 copies of them, weights slightly changed; 1 random founder = 15.
+  for (let i = 0; i < 2 * SURVIVORS; i++) restore(W, i, S[i % n], i < Math.min(n, SURVIVORS) ? 0 : MUT_SIGMA * 0.5)
+  spawnFounder(W, 2 * SURVIVORS)
+  W.gen[2 * SURVIVORS] = W.generation
+  W.snap = []
 }
 
 // One simulation step. Creatures sense, decide, act, eat, age, die and reproduce.
@@ -381,7 +386,6 @@ function pickAction(W, k) {
 
 export function stepWorld(W, dt) {
   W.t += dt
-  snapshotBest(W)
   const s = dt * 60
   const damp = Math.pow(0.96, s)
   const slow = Math.pow(0.6, s)

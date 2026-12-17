@@ -869,11 +869,15 @@ window.addEventListener("click", (e) => {
 
 const hud = document.querySelector('#hud')
 let hudT = -1
+let genLife = 0 // real seconds the current generation has lived on screen
+let genSeen = 0
 const updateHud = (t) => {
   if (t - hudT < 0.5) return
   hudT = t
   const c = census(world)
-  hud.textContent = `${i18n.t('hud.gen')} ${c.gen} · ${i18n.t('hud.alive')} ${c.alive}/${MAX} · ${i18n.t('hud.carn')} ${c.carn} · ${i18n.t('hud.food')} ${c.food}`
+  const mm = Math.floor(genLife / 60)
+  const ss = String(Math.floor(genLife % 60)).padStart(2, '0')
+  hud.textContent = `${i18n.t('hud.gen')} ${c.gen} · ${i18n.t('hud.life')} ${mm}:${ss} · ${i18n.t('hud.alive')} ${c.alive}/${MAX} · ${i18n.t('hud.carn')} ${c.carn} · ${i18n.t('hud.food')} ${c.food}`
 }
 
 const clock = new THREE.Clock()
@@ -921,6 +925,8 @@ const tick = () => {
   // Colony runs only while on screen: three world steps per frame, so it moves briskly.
   if (wC > 0.001) {
     for (let n = 0; n < 3; n++) stepWorld(world, dt)
+    genLife += dt
+    if (world.generation !== genSeen) { genSeen = world.generation; genLife = 0 }
   }
   updateCreatures()
   blendHome(t)
