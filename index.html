@@ -125,6 +125,23 @@
             <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="tb.p10.kicker">10 · Three-body</p>
             <p class="mt-3 text-base md:text-lg text-gray-300" data-i18n="tb.p10.tagline">Three bodies pull on each other. The figure-eight repeats; most other starts never do.</p>
             <p class="mt-1 text-sm text-gray-500" data-i18n="tb.p10.hint">Gravity integrated with RK4. Trails show the paths; the HUD tracks energy drift.</p>
+            <div id="tb-ui" class="pointer-events-auto mt-4 grid max-w-xs grid-cols-2 gap-x-4 gap-y-3 text-xs text-gray-300">
+              <label class="flex flex-col gap-1">Trail <input id="tb-trail" type="range" min="0" max="260" step="1" value="260" class="w-full" /></label>
+              <label class="flex flex-col gap-1">Size <input id="tb-size" type="range" min="0.4" max="3" step="0.1" value="1" class="w-full" /></label>
+              <label class="flex flex-col gap-1">Speed <input id="tb-speed" type="range" min="0" max="2" step="0.05" value="1" class="w-full" /></label>
+              <label class="flex flex-col gap-1">Mode
+                <select id="tb-mode" class="select select-sm">
+                  <option value="auto">auto</option>
+                  <option value="fig">figure-eight</option>
+                  <option value="rand">random</option>
+                </select>
+              </label>
+              <div class="col-span-2 flex flex-wrap gap-2">
+                <button id="tb-pause" type="button" class="lang-btn">Pause</button>
+                <button id="tb-trails" type="button" class="lang-btn">Trails on</button>
+                <button id="tb-new" type="button" class="lang-btn">New run</button>
+              </div>
+            </div>
             <p id="tb-hud" class="mt-2 text-sm text-gray-400 font-mono"></p>
           </div>
         </div>

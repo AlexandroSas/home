@@ -496,7 +496,7 @@ window.addEventListener('pointermove', (e) => {
 })
 
 window.addEventListener('pointerdown', (e) => {
-  if (e.target.closest && e.target.closest('#fx, #dots, #cells, #win, a, button, select')) return // UI clicks do not ripple
+  if (e.target.closest && e.target.closest('#fx, #dots, #cells, #win, #tb-ui, a, button, select, input')) return // UI clicks do not ripple
   pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1)
   if (toPlane()) addRipple(field.worldToLocal(hit.clone()), clock.elapsedTime)
 })
@@ -723,7 +723,7 @@ const lifePaint = (local) => {
 
 let lifeDown = false
 window.addEventListener('pointerdown', (e) => {
-  if (e.target.closest && e.target.closest('#fx, #dots, #cells, #win, a, button, select')) return
+  if (e.target.closest && e.target.closest('#fx, #dots, #cells, #win, #tb-ui, a, button, select, input')) return
   lifeDown = true
 })
 window.addEventListener('pointerup', () => { lifeDown = false })
@@ -778,7 +778,7 @@ field.add(flockMesh)
 
 let flockKick = false
 window.addEventListener('pointerdown', (e) => {
-  if (e.target.closest && e.target.closest('#fx, #dots, #cells, #win, a, button, select')) return
+  if (e.target.closest && e.target.closest('#fx, #dots, #cells, #win, #tb-ui, a, button, select, input')) return
   flockKick = true
 })
 
@@ -1686,11 +1686,12 @@ const updateFourier = (dt) => {
 const TB_G = 1
 const TB_EPS = 0.02                    // softening: keeps the force finite at close approach
 const TB_H = 0.002                     // RK4 step, in sim time
-const TB_RATE = 0.5                    // sim time per real second
-const TB_TRAIL = 260                   // trail points per body
+const TB_RATE = 0.5                    // sim time per real second at speed 1
+const TB_TRAIL = 260                   // trail buffer per body (the slider sets how much of it shows)
 const TB_SCALE = 1.9                   // sim units to world units
 const TB_LIFE = 30                     // sim time per episode
 const TB_M = [1, 1, 1]
+const tbCfg = { trail: TB_TRAIL, size: 1, speed: 1, mode: "auto", paused: false, showTrail: true }
 const tbS = new Float64Array(12)       // x1 y1 x2 y2 x3 y3, then vx1 vy1 vx2 vy2 vx3 vy3
 const tbK1 = new Float64Array(12), tbK2 = new Float64Array(12), tbK3 = new Float64Array(12), tbK4 = new Float64Array(12)
 const tbTmp = new Float64Array(12)
@@ -1742,12 +1743,13 @@ const tbEnergy = (s) => {
   return e
 }
 
-// Episodes alternate: even = figure-eight (periodic), odd = random start (usually chaotic).
+// Figure-eight: Chenciner-Montgomery initial conditions, periodic.
 const tbSetFigureEight = () => {
   const p = [0.97000436, -0.24308753, -0.97000436, 0.24308753, 0, 0]
   const v = [0.46620369, 0.43236573, 0.46620369, 0.43236573, -0.93240737, -0.86473146]
   for (let k = 0; k < 6; k++) { tbS[k] = p[k]; tbS[6 + k] = v[k] }
 }
+// Random start, centre of mass removed so the system stays in view.
 const tbSetRandom = () => {
   for (let i = 0; i < 3; i++) {
     tbS[2 * i] = (Math.random() * 2 - 1) * 1.2
@@ -1755,7 +1757,6 @@ const tbSetRandom = () => {
     tbS[6 + 2 * i] = (Math.random() * 2 - 1) * 0.5
     tbS[7 + 2 * i] = (Math.random() * 2 - 1) * 0.5
   }
-  // Remove centre-of-mass position and velocity, so the system stays in view.
   let cx = 0, cy = 0, vx = 0, vy = 0
   for (let i = 0; i < 3; i++) { cx += tbS[2 * i] / 3; cy += tbS[2 * i + 1] / 3; vx += tbS[6 + 2 * i] / 3; vy += tbS[7 + 2 * i] / 3 }
   for (let i = 0; i < 3; i++) {
@@ -1765,10 +1766,12 @@ const tbSetRandom = () => {
 }
 
 let tbEpisode = 0
+let tbIsFig = true                     // current episode is the figure-eight
 let tbT = 0                            // sim time in this episode
 let tbAcc2 = 0                         // sim time not yet stepped
 let tbE0 = 0
 let tbTi = 0                           // trail write index
+let tbWasOn = false                    // was the scene visible last frame (for the fresh start)
 const tbBodyPos = new Float32Array(9)
 const tbBodyCol = new Float32Array(9)
 const tbBodySize = new Float32Array(3)
@@ -1793,8 +1796,11 @@ const tbHud = document.getElementById("tb-hud")
 let tbHudT = 0
 const tbHue = [0.02, 0.38, 0.68]       // one hue per body
 
+// Start a new episode. Trails are cleared, so every run begins clean.
 const tbNewEpisode = () => {
-  if (tbEpisode % 2 === 0) tbSetFigureEight(); else tbSetRandom()
+  const fig = tbCfg.mode === "fig" || (tbCfg.mode === "auto" && tbEpisode % 2 === 0)
+  tbIsFig = fig
+  if (fig) tbSetFigureEight(); else tbSetRandom()
   tbE0 = tbEnergy(tbS)
   tbT = 0
   tbAcc2 = 0
@@ -1804,39 +1810,77 @@ const tbNewEpisode = () => {
 }
 tbNewEpisode()
 
+// Controls: the copy block holds the sliders. Ids are read once here.
+const tbEl = (id) => document.getElementById(id)
+const tbTrailEl = tbEl("tb-trail")
+const tbSizeEl = tbEl("tb-size")
+const tbSpeedEl = tbEl("tb-speed")
+const tbModeEl = tbEl("tb-mode")
+const tbPauseEl = tbEl("tb-pause")
+const tbTrailsEl = tbEl("tb-trails")
+const tbNewEl = tbEl("tb-new")
+tbTrailEl?.addEventListener("input", () => { tbCfg.trail = parseInt(tbTrailEl.value, 10) })
+tbSizeEl?.addEventListener("input", () => { tbCfg.size = parseFloat(tbSizeEl.value) })
+tbSpeedEl?.addEventListener("input", () => { tbCfg.speed = parseFloat(tbSpeedEl.value) })
+tbModeEl?.addEventListener("change", () => { tbCfg.mode = tbModeEl.value; tbNewEpisode() })
+tbPauseEl?.addEventListener("click", () => {
+  tbCfg.paused = !tbCfg.paused
+  tbPauseEl.textContent = tbCfg.paused ? "Resume" : "Pause"
+})
+tbTrailsEl?.addEventListener("click", () => {
+  tbCfg.showTrail = !tbCfg.showTrail
+  tbTrailsEl.textContent = tbCfg.showTrail ? "Trails on" : "Trails off"
+})
+tbNewEl?.addEventListener("click", () => tbNewEpisode())
+
 const updateTB = (dt) => {
-  if (wB > 0.001) {
-    tbAcc2 += dt * TB_RATE
-    while (tbAcc2 >= TB_H) {
-      tbStep(tbS, TB_H)
-      tbAcc2 -= TB_H
-      tbT += TB_H
+  const on = wB > 0.001
+  // Fresh start: every time the scene fades in, it begins a new run with clean trails.
+  if (on && !tbWasOn) tbNewEpisode()
+  tbWasOn = on
+
+  if (on) {
+    if (!tbCfg.paused) {
+      tbAcc2 += dt * TB_RATE * tbCfg.speed
+      while (tbAcc2 >= TB_H) {
+        tbStep(tbS, TB_H)
+        tbAcc2 -= TB_H
+        tbT += TB_H
+      }
     }
     let escaped = false
     for (let k = 0; k < 6; k++) if (Math.abs(tbS[k]) > 4) escaped = true
     if (tbT >= TB_LIFE || escaped) tbNewEpisode()
   }
 
-  // Bodies and trail samples.
+  // Bodies, and one trail sample per body per frame (not while paused).
+  const bodyScale = wB * tbCfg.size
   for (let i = 0; i < 3; i++) {
     const px = tbS[2 * i] * TB_SCALE
     const py = tbS[2 * i + 1] * TB_SCALE
     tbBodyPos[i * 3] = px; tbBodyPos[i * 3 + 1] = py; tbBodyPos[i * 3 + 2] = 0.02
     tmp.setHSL(hueOf(tbHue[i]), palette.sat, 0.68)
     tbBodyCol[i * 3] = tmp.r * wB; tbBodyCol[i * 3 + 1] = tmp.g * wB; tbBodyCol[i * 3 + 2] = tmp.b * wB
-    tbBodySize[i] = wB * 3.2
-    const slot = i * TB_TRAIL + tbTi
-    tbTrailPos[slot * 3] = px; tbTrailPos[slot * 3 + 1] = py; tbTrailPos[slot * 3 + 2] = 0
+    tbBodySize[i] = bodyScale * 3.2
+    if (!tbCfg.paused) {
+      const slot = i * TB_TRAIL + tbTi
+      tbTrailPos[slot * 3] = px; tbTrailPos[slot * 3 + 1] = py; tbTrailPos[slot * 3 + 2] = 0
+    }
   }
-  tbTi = (tbTi + 1) % TB_TRAIL
+  if (!tbCfg.paused) tbTi = (tbTi + 1) % TB_TRAIL
+
+  // Trail shading: newest brightest, only the last tbCfg.trail samples are shown.
+  const shown = tbCfg.showTrail ? tbCfg.trail : 0
   for (let i = 0; i < 3; i++) {
     tmp.setHSL(hueOf(tbHue[i]), palette.sat, 0.62)
     for (let q = 0; q < TB_TRAIL; q++) {
       const slot = i * TB_TRAIL + q
-      const age = ((tbTi - 1 - q + TB_TRAIL * 2) % TB_TRAIL) / TB_TRAIL   // 0 newest, 1 oldest
-      const k = (1 - age) * (1 - age) * 0.8 * wB
+      const idx = (tbTi - 1 - q + TB_TRAIL * 2) % TB_TRAIL      // 0 newest
+      const age = idx / TB_TRAIL
+      const active = idx < shown
+      const k = active ? (1 - age) * (1 - age) * 0.8 * wB : 0
       tbTrailCol[slot * 3] = tmp.r * k; tbTrailCol[slot * 3 + 1] = tmp.g * k; tbTrailCol[slot * 3 + 2] = tmp.b * k
-      tbTrailSize[slot] = wB * (0.3 + 1.2 * (1 - age))
+      tbTrailSize[slot] = active ? wB * tbCfg.size * (0.3 + 1.2 * (1 - age)) : 0
     }
   }
   tbBodyGeo.attributes.position.needsUpdate = true
@@ -1850,12 +1894,14 @@ const updateTB = (dt) => {
   if (tbHud && tbHudT > 0.25) {
     tbHudT = 0
     const drift = Math.abs((tbEnergy(tbS) - tbE0) / tbE0)
-    tbHud.textContent = (tbEpisode % 2 === 1 ? "figure-eight" : "random start") + " · t " + tbT.toFixed(1) + " · energy drift " + drift.toExponential(1)
+    tbHud.textContent = (tbIsFig ? "figure-eight" : "random start") + " · t " + tbT.toFixed(1)
+      + (tbCfg.paused ? " · paused" : "") + " · energy drift " + drift.toExponential(1)
   }
 }
 
 // ---------- Cell menu: names, stats, live brain and reasoning of one creature ----------
 const cellsEl = document.querySelector("#cells")
+const fxEl = document.querySelector("#fx")
 const cellsList = document.querySelector("#cells-list")
 const cellsStats = document.querySelector("#cells-stats")
 const cellsGen = document.querySelector("#cells-gen")
@@ -1942,6 +1988,11 @@ const updateCells = (t) => {
   cellsEl.style.opacity = String(wC)
   cellsEl.style.visibility = wC < 0.02 ? "hidden" : "visible"
   cellsEl.style.pointerEvents = wC > 0.5 ? "auto" : "none"
+  // Effects tune the field points: shown only on projects 01-03.
+  const fxW = Math.max(wS, wT, wC)
+  fxEl.style.opacity = String(fxW)
+  fxEl.style.visibility = fxW < 0.02 ? "hidden" : "visible"
+  fxEl.style.pointerEvents = fxW > 0.5 ? "auto" : "none"
   cellsBody.hidden = !cellsOpen
   cellsToggle.setAttribute("aria-expanded", String(cellsOpen))
   cellsGen.textContent = String(census(world).gen)
