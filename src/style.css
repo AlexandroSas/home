@@ -558,9 +558,9 @@ aside .mt-3 > .dd + .dd { margin-top: 0.5rem; }
 #dots .dot.is-on::after { width: 3rem; }
 #dots .dot:hover { color: #f9fafb; }
 
-/* Home: hide the scrollbar. The page still scrolls; only the bar is hidden. */
-html:has(#track) { scrollbar-width: none; }
-html:has(#track)::-webkit-scrollbar { display: none; }
+/* Hide the scrollbar on every page (home and docs). The page still scrolls; only the bar is hidden. */
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
 
 /* Creature menu: bottom-left, shown while the colony is on screen (opacity set by JS). */
 .cells {
