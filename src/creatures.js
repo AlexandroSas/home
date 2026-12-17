@@ -28,11 +28,11 @@ export const OUTPUT_NAMES = ["steer x", "steer y", "breath", "bend", "reshape", 
 const B3 = N_OUT
 export const NW = W1 + B1 + W2 + B2 + W3 + B3            // 4*6+6+6*6+6+6*9+9 = 135
 export const EDGES = W1 + W2 + W3                          // 114 synapses drawn per creature
-export const BOUND = 3.4
-const ACC = 2.4
+export const BOUND = 3.8
+const ACC = 10                         // steering acceleration: strong enough that outputs move bodies
 const FOOD_HUE = 0.09
 const GEN_PERIOD = 10                  // sim seconds per generation: the weaker half dies, survivors breed
-const MUT_SIGMA = 0.12
+const MUT_SIGMA = 0.18
 export const CARN_ODDS = 10            // attack unlocks with probability 1 / 10 per birth
 export const TRIGGER = 0.4
 const ATK_TRIGGER = 0.15            // attack fires at a lower bar: hunting is rarer than moving
@@ -117,6 +117,7 @@ export function createWorld() {
     shape: new Float32Array(MAX),
     dying: new Float32Array(MAX),
     eaten: new Float32Array(MAX),
+    travel: new Float32Array(MAX),
     net: new Float32Array(MAX * NW),
     acts: new Float32Array(MAX * NEURONS),
     foodOn: new Uint8Array(FOOD_MAX),
@@ -142,11 +143,12 @@ function spawnFounder(W, k) {
   W.vx[k] = 0
   W.vy[k] = 0
   W.th[k] = Math.random() * Math.PI * 2
-  W.spread[k] = 0.3 + Math.random() * 0.3
+  W.spread[k] = 0.3 + Math.random() * 0.15
   W.hue[k] = Math.random()
   W.shape[k] = 0
   W.dying[k] = 0
   W.eaten[k] = 0
+  W.travel[k] = 0
   W.lastHit[k] = -1
   W.hp[k] = statsOf(W.spread[k]).hpMax * 0.8
   const scale = 1.5 / Math.sqrt(N_IN)
@@ -173,7 +175,7 @@ function spawnChild(W) {
   for (let k = 0; k < MAX; k++) if (W.alive[k]) alive.push(k)
   if (alive.length === 0) return
   const pick = () => alive[(Math.random() * alive.length) | 0]
-  const score = (k) => W.eaten[k] + W.age[k] * 0.02
+  const score = (k) => W.eaten[k] + W.travel[k] * 0.2 + W.age[k] * 0.01
   const a = pick()
   const b = pick()
   const p = score(a) >= score(b) ? a : b
@@ -184,6 +186,7 @@ function spawnChild(W) {
   W.names[c] = randName()
   W.age[c] = 0
   W.eaten[c] = 0
+  W.travel[c] = 0
   W.dying[c] = 0
   W.lastHit[c] = -1
   W.vx[c] = 0
@@ -191,7 +194,7 @@ function spawnChild(W) {
   W.x[c] = clamp(W.x[p] + gauss() * 0.35, -BOUND, BOUND)
   W.y[c] = clamp(W.y[p] + gauss() * 0.35, -BOUND, BOUND)
   W.th[c] = W.th[p]
-  W.spread[c] = clamp(W.spread[p] + gauss() * 0.03, 0.3, 0.6)
+  W.spread[c] = clamp(W.spread[p] + gauss() * 0.02, 0.3, 0.45)
   W.hue[c] = (W.hue[p] + gauss() * 0.03 + 1) % 1
   W.shape[c] = W.shape[p]
   W.carn[c] = W.carn[p]
@@ -224,7 +227,7 @@ const reach = (W, k) => W.spread[k] * 1.4 * 1.1
 // No two creatures overlap, brain included. Pairs closer than their reach plus a gap are pushed
 // apart along the line between them. Positions stay inside the arena.
 function separate(W) {
-  for (let pass = 0; pass < 10; pass++) {
+  for (let pass = 0; pass < 4; pass++) {
     for (let a = 0; a < MAX; a++) {
       if (!W.alive[a]) continue
       for (let b = a + 1; b < MAX; b++) {
@@ -242,10 +245,10 @@ function separate(W) {
         W.y[a] -= uy * push
         W.x[b] += ux * push
         W.y[b] += uy * push
-        W.vx[a] *= 0.8
-        W.vy[a] *= 0.8
-        W.vx[b] *= 0.8
-        W.vy[b] *= 0.8
+        W.vx[a] *= 0.97
+        W.vy[a] *= 0.97
+        W.vx[b] *= 0.97
+        W.vy[b] *= 0.97
       }
     }
     for (let k = 0; k < MAX; k++) {
@@ -284,7 +287,7 @@ export function stepWorld(W, dt) {
     generation(W)
   }
   const s = dt * 60
-  const damp = Math.pow(0.97, s)
+  const damp = Math.pow(0.96, s)
   const slow = Math.pow(0.6, s)
 
   // Food supply: a steady drip, capped by FOOD_MAX.
@@ -325,16 +328,16 @@ export function stepWorld(W, dt) {
     const still = aOut[OUT.STILL] > TRIGGER
     const run = aOut[OUT.RUN] > TRIGGER && W.hp[k] > 5
     const ms = st.maxSpeed * (run ? 1.8 : 1)
-    const acc = still ? 0.2 : 1
+    const acc = still ? 0.4 : 1
     let vx = (W.vx[k] + aOut[OUT.SX] * ACC * acc * dt) * damp
     let vy = (W.vy[k] + aOut[OUT.SY] * ACC * acc * dt) * damp
-    if (still) { vx *= slow; vy *= slow }
     const sp = Math.hypot(vx, vy)
     if (sp > ms) { vx *= ms / sp; vy *= ms / sp }
     let nx = W.x[k] + vx * dt
     let ny = W.y[k] + vy * dt
     if (Math.abs(nx) > BOUND) { nx = clamp(nx, -BOUND, BOUND); vx = -vx * 0.5 }
     if (Math.abs(ny) > BOUND) { ny = clamp(ny, -BOUND, BOUND); vy = -vy * 0.5 }
+    W.travel[k] += Math.hypot(nx - W.x[k], ny - W.y[k])
     W.x[k] = nx
     W.y[k] = ny
     W.vx[k] = vx
@@ -342,7 +345,7 @@ export function stepWorld(W, dt) {
     if (Math.hypot(vx, vy) > 0.03) W.th[k] += wrapA(Math.atan2(vy, vx) - W.th[k]) * Math.min(1, 6 * dt)
 
     // Metabolism: bigger bodies, faster moves, running and attacking cost more. Standing still saves.
-    const cost = (0.5 + 0.6 * (sp / st.maxSpeed)) * Math.sqrt(st.size) * (run ? 1.8 : 1) * (still ? 0.35 : 1)
+    const cost = (0.9 + 0.1 * (sp / st.maxSpeed)) * Math.sqrt(st.size) * (run ? 1.8 : 1)
     W.hp[k] -= cost * dt
 
     // Colour and body shape are the other outputs, they change what the creature looks like.
@@ -368,7 +371,7 @@ export function stepWorld(W, dt) {
     }
 
     // Eat: one food item per step at most, if in reach.
-    const eatR = 0.25 * st.size + 0.12
+    const eatR = 0.35 * st.size + 0.2
     for (let f = 0; f < FOOD_MAX; f++) {
       if (!W.foodOn[f]) continue
       if (Math.hypot(W.food[f * 2] - nx, W.food[f * 2 + 1] - ny) < eatR) {
