@@ -515,7 +515,24 @@ pre code {
   border: 1px solid rgb(var(--accent-rgb) / 0.22);
   background: rgba(0, 0, 0, 0.6);
   backdrop-filter: blur(6px);
+  /* Scrolls inside the panel when the controls are taller than the screen. */
+  max-height: min(70vh, 34rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
+.fx-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.6rem; }
+.fx-title { font-size: 0.7rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--accent2); }
+.fx-close {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9999px;
+  border: 1px solid rgb(var(--accent2-rgb) / 0.4);
+  background: transparent;
+  color: var(--accent2);
+  font-size: 1rem;
+  line-height: 1;
+}
+.fx-close:hover { color: #fff; }
 .fx-row {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -805,3 +822,19 @@ html::-webkit-scrollbar { display: none; }
 
 /* Phone: the footer Archive link is in the menu drawer, so it is hidden here. */
 @media (max-width: 767px) { .footer-archive { display: none; } }
+
+/* Phone: Effects button sits beside the project label; its panel opens above the label. */
+.info-label-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.info-label-row .info-label { margin-top: 0.6rem; min-width: 0; }
+@media (max-width: 767px) {
+  .info-label-row .fx { position: relative; width: auto; bottom: auto; right: auto; flex-shrink: 0; }
+  .info-label-row .fx-body {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    width: 15rem;
+    max-height: min(50vh, 24rem);
+    margin-top: 0;
+    margin-bottom: 0.5rem;
+  }
+}

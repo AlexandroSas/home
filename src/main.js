@@ -2833,9 +2833,30 @@ fxToggle.addEventListener('click', () => {
   panel.hidden = !panel.hidden
   fxToggle.setAttribute('aria-expanded', String(!panel.hidden))
 })
+const fxClose = () => {
+  panel.hidden = true
+  fxToggle.setAttribute('aria-expanded', 'false')
+}
+document.querySelector('#fx-close').addEventListener('click', fxClose)
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) fxClose() })
 
 enhanceSelects(panel)
 i18n.apply()
+
+// Effects button: on phone it moves beside the project label; on desktop it returns to its fixed corner.
+{
+  const fx = document.getElementById('fx')
+  const fxHome = fx.parentNode
+  const fxNext = fx.nextSibling
+  const fxSlot = document.querySelector('.info-label-row')
+  const fxMq = window.matchMedia('(max-width: 767px)')
+  const placeFx = () => {
+    if (fxMq.matches) fxSlot.append(fx)
+    else fxHome.insertBefore(fx, fxNext)
+  }
+  placeFx()
+  fxMq.addEventListener('change', placeFx)
+}
 
 // Mobile: project info sits in a bottom sheet, opened and closed by this button.
 {

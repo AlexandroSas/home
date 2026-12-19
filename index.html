@@ -69,7 +69,7 @@
           <h1 class="text-4xl md:text-6xl font-bold tracking-tight">Cool Stuff</h1>
           <button id="info-toggle" type="button" class="info-toggle" aria-expanded="false" aria-controls="info-body" data-i18n-aria="info.toggle"><span class="info-chev" aria-hidden="true">▴</span></button>
         </div>
-        <p id="proj-title" class="info-label" data-i18n="proj.sphere">01 · Fibonacci sphere</p>
+        <div class="info-label-row"><p id="proj-title" class="info-label" data-i18n="proj.sphere">01 · Fibonacci sphere</p></div>
         <div id="info-body" class="info-body">
         <div class="relative mt-4 min-h-[17rem] md:min-h-[16rem]">
           <div id="copy-1" class="absolute inset-x-0 top-0 will-change-transform">
@@ -217,6 +217,10 @@
     <div id="fx" class="fx pointer-events-auto">
       <button id="fx-toggle" type="button" class="lang-btn" data-i18n="fx.title" aria-expanded="false">Effects</button>
       <div id="fx-body" class="fx-body" hidden>
+      <div class="fx-head">
+        <span class="fx-title" data-i18n="fx.title">Effects</span>
+        <button id="fx-close" type="button" class="fx-close" data-i18n-aria="fx.close" aria-label="Close effects">×</button>
+      </div>
       <div id="kb-ui" hidden>
         <div class="grid grid-cols-6 gap-1">
           <button type="button" class="btn" data-kb-face="U">U</button>
