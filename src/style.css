@@ -467,7 +467,7 @@ pre code {
 .tex-grid { display: block; }
 .tex-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   column-gap: 1.5rem;
   align-items: center;
   padding: 0.75rem 0;
@@ -488,6 +488,12 @@ pre code {
   font-size: 0.875rem;
   line-height: 1.6;
   color: #b8c0cc;
+}
+/* Long equations scroll inside their own cell instead of running into the explanation. */
+.tex-row > .tex { min-width: 0; overflow-x: auto; overflow-y: hidden; }
+.tex-row > .tex .katex-display { overflow: visible; }
+@media (max-width: 760px) {
+  .tex-row { grid-template-columns: minmax(0, 1fr); row-gap: 0.5rem; }
 }
 .tex-key { margin: 0.6rem 0 1.5rem; text-align: left; }
 @media (max-width: 640px) {

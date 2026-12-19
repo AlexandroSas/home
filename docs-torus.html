@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-    <meta name="description" content="How the golden torus on the Cool Stuff homepage is built: the parametric maths, the flow, the morph and the interaction, with interactive demos." />
+    <meta name="description" content="How the golden torus on the Cool Stuff homepage is built: the parametric torus, golden-ratio spacing, the flow, the morph, the mouse rule, and the real-world maths behind each step." />
     <title>How the torus is built · Cool Stuff</title>
   </head>
   <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
@@ -14,34 +14,36 @@
       <!-- SIDEBAR -->
       <aside class="md:sticky md:top-10 md:self-start">
         <div class="flex items-center justify-between gap-4">
-          <a href="index.html" data-i18n="nav.home" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
+          <a href="index.html" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
           <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
         </div>
         <div class="mt-3">
           <select data-setting="theme" class="select select-sm w-full" aria-label="Theme">
-                <option value="violet" data-i18n="theme.violet">Violet &amp; gold</option>
-                <option value="ocean" data-i18n="theme.ocean">Ocean &amp; coral</option>
-                <option value="forest" data-i18n="theme.forest">Forest &amp; mint</option>
-                <option value="contrast" data-i18n="theme.contrast">High contrast</option>
-                <option value="crimson" data-i18n="theme.crimson">Crimson &amp; silver</option>
-                <option value="indigo" data-i18n="theme.indigo">Indigo &amp; rose</option>
+                <option value="violet">Violet &amp; gold</option>
+                <option value="ocean">Ocean &amp; coral</option>
+                <option value="forest">Forest &amp; mint</option>
+                <option value="contrast">High contrast</option>
+                <option value="crimson">Crimson &amp; silver</option>
+                <option value="indigo">Indigo &amp; rose</option>
               </select>
               <select data-setting="cvd" class="select select-sm w-full" aria-label="Colour vision">
-                <option value="none" data-i18n="cvd.none">Colour vision: normal</option>
-                <option value="protanopia" data-i18n="cvd.protan">Protanopia (red-blind)</option>
-                <option value="deuteranopia" data-i18n="cvd.deutan">Deuteranopia (green-blind)</option>
-                <option value="tritanopia" data-i18n="cvd.tritan">Tritanopia (blue-blind)</option>
-                <option value="achromatopsia" data-i18n="cvd.achro">Greyscale</option>
+                <option value="none">Colour vision: normal</option>
+                <option value="protanopia">Protanopia (red-blind)</option>
+                <option value="deuteranopia">Deuteranopia (green-blind)</option>
+                <option value="tritanopia">Tritanopia (blue-blind)</option>
+                <option value="achromatopsia">Greyscale</option>
               </select>
         </div>
-        <p data-i18n="nav.contents" class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <p class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
         <nav class="mt-3 flex flex-col gap-1 text-sm">
-          <a href="#t1" data-i18n="tt.nav.1" class="navlink">01 Requirements</a>
-          <a href="#t2" data-i18n="tt.nav.2" class="navlink">02 Maths</a>
-          <a href="#t3" data-i18n="tt.nav.3" class="navlink">03 Flow</a>
-          <a href="#t4" data-i18n="tt.nav.4" class="navlink">04 Morph</a>
-          <a href="#t5" data-i18n="tt.nav.5" class="navlink">05 Mouse</a>
-          <a href="#t6" data-i18n="tt.nav.6" class="navlink">06 Deploy</a>
+          <a href="#t1" class="navlink">01 Shape</a>
+          <a href="#t2" class="navlink">02 Parametrisation</a>
+          <a href="#t3" class="navlink">03 Golden spacing</a>
+          <a href="#t4" class="navlink">04 Flow</a>
+          <a href="#t5" class="navlink">05 Morph</a>
+          <a href="#t6" class="navlink">06 Mouse rule</a>
+          <a href="#t7" class="navlink">07 Real world</a>
+          <a href="#t8" class="navlink">08 Deploy</a>
         </nav>
       </aside>
 
@@ -49,49 +51,65 @@
       <article class="min-w-0 space-y-28">
 
         <header class="space-y-4">
-          <p data-i18n="tt.kicker" class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 02</p>
-          <h1 data-i18n="tt.title" class="text-4xl md:text-6xl font-bold tracking-tight">How the torus is built</h1>
-          <p data-i18n="tt.intro" class="max-w-2xl leading-relaxed text-gray-300">
-            The second project on the homepage. Same points, same renderer, different maths: the
-            points sit on a torus, spaced by the golden ratio, and they flow around it. Scroll on
-            the homepage to morph the sphere into this shape.
+          <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 02</p>
+          <h1 class="text-4xl md:text-6xl font-bold tracking-tight">How the torus is built</h1>
+          <p class="max-w-2xl leading-relaxed text-gray-300">
+            The second project on the homepage. Same points, same renderer, different maths. The
+            points sit on a torus (a donut), spaced by the golden ratio, and they flow around it.
+            This page derives every formula used, step by step, then shows where the same maths
+            is used in real engineering and science.
           </p>
         </header>
 
-        <!-- 01 REQUIREMENTS -->
+        <!-- 01 SHAPE -->
         <section id="t1" class="space-y-6">
           <div>
-            <p data-i18n="tt.l1" class="step-label">Step 01</p>
-            <h2 data-i18n="tt.s1.h" class="mt-2 text-3xl font-semibold">Requirements</h2>
-            <p data-i18n="tt.s1.p" class="mt-3 leading-relaxed text-gray-300">Four goals for the second project.</p>
+            <p class="step-label">Step 01</p>
+            <h2 class="mt-2 text-3xl font-semibold">The shape: a torus</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              A torus is the surface swept by a small circle (the tube) moving around a larger
+              circle (the ring). Two numbers describe it. The major radius <code>R</code> is the
+              distance from the centre of the hole to the centre of the tube. The minor radius
+              <code>r</code> is the radius of the tube itself. On the homepage <code>R = 2.3</code>
+              and <code>r = 0.85</code>, so the hole is wide compared with the tube, a fat donut.
+            </p>
           </div>
           <ul class="grid gap-3 md:grid-cols-2">
-            <li class="card"><span data-i18n="tt.c1.t" class="card-title">Same engine</span><span data-i18n="tt.c1.x" class="card-text">Same points, shader and link network as the sphere. Only the target changes.</span></li>
-            <li class="card"><span data-i18n="tt.c2.t" class="card-title">Different maths</span><span data-i18n="tt.c2.x" class="card-text">A parametric torus with two golden spacings, not a sphere.</span></li>
-            <li class="card"><span data-i18n="tt.c3.t" class="card-title">Scroll drives it</span><span data-i18n="tt.c3.x" class="card-text">The switch follows the scroll, with inertia, and a shockwave at the cut.</span></li>
-            <li class="card"><span data-i18n="tt.c4.t" class="card-title">Opposite behaviour</span><span data-i18n="tt.c4.x" class="card-text">The cursor pushes here. The points also keep flowing while you rest.</span></li>
+            <li class="card"><span class="card-title">Same engine</span><span class="card-text">Same points, shader and link network as the sphere. Only the target positions change.</span></li>
+            <li class="card"><span class="card-title">Different maths</span><span class="card-text">A parametric torus with two golden spacings instead of a sphere formula.</span></li>
+            <li class="card"><span class="card-title">Scroll drives it</span><span class="card-text">The switch follows the scroll, with inertia, and a shockwave at the cut.</span></li>
+            <li class="card"><span class="card-title">Opposite behaviour</span><span class="card-text">The cursor pushes the points here. On the sphere it pulls them in.</span></li>
+          </ul>
+          <ul class="flex flex-col gap-2 text-sm text-gray-300">
+            <li><code>R = 2.3</code>: major radius, centre of hole to centre of tube (world units).</li>
+            <li><code>r = 0.85</code>: minor radius, radius of the tube.</li>
+            <li><code>φ = (1 + √5) / 2 ≈ 1.618</code>: the golden ratio. Its conjugate is <code>1/φ ≈ 0.618</code> and <code>φ² = φ + 1 ≈ 2.618</code>.</li>
           </ul>
         </section>
 
-        <!-- 02 MATHS -->
+        <!-- 02 PARAMETRISATION -->
         <section id="t2" class="space-y-6">
           <div>
-            <p data-i18n="tt.l2" class="step-label">Step 02</p>
-            <h2 data-i18n="tt.s2.h" class="mt-2 text-3xl font-semibold">Maths: a golden torus</h2>
-            <p data-i18n="tt.s2.p" class="mt-3 leading-relaxed text-gray-300">
-              A torus is a circle of radius <code>r</code> swept around a larger circle of radius
-              <code>R</code>. Each point gets two angles. Both are spaced by the golden ratio, so no
-              two points line up around the ring or around the tube.
+            <p class="step-label">Step 02</p>
+            <h2 class="mt-2 text-3xl font-semibold">Parametrisation: two angles per point</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Every point on the torus is fixed by two angles. <code>u</code> is the angle around the
+              big ring (seen from above). <code>v</code> is the angle around the tube. For a fixed
+              <code>v</code>, the tube's centre sits at distance <code>R</code> from the axis, and the tube
+              point itself is at distance <code>R + r cos v</code> from the axis. At <code>v = 0</code> that is
+              the outer rim (<code>R + r</code>); at <code>v = π</code> it is the inner rim (<code>R − r</code>).
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">u_i = 2\pi\,\mathrm{frac}\!\left(\dfrac{i}{\varphi}\right)</div><p class="tex-say" data-i18n="tt.say.1"></p></div>
-            <div class="tex-row"><div class="tex">v_i = 2\pi\,\mathrm{frac}\!\left(\dfrac{i}{\varphi^2}\right)</div><p class="tex-say" data-i18n="tt.say.2"></p></div>
-            <div class="tex-row"><div class="tex">\mathbf{p}(u,v) = \big((R + r\cos v)\cos u,\ (R + r\cos v)\sin u,\ r\sin v\big)</div><p class="tex-say" data-i18n="tt.say.3"></p></div>
+            <div class="tex-row"><div class="tex">\mathbf{p}(u,v) = \big((R + r\cos v)\cos u,\ (R + r\cos v)\sin u,\ r\sin v\big)</div><p class="tex-say">Position of the point with angles u and v. The first two coordinates are the ring radius times the cosine and sine of u, so the ring lies flat in the xy plane. The third coordinate is the height.</p></div>
+            <div class="tex-row"><div class="tex">\mathbf{n}(u,v) = \big(\cos v\cos u,\ \cos v\sin u,\ \sin v\big)</div><p class="tex-say">Outward surface normal, unit length. The shader uses it for lighting. It has length 1 because cos² + sin² = 1 in each direction.</p></div>
+            <div class="tex-row"><div class="tex">\|\mathbf{p}_u\| = R + r\cos v,\qquad \|\mathbf{p}_v\| = r</div><p class="tex-say">Partial derivatives: how fast the point moves when only one angle changes. The tube direction always has speed r. The ring direction has speed R + r cos v, so the ring is faster on the outside.</p></div>
+            <div class="tex-row"><div class="tex">dA = \|\mathbf{p}_u \times \mathbf{p}_v\|\,du\,dv = r\,(R + r\cos v)\,du\,dv</div><p class="tex-say">Area element. Integrating over both angles gives the surface area, a check that the formula is right.</p></div>
+            <div class="tex-row"><div class="tex">A = \int_0^{2\pi}\!\!\int_0^{2\pi} r(R + r\cos v)\,du\,dv = 4\pi^2 R\,r</div><p class="tex-say">The cos v term integrates to zero over a full turn, so the area is just the ring length 2πR times the tube circumference 2πr. This is Pappus' theorem for surfaces of revolution.</p></div>
           </div>
-          <p class="tex-key" data-i18n="tt.key.2"></p>
+          <p class="tex-key">With R = 2.3 and r = 0.85: A = 4π² · 2.3 · 0.85 ≈ 77.3 world units squared.</p>
           <figure class="demo">
-            <div class="demo-head"><span data-i18n="tt.d2.h1">Interactive · torus</span><span data-i18n="tt.d2.h2">top view, golden spacing</span></div>
+            <div class="demo-head"><span>Interactive · torus</span><span>top view, golden spacing</span></div>
             <canvas id="c-torus-param" class="demo-canvas demo-tall"></canvas>
           </figure>
           <pre><code class="language-javascript">const u0 = TAU * frac(i / PHI)
@@ -102,76 +120,135 @@ out[1] = ring * Math.sin(u0)   // y
 out[2] = TORUS_r * Math.sin(v) // z</code></pre>
         </section>
 
-        <!-- 03 FLOW -->
+        <!-- 03 GOLDEN SPACING -->
         <section id="t3" class="space-y-6">
           <div>
-            <p data-i18n="tt.l3" class="step-label">Step 03</p>
-            <h2 data-i18n="tt.s3.h" class="mt-2 text-3xl font-semibold">Flow: the inner tube turns faster</h2>
-            <p data-i18n="tt.s3.p" class="mt-3 leading-relaxed text-gray-300">
-              Each point drifts around the ring at its own speed. Speed depends on the tube angle,
-              so the inner side of the tube (where cos v is negative) turns faster than the outer
-              side. That difference is what makes the torus look like it is flowing.
+            <p class="step-label">Step 03</p>
+            <h2 class="mt-2 text-3xl font-semibold">Golden spacing: why the angles are fractional parts</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Point <code>i</code> gets angle <code>u</code> from the fractional part of <code>i / φ</code>. Adding
+              <code>1/φ</code> each time and keeping only the fraction after the decimal point gives a sequence of numbers
+              in [0, 1) that never repeats a pattern and fills the interval evenly. This is a
+              Weyl sequence (an irrational rotation). It is the 1D case of a low-discrepancy sequence.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">u_i(t) = u_i + \omega(v_i)\, t</div><p class="tex-say" data-i18n="tt.say.4"></p></div>
-            <div class="tex-row"><div class="tex">\omega(v) = \omega_0\left(1 + \tfrac{1}{2}\cos v\right)</div><p class="tex-say" data-i18n="tt.say.5"></p></div>
+            <div class="tex-row"><div class="tex">x_i = \mathrm{frac}\!\left(\dfrac{i}{\varphi}\right) = \dfrac{i}{\varphi} - \left\lfloor \dfrac{i}{\varphi} \right\rfloor</div><p class="tex-say">The fractional part of i divided by φ. The floor function subtracts the whole part, so x_i stays in [0, 1).</p></div>
+            <div class="tex-row"><div class="tex">u_i = 2\pi\,x_i,\qquad v_i = 2\pi\,\mathrm{frac}\!\left(\dfrac{i}{\varphi^2}\right)</div><p class="tex-say">Angles scaled to a full turn. The second angle uses φ² instead of φ, so the two sequences are not locked to each other.</p></div>
+            <div class="tex-row"><div class="tex">D_N = \sup_{0 \le a < b \le 1}\left|\dfrac{\#\{i \le N : x_i \in [a,b)\}}{N} - (b - a)\right| = O\!\left(\dfrac{\log N}{N}\right)</div><p class="tex-say">Discrepancy: how far the fraction of points in any interval is from its fair share. For a random sequence it decays like 1/√N. The golden sequence reaches the optimal log N / N rate for a single dimension.</p></div>
           </div>
+          <p class="leading-relaxed text-gray-300">
+            Why the golden ratio and not, say, √2? A continued fraction writes an irrational number as
+            <code>a₀ + 1/(a₁ + 1/(a₂ + …))</code>. The golden ratio is <code>[1; 1, 1, 1, …]</code>, the slowest
+            converging continued fraction, so it is the hardest irrational to approximate with fractions
+            <code>p/q</code>. A rational approximation that is too close would make points line up into spokes.
+            The golden ratio avoids that longest, so the points stay spread out for longer.
+          </p>
           <figure class="demo">
-            <div class="demo-head"><span data-i18n="tt.d3.h1">Interactive · flow</span><span data-i18n="tt.d3.h2">top view, animated</span></div>
+            <div class="demo-head"><span>Interactive · golden spacing</span><span>the same points, animated</span></div>
             <canvas id="c-torus-flow" class="demo-canvas demo-tall"></canvas>
           </figure>
-          <pre><code class="language-javascript">const u = u0 + FLOW * (1 + 0.5 * Math.cos(v)) * t</code></pre>
+          <p class="leading-relaxed text-gray-300">
+            Note: the points are uniform in the <em>angle</em> parameters, not in <em>area</em>. Where the tube is
+            on the outside (<code>cos v</code> near 1) the surface is larger, so the points there are a little sparser
+            per square unit. If you need equal area, sample <code>v</code> with density proportional to
+            <code>R + r cos v</code> (inverse-CDF sampling).
+          </p>
         </section>
 
-        <!-- 04 MORPH -->
+        <!-- 04 FLOW -->
         <section id="t4" class="space-y-6">
           <div>
-            <p data-i18n="tt.l4" class="step-label">Step 04</p>
-            <h2 data-i18n="tt.s4.h" class="mt-2 text-3xl font-semibold">Morph: sphere to torus</h2>
-            <p data-i18n="tt.s4.p" class="mt-3 leading-relaxed text-gray-300">
-              The scroll position sets one number, <code>e</code>, from 0 (sphere) to 1 (torus).
-              Each point is a straight blend of its two targets. The blend is smoothstepped, so the
-              switch starts and ends slowly.
+            <p class="step-label">Step 04</p>
+            <h2 class="mt-2 text-3xl font-semibold">Flow: the outer side turns faster</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Each point drifts around the ring at its own angular speed. The speed depends on the tube angle
+              <code>v</code>, so neighbouring rows of points slide past each other. That slip is what makes the torus
+              look like it is flowing, the same effect as differential rotation in a galaxy or a fluid.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">\mathbf{h}_i(t) = (1 - e)\,\mathbf{s}_i + e\,\mathbf{p}(u_i(t), v_i)</div><p class="tex-say" data-i18n="tt.say.6"></p></div>
-            <div class="tex-row"><div class="tex">e = 3x^2 - 2x^3,\quad x = \mathrm{clamp}\!\left(\tfrac{p - 0.3}{0.4}\right)</div><p class="tex-say" data-i18n="tt.say.7"></p></div>
+            <div class="tex-row"><div class="tex">u_i(t) = u_i + \omega(v_i)\,t</div><p class="tex-say">Angle at time t. Each point keeps its starting angle and adds a drift that is linear in time.</p></div>
+            <div class="tex-row"><div class="tex">\omega(v) = \omega_0\left(1 + \tfrac{1}{2}\cos v\right),\qquad \omega_0 = 0.25\ \text{rad/s}</div><p class="tex-say">Angular speed depends on the tube angle. At v = 0 (outer rim) the speed is 1.5 ω₀. At v = π (inner rim) it is 0.5 ω₀. The outer rim is three times faster than the inner rim.</p></div>
+            <div class="tex-row"><div class="tex">\text{linear speed} = (R + r\cos v)\,\omega(v)</div><p class="tex-say">Real speed along the ring, in world units per second. Multiplying the angular speed by the ring radius gives it. The inner rim is shorter and slower in both ways.</p></div>
           </div>
+          <pre><code class="language-javascript">const u = u0 + FLOW * (1 + 0.5 * Math.cos(v)) * t   // FLOW = 0.25 rad/s</code></pre>
+        </section>
+
+        <!-- 05 MORPH -->
+        <section id="t5" class="space-y-6">
+          <div>
+            <p class="step-label">Step 05</p>
+            <h2 class="mt-2 text-3xl font-semibold">Morph: sphere to torus</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Each point has a sphere target <code>s_i</code> and a torus target <code>p(u_i(t), v_i)</code>. A single number
+              <code>e</code> from 0 (sphere) to 1 (torus) decides how far it has moved. The motion is a straight line
+              in 3D between the two targets. The scroll does not move the points directly: it sets <code>e</code>, which
+              is first eased so the change starts and ends slowly.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\mathbf{h}_i(t) = (1 - e)\,\mathbf{s}_i + e\,\mathbf{p}(u_i(t), v_i)</div><p class="tex-say">Linear interpolation (lerp). At e = 0 the point is on the sphere, at e = 1 on the torus, and in between it is on the straight segment joining them.</p></div>
+            <div class="tex-row"><div class="tex">e(x) = 3x^2 - 2x^3,\qquad x = \mathrm{clamp}\!\left(\dfrac{p - a}{b - a}, 0, 1\right)</div><p class="tex-say">Smoothstep: a cubic that starts with zero slope and ends with zero slope, so the speed of the change is zero at both ends. p is the scroll progress, and a and b are the start and end of the transition.</p></div>
+            <div class="tex-row"><div class="tex">e'(x) = 6x(1 - x),\qquad e'(0) = e'(1) = 0</div><p class="tex-say">Derivative of smoothstep. It is zero at both ends, which is why the motion looks eased rather than sudden.</p></div>
+          </div>
+          <p class="leading-relaxed text-gray-300">
+            On the homepage the scroll is split into one step per project pair. Inside each step the eased weight
+            <code>k + smooth((f − 0.2) / 0.6)</code> holds the project for a while and moves in the middle. Smoothstep is
+            C¹ continuous (the speed has no jump). The quintic <code>6x⁵ − 15x⁴ + 10x³</code> (smootherstep, from
+            Perlin) is C² (acceleration has no jump too), and is the better choice when motion must look perfectly smooth.
+          </p>
           <figure class="demo">
-            <div class="demo-head"><span data-i18n="tt.d4.h1">Interactive · morph</span><span data-i18n="tt.d4.h2">drag the mix</span></div>
+            <div class="demo-head"><span>Interactive · morph</span><span>drag the mix e</span></div>
             <canvas id="c-torus-morph" class="demo-canvas demo-tall"></canvas>
             <div class="demo-controls">
-              <label class="ctl"><span data-i18n="tt.d4.mix">Mix e</span>
+              <label class="ctl"><span>Mix e</span>
                 <input id="torus-mix" type="range" min="0" max="1" step="0.01" value="0" /></label>
             </div>
           </figure>
         </section>
 
-        <!-- 05 MOUSE -->
-        <section id="t5" class="space-y-6">
+        <!-- 06 MOUSE -->
+        <section id="t6" class="space-y-6">
           <div>
-            <p data-i18n="tt.l5" class="step-label">Step 05</p>
-            <h2 data-i18n="tt.s5.h" class="mt-2 text-3xl font-semibold">Mouse: push, not pull</h2>
-            <p data-i18n="tt.s5.p" class="mt-3 leading-relaxed text-gray-300">
-              On the sphere the cursor pulls points in. On the torus the sign flips, so the points
-              move away. The sign comes from the same mix <code>e</code>, so it fades smoothly while
-              you scroll.
+            <p class="step-label">Step 06</p>
+            <h2 class="mt-2 text-3xl font-semibold">Mouse: push, not pull</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              The cursor adds a force that points toward it on the sphere. On the torus the sign flips, so the points
+              move away. On the homepage the sign comes from the scroll weights of each project, so it fades
+              smoothly while you scroll. The force is a vector field: strength falls off with distance from the cursor.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">P(e) = P_0\,(1 - 2e)</div><p class="tex-say" data-i18n="tt.say.8"></p></div>
+            <div class="tex-row"><div class="tex">\mathbf{F}(\mathbf{x}) = k\,(w_S + w_C - w_T)\,\dfrac{\mathbf{c} - \mathbf{x}}{\|\mathbf{c} - \mathbf{x}\|}\,f\big(\|\mathbf{c} - \mathbf{x}\|\big)</div><p class="tex-say">Cursor force. c is the cursor position on the plane, k the strength, w the scroll weights of sphere (S), creatures (C) and torus (T). With only sphere and torus, w_S = 1 − e and w_T = e, which gives 1 − 2e.</p></div>
+            <div class="tex-row"><div class="tex">P(e) = P_0\,(1 - 2e)</div><p class="tex-say">The two-project special case. Full pull at e = 0 (sphere), no force at e = 0.5, full push at e = 1 (torus).</p></div>
           </div>
-          <pre><code class="language-javascript">const pull = fx.pull * (1 - 2 * mix)   // + on the sphere, - on the torus</code></pre>
+          <pre><code class="language-javascript">const pull = fx.pull * (wS + wC - wT)   // + pulls in, - pushes away</code></pre>
         </section>
 
-        <!-- 06 DEPLOY -->
-        <section id="t6" class="space-y-6">
+        <!-- 07 REAL WORLD -->
+        <section id="t7" class="space-y-6">
           <div>
-            <p data-i18n="tt.l6" class="step-label">Step 06</p>
-            <h2 data-i18n="tt.s6.h" class="mt-2 text-3xl font-semibold">Deploy</h2>
-            <p data-i18n="tt.s6.p" class="mt-3 leading-relaxed text-gray-300">
+            <p class="step-label">Step 07</p>
+            <h2 class="mt-2 text-3xl font-semibold">Where this maths is used for real</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              The torus and the golden sequence are not only decorative. Each idea below is used in real systems.
+            </p>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span class="card-title">Fusion reactors (tokamaks)</span><span class="card-text">Plasma is held in a torus by a strong toroidal magnetic field plus a weaker poloidal field. The field lines wind around the tube, the same two-angle parametrisation as here. ITER and JET are built on this geometry, with the safety factor q counting how many times a field line goes around the ring for each turn around the tube.</span></li>
+            <li class="card"><span class="card-title">Quasi-Monte Carlo rendering</span><span class="card-text">Quasi-random sequences (Halton, Sobol, and the golden-ratio Kronecker sequence) fill a space more evenly than pseudo-random numbers. Path tracers use them to pick light and pixel samples, so the same image noise is reached with fewer rays. Their low discrepancy is what makes the error fall faster than the 1/√N of random sampling.</span></li>
+            <li class="card"><span class="card-title">Parametric surfaces in CAD</span><span class="card-text">Engineers describe donuts, pipes and gears as (u, v) surfaces, then mesh them for simulation and 3D printing. The area formula 4π²Rr is used to estimate material and weight before the part is built.</span></li>
+            <li class="card"><span class="card-title">Smoothstep easing everywhere</span><span class="card-text">Smoothstep and smootherstep are standard in shaders, UI animation and game cameras. Zero slope at both ends gives eased motion without a separate spline library. The same clamp-then-polynomial pattern also drives fades and soft edges.</span></li>
+          </ul>
+        </section>
+
+        <!-- 08 DEPLOY -->
+        <section id="t8" class="space-y-6">
+          <div>
+            <p class="step-label">Step 08</p>
+            <h2 class="mt-2 text-3xl font-semibold">Deploy</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
               Both projects are one build. The homepage stage is fixed; a tall empty track gives the
               scroll range. Each project links to its own build log: this page for the torus, and
               <a href="docs.html" class="text-[var(--accent2)] hover:text-white">the sphere's log</a>.

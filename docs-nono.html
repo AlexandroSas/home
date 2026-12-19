@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-    <meta name="description" content="What a nonogram is, how its clues are built, and the line-solver algorithm behind the nonogram on the Cool Stuff homepage, with an interactive demo." />
+    <meta name="description" content="How the nonogram on the Cool Stuff homepage is built: picture to clues by run-length encoding, the combinatorics of line arrangements, the overlap rule, the line solver, and the real-world problems it connects to." />
     <title>How the nonogram is built · Cool Stuff</title>
   </head>
   <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
@@ -14,36 +14,36 @@
       <!-- SIDEBAR -->
       <aside class="md:sticky md:top-10 md:self-start">
         <div class="flex items-center justify-between gap-4">
-          <a href="index.html" data-i18n="nav.home" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
+          <a href="index.html" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
           <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
         </div>
         <div class="mt-3">
           <select data-setting="theme" class="select select-sm w-full" aria-label="Theme">
-                <option value="violet" data-i18n="theme.violet">Violet &amp; gold</option>
-                <option value="ocean" data-i18n="theme.ocean">Ocean &amp; coral</option>
-                <option value="forest" data-i18n="theme.forest">Forest &amp; mint</option>
-                <option value="contrast" data-i18n="theme.contrast">High contrast</option>
-                <option value="crimson" data-i18n="theme.crimson">Crimson &amp; silver</option>
-                <option value="indigo" data-i18n="theme.indigo">Indigo &amp; rose</option>
+                <option value="violet">Violet &amp; gold</option>
+                <option value="ocean">Ocean &amp; coral</option>
+                <option value="forest">Forest &amp; mint</option>
+                <option value="contrast">High contrast</option>
+                <option value="crimson">Crimson &amp; silver</option>
+                <option value="indigo">Indigo &amp; rose</option>
               </select>
               <select data-setting="cvd" class="select select-sm w-full" aria-label="Colour vision">
-                <option value="none" data-i18n="cvd.none">Colour vision: normal</option>
-                <option value="protanopia" data-i18n="cvd.protan">Protanopia (red-blind)</option>
-                <option value="deuteranopia" data-i18n="cvd.deutan">Deuteranopia (green-blind)</option>
-                <option value="tritanopia" data-i18n="cvd.tritan">Tritanopia (blue-blind)</option>
-                <option value="achromatopsia" data-i18n="cvd.achro">Greyscale</option>
+                <option value="none">Colour vision: normal</option>
+                <option value="protanopia">Protanopia (red-blind)</option>
+                <option value="deuteranopia">Deuteranopia (green-blind)</option>
+                <option value="tritanopia">Tritanopia (blue-blind)</option>
+                <option value="achromatopsia">Greyscale</option>
               </select>
         </div>
-        <p data-i18n="nav.contents" class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <p class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
         <nav class="mt-3 flex flex-col gap-1 text-sm">
-          <a href="#n1" data-i18n="nn.nav.1" class="navlink">01 Requirements</a>
-          <a href="#n2" data-i18n="nn.nav.2" class="navlink">02 What it is</a>
-          <a href="#n3" data-i18n="nn.nav.3" class="navlink">03 Clues</a>
-          <a href="#n4" data-i18n="nn.nav.4" class="navlink">04 Line solver</a>
-          <a href="#n5" data-i18n="nn.nav.5" class="navlink">05 Propagation</a>
-          <a href="#n6" data-i18n="nn.nav.6" class="navlink">06 Limits</a>
-          <a href="#n7" data-i18n="nn.nav.7" class="navlink">07 Try it</a>
-          <a href="#n8" data-i18n="nn.nav.8" class="navlink">08 Deploy</a>
+          <a href="#n1" class="navlink">01 Picture to clues</a>
+          <a href="#n2" class="navlink">02 Run-length clues</a>
+          <a href="#n3" class="navlink">03 Counting arrangements</a>
+          <a href="#n4" class="navlink">04 Overlap rule</a>
+          <a href="#n5" class="navlink">05 Line solver</a>
+          <a href="#n6" class="navlink">06 Shapes as maths</a>
+          <a href="#n7" class="navlink">07 Complexity</a>
+          <a href="#n8" class="navlink">08 Real world</a>
         </nav>
       </aside>
 
@@ -51,181 +51,184 @@
       <article class="min-w-0 space-y-28">
 
         <header class="space-y-4">
-          <p data-i18n="nn.kicker" class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 08</p>
-          <h1 data-i18n="nn.title" class="text-4xl md:text-6xl font-bold tracking-tight">How the nonogram is built</h1>
-          <p data-i18n="nn.intro" class="max-w-2xl leading-relaxed text-gray-300">
-            The eighth project on the homepage. A nonogram hides a picture in numbers: each row and
-            each column carries the lengths of its filled runs. The homepage computes the clues from a
-            picture, then solves the puzzle back to that picture, line by line, showing each step.
+          <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 07</p>
+          <h1 class="text-4xl md:text-6xl font-bold tracking-tight">How the nonogram is built</h1>
+          <p class="max-w-2xl leading-relaxed text-gray-300">
+            A nonogram (picture logic, Picross) is a grid you fill from numbers. Each row and column carries
+            a list of run lengths. The homepage runs the reverse: it starts from a picture, turns it into
+            clues, and then solves the clues with a logic solver, showing each deduction. This page covers the
+            maths of the clues, how many ways a line can be filled, the overlap rule the solver uses, and why this
+            kind of problem matters beyond puzzles.
           </p>
         </header>
 
-        <!-- 01 REQUIREMENTS -->
+        <!-- 01 -->
         <section id="n1" class="space-y-6">
           <div>
-            <p data-i18n="nn.l1" class="step-label">Step 01</p>
-            <h2 data-i18n="nn.s1.h" class="mt-2 text-3xl font-semibold">Requirements</h2>
-            <p data-i18n="nn.s1.p" class="mt-3 leading-relaxed text-gray-300">Four goals for the eighth project.</p>
+            <p class="step-label">Step 01</p>
+            <h2 class="mt-2 text-3xl font-semibold">From picture to clues</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              The picture is a binary matrix <code>x</code> of size 17 × 17. A 1 is a filled cell, a 0 is empty. A shape
+              is a function of the cell position that says whether the cell is inside. Each cell centre is mapped to
+              coordinates <code>(u, v)</code> in [−1, 1] by a linear rescale, then tested against the shape.
+            </p>
           </div>
-          <ul class="grid gap-3 md:grid-cols-2">
-            <li class="card"><span data-i18n="nn.c1.t" class="card-title">Famous shapes</span><span data-i18n="nn.c1.x" class="card-text">Heart, diamond, flower and smiley, each with its own hue.</span></li>
-            <li class="card"><span data-i18n="nn.c2.t" class="card-title">Logic only</span><span data-i18n="nn.c2.x" class="card-text">The solver uses only the clues and the cells already known. No guessing for these shapes.</span></li>
-            <li class="card"><span data-i18n="nn.c3.t" class="card-title">Show the process</span><span data-i18n="nn.c3.x" class="card-text">Picture, clues, one line at a time, cells drawn point by point, clues shut off as they are used.</span></li>
-            <li class="card"><span data-i18n="nn.c4.t" class="card-title">Margin</span><span data-i18n="nn.c4.x" class="card-text">The picture uses 82% of the grid, so no filled cell touches the border.</span></li>
-          </ul>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">u = \frac{1}{S}\left(\frac{2(c + \frac{1}{2})}{N} - 1\right),\qquad v = \frac{1}{S}\left(1 - \frac{2(r + \frac{1}{2})}{N}\right),\qquad S = 0.82</div><p class="tex-say">Cell (r, c) to shape coordinates. The factor 1/S enlarges the coordinates so the shape fills 82% of the grid and leaves a margin. v is flipped so that up is positive.</p></div>
+          </div>
         </section>
 
-        <!-- 02 WHAT IT IS -->
+        <!-- 02 -->
         <section id="n2" class="space-y-6">
           <div>
-            <p data-i18n="nn.l2" class="step-label">Step 02</p>
-            <h2 data-i18n="nn.s2.h" class="mt-2 text-3xl font-semibold">What a nonogram is</h2>
-            <p data-i18n="nn.s2.p" class="mt-3 leading-relaxed text-gray-300">
-              A nonogram (picross) is a grid puzzle. Each row and column has a clue: the lengths of the
-              runs of filled cells, in order, with at least one empty cell between runs. The solver's
-              job is to find the one grid that satisfies every clue. Solving is deduction, not search:
-              a cell that is filled in every valid arrangement of its line must be filled.
+            <p class="step-label">Step 02</p>
+            <h2 class="mt-2 text-3xl font-semibold">Clues: run-length encoding</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              A clue is the run-length encoding of a line. Scan the line from left to right, count each block of
+              consecutive 1s, and write the lengths in order. An empty line has the clue <code>0</code>. Run-length
+              encoding is also a compression method: a row of 17 cells becomes a short list of numbers.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">\text{clue}(\ell) = (r_1, r_2, \dots, r_m), \qquad \sum r_j + (m - 1) \le n</div><p class="tex-say" data-i18n="nn.say.1"></p></div>
+            <div class="tex-row"><div class="tex">\text{line } 0\,1\,1\,1\,0\,1\,0\,1\,1\,0 \ \longrightarrow\ \text{clue } (3,\ 1,\ 2)</div><p class="tex-say">Worked example. Runs of 1s are 3, 1 and 2, and single 0s separate them. The clue lists runs in order and does not say where they start.</p></div>
           </div>
-        </section>
-
-        <!-- 03 CLUES -->
-        <section id="n3" class="space-y-6">
-          <div>
-            <p data-i18n="nn.l3" class="step-label">Step 03</p>
-            <h2 data-i18n="nn.s3.h" class="mt-2 text-3xl font-semibold">Building the clues</h2>
-            <p data-i18n="nn.s3.p" class="mt-3 leading-relaxed text-gray-300">
-              The clues come from the picture. Walk each line, count consecutive filled cells, and emit a
-              number when the run ends. Each clue dot on the homepage stands for one cell of its run and
-              takes that run's hue, so a clue points back at its cells.
-            </p>
-          </div>
-          <pre><code class="language-javascript">const runs = (bits) =&gt; {
-  const out = []
-  let r = 0
+          <pre><code class="language-javascript">const runs = (bits) => {
+  const out = []; let r = 0
   for (const b of bits) { if (b) r++; else if (r) { out.push(r); r = 0 } }
   if (r) out.push(r)
-  return out.length ? out : [0]   // an empty line has clue [0]
+  return out.length ? out : [0]
 }</code></pre>
         </section>
 
-        <!-- 04 LINE SOLVER -->
-        <section id="n4" class="space-y-6">
+        <!-- 03 -->
+        <section id="n3" class="space-y-6">
           <div>
-            <p data-i18n="nn.l4" class="step-label">Step 04</p>
-            <h2 data-i18n="nn.s4.h" class="mt-2 text-3xl font-semibold">Line solver: enumerate, then intersect</h2>
-            <p data-i18n="nn.s4.p" class="mt-3 leading-relaxed text-gray-300">
-              For one line, enumerate every placement of its runs that fits the clue and agrees with the
-              cells already known. A cell is certain if every placement agrees on it: filled in all of them
-              means filled, empty in all of them means empty. Otherwise the cell stays unknown. Placements
-              are generated by recursion over the runs, and a branch is cut as soon as it conflicts with a
-              known cell.
+            <p class="step-label">Step 03</p>
+            <h2 class="mt-2 text-3xl font-semibold">Counting the arrangements of a line</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Given a clue, many lines fit it. The solver considers all of them. Count first. A line of length
+              <code>N</code> with <code>k</code> runs of total length <code>L = Σ l_j</code> needs at least
+              <code>k − 1</code> separating 0s. The leftover cells can be placed in the gaps in many ways: that is a
+              stars-and-bars count.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">c_k = \#\{\text{placements with cell } k \text{ filled}\}, \qquad c_k = T \Rightarrow \text{filled},\quad c_k = 0 \Rightarrow \text{empty}</div><p class="tex-say" data-i18n="nn.say.2"></p></div>
+            <div class="tex-row"><div class="tex">\#\text{arrangements} = \binom{N - L + 1}{k}</div><p class="tex-say">Number of ways to place the k runs. Derivation: the slack is N − L − (k − 1) empty cells, to be shared among k + 1 slots (before the first run, between runs, after the last). Stars and bars gives C(slack + k, k), which simplifies to the form above.</p></div>
+            <div class="tex-row"><div class="tex">\binom{10 - 6 + 1}{3} = \binom{5}{3} = 10</div><p class="tex-say">Worked example. Clue (3, 1, 2) on a line of 10 cells: 10 ways. Each way is one candidate line the solver keeps while it narrows the options.</p></div>
           </div>
-          <pre><code class="language-javascript">const rec = (ri, pos) =&gt; {
-  if (ri === clue.length) {                 // all runs placed
-    for (let k = pos; k &lt; len; k++) if (known[k] === 1) return   // no stray fills
-    for (let k = 0; k &lt; len; k++) count[k] += cur[k]
-    total++
-    return
-  }
-  for (let p = pos; p + clue[ri] &lt;= len; p++) {
-    // fits? cells p..p+run-1 must not be known empty; gap cell must not be known filled
-    ...
-    rec(ri + 1, gap + 1)
-  }
-}
-// certain: count[k] === total ? filled : count[k] === 0 ? empty : unknown</code></pre>
-          <p data-i18n="nn.s4.note" class="text-sm text-gray-400">Cost: the number of placements of m runs in a line of length n is C(n − m + 1, m). For n = 17 this stays small, so enumeration is fast enough to run for every line on every frame.</p>
+          <p class="leading-relaxed text-gray-300">
+            The code keeps every arrangement that matches the known cells. It counts, per cell, how many arrangements
+            put a 1 there. If all of them do, the cell is certain to be filled. If none do, it is certain to be empty.
+          </p>
         </section>
 
-        <!-- 05 PROPAGATION -->
+        <!-- 04 -->
+        <section id="n4" class="space-y-6">
+          <div>
+            <p class="step-label">Step 04</p>
+            <h2 class="mt-2 text-3xl font-semibold">The overlap rule</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Enumerating every arrangement is exact but can be slow for long lines. The classic shortcut is the overlap
+              rule. A run of length <code>l</code> can start at any of <code>s + 1</code> positions, where
+              <code>s = N − l</code> is the slack of a line that holds only that run. Every position covers the cells from its start
+              to its end. The cells that all positions share are certain.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\text{certain filled cells of a run} = \max(0,\ l - s)</div><p class="tex-say">Overlap length of a single run. The run covers at least l − s cells whatever its start, because it can shift by at most s.</p></div>
+            <div class="tex-row"><div class="tex">\text{clue } (7) \text{ on } N = 10:\ s = 3,\qquad 7 - 3 = 4 \text{ cells certain}</div><p class="tex-say">Worked example. The run can start at cells 1 to 4 (counting from 1). Every start covers cells 4 to 7, so those four are certain.</p></div>
+          </div>
+          <p class="leading-relaxed text-gray-300">
+            The overlap rule is fast and covers most easy puzzles. The full enumeration in the code is slower but also
+            uses known empty and filled cells, so it finds deductions the overlap rule misses.
+          </p>
+        </section>
+
+        <!-- 05 -->
         <section id="n5" class="space-y-6">
           <div>
-            <p data-i18n="nn.l5" class="step-label">Step 05</p>
-            <h2 data-i18n="nn.s5.h" class="mt-2 text-3xl font-semibold">Propagation: rows, columns, repeat</h2>
-            <p data-i18n="nn.s5.p" class="mt-3 leading-relaxed text-gray-300">
-              A line's result is new knowledge for the crossing lines. Solve rows and columns in turn. Each
-              step may fill or empty cells, which tightens the placements of the lines that cross them. Stop
-              when a full cycle of 2N lines changes nothing: a fixed point. The homepage runs this one line
-              at a time, on a timer, so each step can be followed.
+            <p class="step-label">Step 05</p>
+            <h2 class="mt-2 text-3xl font-semibold">The line solver</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              The solver works line by line. Each step picks one row or one column, enumerates the arrangements that match
+              its clue and the cells already known, and writes back every cell that has the same value in all of them.
+              Rows and columns alternate. The solver stops after a full cycle in which nothing changes.
             </p>
           </div>
-          <pre><code class="language-javascript">let idle = 0
-while (!done) {
-  const line = nextLine()                   // rows 0..N-1, then columns
-  const changed = solveAndWrite(line)       // intersect placements into the grid
-  idle = changed ? 0 : idle + 1
-  if (idle &gt;= 2 * N) done = true            // a full cycle with no change: fixed point
-}</code></pre>
-          <p data-i18n="nn.s5.note" class="text-sm text-gray-400">If the loop stops with unknown cells, the puzzle needs a guess. The homepage then reveals the rest from the picture. All four shapes here finish by logic alone.</p>
-        </section>
-
-        <!-- 06 LIMITS -->
-        <section id="n6" class="space-y-6">
-          <div>
-            <p data-i18n="nn.l6" class="step-label">Step 06</p>
-            <h2 data-i18n="nn.s6.h" class="mt-2 text-3xl font-semibold">Limits</h2>
-            <p data-i18n="nn.s6.p" class="mt-3 leading-relaxed text-gray-300">
-              Line-by-line intersection is not complete. Some puzzles have several solutions, and some have
-              none that logic alone can reach. A full solver would branch: guess a cell, propagate, and back
-              up on contradiction (backtracking). The homepage keeps to logic and shows the picture when logic
-              stops, so the animation always ends on the image.
-            </p>
-          </div>
-        </section>
-
-        <!-- 07 TRY IT -->
-        <section id="n7" class="space-y-6">
-          <div>
-            <p data-i18n="nn.l7" class="step-label">Step 07</p>
-            <h2 data-i18n="nn.s7.h" class="mt-2 text-3xl font-semibold">Try it: step through the solver</h2>
-            <p data-i18n="nn.s7.p" class="mt-3 leading-relaxed text-gray-300">
-              Pick a shape. Step to solve one line at a time, or play. The highlighted line is the one being
-              solved; its clue numbers turn white. Cells appear as the solver proves them.
-            </p>
-          </div>
-          <div class="flex flex-wrap items-center gap-3">
-            <select id="nn-shape" class="select select-sm" aria-label="Shape">
-              <option value="heart" data-i18n="nn.d.heart">Heart</option>
-              <option value="diamond" data-i18n="nn.d.diamond">Diamond</option>
-              <option value="flower" data-i18n="nn.d.flower">Flower</option>
-              <option value="smile" data-i18n="nn.d.smile">Smiley</option>
-            </select>
-            <button id="nn-step" type="button" class="lang-btn" data-i18n="nn.d.step">Step</button>
-            <button id="nn-play" type="button" class="lang-btn" data-i18n="nn.d.play">Play</button>
-            <button id="nn-reset" type="button" class="lang-btn" data-i18n="nn.d.reset">Reset</button>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\text{value}(c) = \begin{cases} 1 & \text{if } \#\{\text{arrangements with } c = 1\} = \#\text{all} \\ 0 & \text{if } \#\{\text{arrangements with } c = 1\} = 0 \\ \text{unknown} & \text{otherwise} \end{cases}</div><p class="tex-say">Deduction rule for one cell. An arrangement is valid when it matches the clue and all known cells. The rule is sound: a deduced cell is always right for the solution.</p></div>
           </div>
           <figure class="demo">
-            <div class="demo-head"><span data-i18n="nn.d.h1">Interactive · nonogram</span><span data-i18n="nn.d.h2">line solver</span></div>
+            <div class="demo-head"><span>Interactive · nonogram</span><span>line solver</span></div>
             <canvas id="nn-demo" class="demo-canvas"></canvas>
           </figure>
+          <div class="flex flex-wrap items-center gap-3">
+            <select id="nn-shape" class="select select-sm" aria-label="Shape">
+              <option value="heart">Heart</option>
+              <option value="diamond">Diamond</option>
+              <option value="flower">Flower</option>
+              <option value="smile">Smiley</option>
+            </select>
+            <button id="nn-step" type="button" class="lang-btn">Step</button>
+            <button id="nn-play" type="button" class="lang-btn">Play</button>
+            <button id="nn-reset" type="button" class="lang-btn">Reset</button>
+          </div>
           <p id="nn-readout" class="text-sm text-gray-400 font-mono"></p>
+          <pre><code class="language-javascript">// one line: rows 0..N-1, then columns. Done after a full cycle with no change.
+const res = solveLine(clue, knownCells)     // per cell: 1, 0, or -1 (unknown)</code></pre>
         </section>
 
-        <!-- 08 DEPLOY -->
-        <section id="n8" class="space-y-6">
+        <!-- 06 -->
+        <section id="n6" class="space-y-6">
           <div>
-            <p data-i18n="nn.l8" class="step-label">Step 08</p>
-            <h2 data-i18n="nn.s8.h" class="mt-2 text-3xl font-semibold">Deploy</h2>
-            <p data-i18n="nn.s8.p" class="mt-3 leading-relaxed text-gray-300">
-              Eight projects, one build. The homepage stage is fixed and the scroll mix moves between them.
-              Each project links to its own build log:
-              <a href="docs.html" class="text-[var(--accent2)] hover:text-white">the sphere</a>,
-              <a href="docs-torus.html" class="text-[var(--accent2)] hover:text-white">the torus</a>,
-              <a href="docs-creatures.html" class="text-[var(--accent2)] hover:text-white">the colony</a>,
-              <a href="docs-life.html" class="text-[var(--accent2)] hover:text-white">the game of life</a>,
-              <a href="docs-flock.html" class="text-[var(--accent2)] hover:text-white">the flock</a>,
-              <a href="docs-rd.html" class="text-[var(--accent2)] hover:text-white">the reaction</a>,
-              <a href="docs-maze.html" class="text-[var(--accent2)] hover:text-white">the maze</a>, and this page.
+            <p class="step-label">Step 06</p>
+            <h2 class="mt-2 text-3xl font-semibold">The shapes as maths</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Each shape is a region of the plane described by an inequality. A cell is filled when its centre lies
+              inside the region. The shapes use three kinds of description: implicit curves, polar equations and
+              simple distances.
             </p>
           </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">(u^2 + v^2 - 1)^3 - u^2 v^3 \le 0 \quad\text{(heart, after rescaling and shifting)}</div><p class="tex-say">Implicit heart curve. The left-hand side is negative inside the heart. The code rescales u and v by 1.25 and shifts v by 0.23 before testing.</p></div>
+            <div class="tex-row"><div class="tex">|u| + |v| \le 1 \quad\text{(diamond)}</div><p class="tex-say">Diamond: the set of points at taxicab (L1) distance at most 1 from the origin. The boundary has straight edges.</p></div>
+            <div class="tex-row"><div class="tex">r \le 0.28 + 0.62\,\big|\cos(2.5\,\theta)\big| \quad\text{(flower, polar)}</div><p class="tex-say">Flower: a polar curve. r is the distance from the origin and θ the angle. The cos(2.5θ) term gives five petals, and the 0.24 inner circle is the centre.</p></div>
+            <div class="tex-row"><div class="tex">|\mathbf{p}| \le 0.94 \ \wedge\ \text{not eye} \ \wedge\ \text{not mouth}</div><p class="tex-say">Smiley: a disc with two eye discs and a mouth arc removed. Set operations on simple shapes are enough to build a recognisable figure.</p></div>
+          </div>
+        </section>
+
+        <!-- 07 -->
+        <section id="n7" class="space-y-6">
+          <div>
+            <p class="step-label">Step 07</p>
+            <h2 class="mt-2 text-3xl font-semibold">Complexity: why the general problem is hard</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Solving one line is easy for small lines. Solving a whole nonogram is a different matter. Ueda and Nagao
+              (1996) proved that deciding whether a general nonogram has a solution is NP-complete. The line solver is
+              therefore a heuristic: it finds every deduction that line-by-line reasoning can make, but some puzzles need
+              guessing, and the search may branch.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\text{deciding a nonogram} \in \mathrm{NP}\text{-complete}</div><p class="tex-say">A candidate solution can be checked in polynomial time: count the runs of each row and column and compare with the clues. Being hard to find but easy to check is the defining property of NP.</p></div>
+          </div>
+        </section>
+
+        <!-- 08 -->
+        <section id="n8" class="space-y-6">
+          <div>
+            <p class="step-label">Step 08</p>
+            <h2 class="mt-2 text-3xl font-semibold">Where this maths is used for real</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              The nonogram is a small model of problems that appear in imaging, scheduling and computing.
+            </p>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span class="card-title">Discrete tomography</span><span class="card-text">Reconstructing an image from its row and column sums is a nonogram with unknown clue values. Electron microscopy of crystals and some scanner designs use this idea, where a few projections replace the full set of measurements.</span></li>
+            <li class="card"><span class="card-title">Run-length encoding in files</span><span class="card-text">RLE stores runs as (value, count) pairs. It is used in fax (ITU-T T.4), in BMP and TIFF image formats, and in many compression schemes. The clue in a nonogram is the same encoding of a line.</span></li>
+            <li class="card"><span class="card-title">Constraint satisfaction</span><span class="card-text">Rostering, timetabling and chip layout are constraint problems: choose values that satisfy many local rules at once. Line solvers and propagation, as used here, are the first step inside SAT solvers and constraint programming tools.</span></li>
+            <li class="card"><span class="card-title">Counting with binomial coefficients</span><span class="card-text">The count C(N − L + 1, k) appears wherever items must be placed in order with gaps: seating plans, DNA fragment placement and combinatorial sampling. The stars-and-bars argument is the standard way to derive it.</span></li>
+          </ul>
         </section>
 
       </article>

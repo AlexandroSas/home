@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-    <meta name="description" content="How the L-system plant is built: a string rewriting rule, a turtle that draws it, the random angle, the shrinking branches and the growth loop." />
+    <meta name="description" content="The L-system plant on Cool Stuff explained: rewriting rules, how the string grows, the turtle that draws it, branch scaling, fractal dimension, and the real-world uses of grammars and branching maths." />
     <title>The L-system plant, explained · Cool Stuff</title>
   </head>
   <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
@@ -36,12 +36,13 @@
         </div>
         <p class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
         <nav class="mt-3 flex flex-col gap-1 text-sm">
-          <a href="#l1" class="navlink">01 Idea</a>
-          <a href="#l2" class="navlink">02 Rewriting</a>
+          <a href="#l1" class="navlink">01 Rewriting</a>
+          <a href="#l2" class="navlink">02 Growth</a>
           <a href="#l3" class="navlink">03 Turtle</a>
-          <a href="#l4" class="navlink">04 Branches</a>
-          <a href="#l5" class="navlink">05 Growth</a>
-          <a href="#l6" class="navlink">06 Leaves</a>
+          <a href="#l4" class="navlink">04 Branch scaling</a>
+          <a href="#l5" class="navlink">05 Fractal dimension</a>
+          <a href="#l6" class="navlink">06 Growth in time</a>
+          <a href="#l7" class="navlink">07 Real world</a>
         </nav>
       </aside>
 
@@ -49,115 +50,160 @@
       <article class="min-w-0 space-y-28">
 
         <header class="space-y-4">
-          <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Archive · project 09</p>
+          <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · archived · L-system</p>
           <h1 class="text-4xl md:text-6xl font-bold tracking-tight">The L-system plant, explained</h1>
           <p class="max-w-2xl leading-relaxed text-gray-300">
-            A Lindenmayer system grows a shape from a single letter. One rule rewrites every letter at each step, and a
-            turtle reads the final string and draws it. This page shows the rule, the turtle, and the loop that makes
-            the plant grow, hold and start again.
+            The plant on the archive page grows from one letter. A rule rewrites the letter into a longer string, the
+            string is rewritten again, and a turtle reads the final string and draws it. Aristid Lindenmayer invented this
+            grammar in 1968 to model how cells divide to form plants. This page covers the rewriting, the turtle, the
+            branch scaling, the fractal dimension of the result, and where the same grammar is used today.
           </p>
         </header>
 
-        <!-- 01 IDEA -->
+        <!-- 01 -->
         <section id="l1" class="space-y-6">
           <div>
             <p class="step-label">Step 01</p>
-            <h2 class="mt-2 text-3xl font-semibold">The idea</h2>
+            <h2 class="mt-2 text-3xl font-semibold">Rewriting: a grammar for shapes</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              A plant is a branching structure: a trunk that splits, and each branch splits again. An L-system describes
-              that with text. Start from a string, apply the same substitution rule everywhere, repeat. Simple rules give
-              complex trees.
+              An L-system is a formal grammar with three parts: an alphabet of symbols, an axiom (the start string),
+              and production rules that replace each symbol by a string. The rules are applied to every symbol at once
+              (in parallel), which is the key difference from ordinary string rewriting. This plant uses the symbols
+              <code>F</code> (draw forward), <code>+</code> and <code>−</code> (turn), and <code>[</code> and <code>]</code>
+              (save and restore the turtle state).
             </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\omega = F \qquad \text{(axiom)}</div><p class="tex-say">Start string: one forward step, drawn as a single trunk segment.</p></div>
+            <div class="tex-row"><div class="tex">F \ \rightarrow\ F[+F]F[-F]F</div><p class="tex-say">Production rule. Every F is replaced by the eleven-symbol string on the right. [+F] is a side branch turned one way, [-F] one turned the other way, and the bare F in the middle continues the trunk.</p></div>
           </div>
         </section>
 
-        <!-- 02 REWRITING -->
+        <!-- 02 -->
         <section id="l2" class="space-y-6">
           <div>
             <p class="step-label">Step 02</p>
-            <h2 class="mt-2 text-3xl font-semibold">Rewriting</h2>
+            <h2 class="mt-2 text-3xl font-semibold">Growth: how the string explodes</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              The plant uses one rule. Every <code>F</code> is replaced by <code>F[+F]F[-F]F</code>. Brackets
-              <code>[</code> and <code>]</code> mark a branch: <code>[</code> saves the turtle state, <code>]</code>
-              restores it. <code>+</code> and <code>-</code> turn left and right.
+              The rule contains five F symbols and six bracket or turn symbols. Each iteration replaces every F with
+              those eleven symbols, so the number of F symbols, which is the number of drawn segments, grows by five each
+              time. The archive plant runs three iterations: 5³ = 125 segments.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">F \;\longrightarrow\; F[+F]F[-F]F</div><p class="tex-say">The rule: one letter becomes five, and the string grows fivefold per step.</p></div>
+            <div class="tex-row"><div class="tex">N_F(n) = 5^{n}\qquad N_F(3) = 125</div><p class="tex-say">Number of segments after n iterations. Each F becomes five Fs in the next iteration.</p></div>
+            <div class="tex-row"><div class="tex">T(n) = 1 + \tfrac{10}{4}\,(5^{n} - 1)\qquad T(3) = 311</div><p class="tex-say">Total string length. Each F that is rewritten adds ten symbols, and the other symbols stay. Check: T(1) = 11, the length of the rule itself.</p></div>
           </div>
-          <pre><code class="language-javascript">const LS_RULE = 'F[+F]F[-F]F'
-let s = 'F'
-for (let k = 0; k &lt; n; k++) s = s.replace(/F/g, LS_RULE)</code></pre>
-          <p class="leading-relaxed text-gray-300">
-            The plant runs three steps, so the final string has <code>5³ = 125</code> <code>F</code>s. Each one is a
-            line segment, which is why the code caps the segment count at 125.
-          </p>
+          <pre><code class="language-javascript">const lsString = (n) => {
+  let s = 'F'
+  for (let k = 0; k &lt; n; k++) s = s.replace(/F/g, 'F[+F]F[-F]F')   // rewrite every F in parallel
+  return s
+}</code></pre>
         </section>
 
-        <!-- 03 TURTLE -->
+        <!-- 03 -->
         <section id="l3" class="space-y-6">
           <div>
             <p class="step-label">Step 03</p>
-            <h2 class="mt-2 text-3xl font-semibold">The turtle</h2>
+            <h2 class="mt-2 text-3xl font-semibold">The turtle: reading the string</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              The turtle has a position, a heading and a step length. <code>F</code> moves forward one step and draws a
-              segment. <code>+</code> and <code>-</code> add or subtract the branch angle from the heading. The starting
-              heading points up, and the trunk starts at the ground line, below the centre of the scene.
+              The turtle has a position <code>(x, y)</code>, a heading <code>a</code> (an angle) and a step length
+              <code>len</code>. Each symbol changes the state. F moves the turtle forward and draws a segment. + and −
+              add or subtract a turn angle. [ pushes the state onto a stack, and ] pops it, which returns the turtle to the
+              branch point. Each push also shortens the step, so deeper branches are thinner and shorter.
             </p>
           </div>
-          <pre><code class="language-javascript">if (ch === 'F') { /* draw segment of length len, then move */ }
-else if (ch === '+') a += ang
-else if (ch === '-') a -= ang
-else if (ch === '[') { st.push([x, y, a, len, depth]); depth++; len *= 0.8 }
-else if (ch === ']') { [x, y, a, len, depth] = st.pop() }</code></pre>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">x' = x + \ell\cos a,\qquad y' = y + \ell\sin a</div><p class="tex-say">Turtle move for symbol F. ℓ is the current step length and a the heading. The new point is the end of the drawn segment.</p></div>
+            <div class="tex-row"><div class="tex">a \leftarrow a \pm \delta,\qquad \delta \in [22^\circ,\ 30^\circ]</div><p class="tex-say">Turn for + and −. The angle is random in a band, so each plant differs while keeping a similar branching look.</p></div>
+            <div class="tex-row"><div class="tex">\ell \leftarrow 0.8\,\ell \quad \text{on each opening bracket}</div><p class="tex-say">Length scaling. Each branch is 80% as long as the branch it grows from, which makes the tree taper.</p></div>
+          </div>
+          <pre><code class="language-javascript">for (const ch of lsString(LS_ITER)) {
+  if (ch === 'F') {                          // move and draw
+    const nx = x + Math.cos(a) * len, ny = y + Math.sin(a) * len
+    raw.push([x, y, nx, ny, depth]); x = nx; y = ny
+  } else if (ch === '+') a += ang
+  else if (ch === '-') a -= ang
+  else if (ch === '[') { st.push([x, y, a, len, depth]); depth++; len *= 0.8 }
+  else if (ch === ']') { [x, y, a, len, depth] = st.pop() }
+}
+raw.sort((p, q) => p[4] - q[4])              // trunk first, then branches by depth</code></pre>
           <p class="leading-relaxed text-gray-300">
-            The angle is random for each plant, between 22° and 30°, so no two plants match. The first segment is
-            0.2 long.
+            Depth is the number of open brackets. Sorting segments by depth lets the animation grow the trunk first and
+            the branches after it, which reads as growth rather than a random reveal.
           </p>
         </section>
 
-        <!-- 04 BRANCHES -->
+        <!-- 04 -->
         <section id="l4" class="space-y-6">
           <div>
             <p class="step-label">Step 04</p>
-            <h2 class="mt-2 text-3xl font-semibold">Branches shrink</h2>
+            <h2 class="mt-2 text-3xl font-semibold">Branch scaling: why the trees taper</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              Each <code>[</code> multiplies the step length by 0.8. Deeper branches are shorter, which gives the tapering
-              look. The segments are then sorted by depth, so the trunk draws first and the branches after it.
+              In real trees, branches are thinner and shorter than their parents. The turtle copies this with the 0.8
+              factor. Murray's law (1926) gives a physical rule for vessel radii in the same spirit: the cube of the parent
+              radius equals the sum of the cubes of the child radii. It describes branching that keeps flow efficient at each
+              junction.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">\ell_{\text{child}} = 0.8\,\ell_{\text{parent}}</div><p class="tex-say">Length of a branch, relative to the branch it grows from.</p></div>
+            <div class="tex-row"><div class="tex">r_0^3 = r_1^3 + r_2^3</div><p class="tex-say">Murray's law at a branch point. The parent radius is r₀ and the child radii are r₁ and r₂. For two equal children, each has radius r₀ · 2^(−1/3) ≈ 0.794 r₀.</p></div>
+            <div class="tex-row"><div class="tex">2^{-1/3} \approx 0.794 \approx 0.8</div><p class="tex-say">The turtle's 0.8 factor is close to Murray's ratio for symmetric branching. It is not an exact copy of the law, because the law applies to radii and the turtle shrinks lengths, but it captures the same taper.</p></div>
           </div>
         </section>
 
-        <!-- 05 GROWTH -->
+        <!-- 05 -->
         <section id="l5" class="space-y-6">
           <div>
             <p class="step-label">Step 05</p>
-            <h2 class="mt-2 text-3xl font-semibold">Growth loop</h2>
+            <h2 class="mt-2 text-3xl font-semibold">Fractal dimension: how detailed the plant is</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              The plant is built once per cycle. Over 14 seconds the segments appear in order, trunk first, easing in and out,
-              so the plant grows. It then holds for 5 seconds, and the cycle starts again with a new random angle. The
-              HUD shows the segment count and whether the plant is growing or holding.
+              A self-similar shape is one where each part is a scaled copy of the whole. If a rule makes <code>N</code> copies
+              of a piece, each scaled by a factor <code>s</code>, the similarity dimension is <code>D = log N / log(1/s)</code>.
+              A rule with five copies, each scaled by one third, would have <code>D = log 5 / log 3 ≈ 1.465</code>.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">\text{visible} = \left\lfloor N\, g^2 (3 - 2g) \right\rfloor, \quad g = \min\!\left(1, \dfrac{t}{14\,\text{s}}\right), \quad N \le 125</div><p class="tex-say">Segments shown over time: smoothstep in g. N is the total segment count.</p></div>
+            <div class="tex-row"><div class="tex">D = \frac{\log N}{\log(1/s)} = \frac{\log 5}{\log 3} \approx 1.465</div><p class="tex-say">Similarity dimension for five copies scaled by 1/3. A value between 1 (a line) and 2 (a filled area) means the shape is more detailed than a line but does not fill the plane.</p></div>
           </div>
+          <p class="leading-relaxed text-gray-300">
+            The archive plant is not an exact fractal. It has three iterations only, and the 0.8 scaling applies to branches,
+            not to every copy, so the value above is an illustration of the method, not a measured property of this plant.
+            Its look is closer to a fractal than a plain tree because the detail repeats at smaller scales.
+          </p>
         </section>
 
-        <!-- 06 LEAVES -->
+        <!-- 06 -->
         <section id="l6" class="space-y-6">
           <div>
             <p class="step-label">Step 06</p>
-            <h2 class="mt-2 text-3xl font-semibold">Leaves and sway</h2>
+            <h2 class="mt-2 text-3xl font-semibold">Growth in time</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              Segments at depth 3 or more are the twigs. Each of them gets a green point at its tip, which appears as
-              the growth reaches it. The points sway slightly over time so the plant does not look frozen during the
-              hold. The whole plant is a line drawing in a three.js scene, with no image or texture.
+              The plant grows over 14 seconds: segments appear in the sorted order, so the trunk comes first. The plant then
+              holds for 5 seconds and a new plant starts from a new random angle. The growth is linear in the segment index,
+              so the trunk grows at an even pace.
             </p>
           </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">p(t) = \mathrm{clamp}\!\left(\dfrac{t}{14\ \text{s}}, 0, 1\right),\qquad \text{segments drawn} = \lfloor p(t) \cdot 125 \rfloor</div><p class="tex-say">Growth progress and the number of visible segments. The segments are in depth order, so the trunk appears first.</p></div>
+          </div>
+        </section>
+
+        <!-- 07 -->
+        <section id="l7" class="space-y-6">
+          <div>
+            <p class="step-label">Step 07</p>
+            <h2 class="mt-2 text-3xl font-semibold">Where L-systems and this maths are used for real</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Rewriting grammars and branching geometry appear in biology, computer graphics and medicine.
+            </p>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span class="card-title">Plant modelling</span><span class="card-text">Prusinkiewicz and Lindenmayer (The Algorithmic Beauty of Plants, 1990) used L-systems to model real plants, including branching angles and phyllotaxis. Botanists use such models to test growth hypotheses against measured plants.</span></li>
+            <li class="card"><span class="card-title">Procedural vegetation in games and film</span><span class="card-text">Grammars like this one generate forests, trees and cities without hand modelling. A few rules and random parameters give thousands of distinct trees, which is why procedural generation is standard in open-world games.</span></li>
+            <li class="card"><span class="card-title">Lungs and blood vessels</span><span class="card-text">The bronchial tree and the circulatory system are branching networks with fractal-like structure. Weibel's symmetric model of the lung (1963) uses a diameter ratio close to 0.79 per generation, the same taper as the turtle. Murray's law explains why such branches taper the way they do.</span></li>
+            <li class="card"><span class="card-title">Fractal dimension in measurement</span><span class="card-text">Coastlines, cloud edges and lung surfaces have measurable fractal dimensions. The box-counting dimension is used to compare them, the same log N / log(1/s) idea applied to real data.</span></li>
+          </ul>
         </section>
 
       </article>

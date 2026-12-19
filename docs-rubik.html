@@ -56,6 +56,8 @@
           <a href="#t6" class="navlink">06 The method</a>
           <a href="#t7" class="navlink">07 Algorithms</a>
           <a href="#t8" class="navlink">08 Limits</a>
+          <a href="#t9" class="navlink">09 The maths</a>
+          <a href="#t10" class="navlink">10 Real world</a>
         </nav>
       </aside>
 
@@ -306,6 +308,49 @@
               Every cube can be solved in at most 26 quarter turns, or 20 half turns. Adding that solver is the next step.
             </p>
           </div>
+        </section>
+
+        <!-- 09 MATHS -->
+        <section id="t9" class="space-y-6">
+          <div>
+            <p class="step-label">Step 09</p>
+            <h2 class="mt-2 text-3xl font-semibold">The maths: moves form a group</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Every face turn is a permutation of the stickers, and doing one move after another is the composition of two
+              permutations. The set of all reachable states, with composition as the operation, is a mathematical group: it
+              has an identity (do nothing), an inverse for every move (turn back), and it is associative. It is not commutative:
+              <code>R U</code> and <code>U R</code> give different cubes. That non-commutativity is why the algorithms have to be
+              written in a specific order.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">|G| = \frac{8!\cdot 3^{7}\cdot 12!\cdot 2^{11}}{2} = 43\,252\,003\,274\,489\,856\,000 \approx 4.3 \times 10^{19}</div><p class="tex-say">Number of reachable states. The 8 corners can be permuted in 8! ways and turned in 3 ways each, with the last corner's twist fixed by the others. The 12 edges give 12! permutations and 2 flips each, with the last flip fixed. Dividing by 2 removes the parity cases that cannot happen.</p></div>
+            <div class="tex-row"><div class="tex">R\,U\,R'\,U' \quad\text{has order } 6</div><p class="tex-say">The "sexy move" applied six times returns the cube to its start. The order of a move sequence is the smallest number of repeats that returns the cube to its start. For this one it is 6.</p></div>
+            <div class="tex-row"><div class="tex">X\,(Y\,X^{-1}) \quad\text{conjugation}</div><p class="tex-say">A setup move X, then an action Y, then undo X. This moves pieces to a place where Y acts on them, which is how the insertion algorithms work. It is one of the basic tools of group theory.</p></div>
+            <div class="tex-row"><div class="tex">\mathbf{p}' = R_\theta\,\mathbf{p},\qquad R_{90^\circ} = \begin{pmatrix}0 & -1 & 0\\ 1 & 0 & 0\\ 0 & 0 & 1\end{pmatrix}</div><p class="tex-say">In the code each cubie's position is rotated by a 3 × 3 matrix. A quarter turn has entries 0 and ±1 only, so repeated moves never drift by rounding error. The set of such matrices is the rotation group of the cube.</p></div>
+          </div>
+          <p class="leading-relaxed text-gray-300">
+            Why the solver here cannot be a general solver: the group is huge (4.3 × 10<sup>19</sup> states), and a
+            general solver has to search it smartly, using the structure above. The Solve button only undoes the recorded moves,
+            which is exact but limited to states you actually reached.
+          </p>
+        </section>
+
+        <!-- 10 REAL WORLD -->
+        <section id="t10" class="space-y-6">
+          <div>
+            <p class="step-label">Step 10</p>
+            <h2 class="mt-2 text-3xl font-semibold">Where this maths is used for real</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Groups of symmetries and permutations sit under much of modern physics, cryptography and graphics.
+            </p>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span class="card-title">Symmetry in physics</span><span class="card-text">Noether's theorem (1918) links each continuous symmetry to a conserved quantity. Rotations form the group SO(3), and quantum spin uses its double cover SU(2). The particle classification of the Standard Model is written in the language of these groups.</span></li>
+            <li class="card"><span class="card-title">Shuffling cards</span><span class="card-text">A shuffle is a permutation, and the question "how many shuffles until a deck is random?" is a group-theory question. Bayer and Diaconis (1992) showed that seven riffle shuffles are enough to mix a 52-card deck.</span></li>
+            <li class="card"><span class="card-title">Rubik's cube solvers</span><span class="card-text">Thistlethwaite (1981) solved the cube by stepping down through nested subgroups. Kociemba's two-phase method (1992) is the one most solvers use. The 26 quarter-turn bound (God's number) was proved in 2010 with heavy computation by Rokicki and colleagues.</span></li>
+            <li class="card"><span class="card-title">3D rotations in games and robots</span><span class="card-text">Robot arms and game engines store rotations as matrices or quaternions (Hamilton, 1843). Rotating an object is a group operation, and because the group is non-commutative, the order of rotations changes the result, the same as with cube moves.</span></li>
+          </ul>
         </section>
 
       </article>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-    <meta name="description" content="What a Fourier series is, how the coefficients are computed with the discrete Fourier transform, how epicycles draw any closed path, and an interactive visualizer." />
+    <meta name="description" content="Fourier series explained on Cool Stuff: the complex coefficients, the discrete Fourier transform, epicycles, the error of partial sums, Parseval's identity, and the real-world uses of the Fourier transform." />
     <title>Fourier series, explained · Cool Stuff</title>
   </head>
   <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
@@ -36,13 +36,13 @@
         </div>
         <p class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
         <nav class="mt-3 flex flex-col gap-1 text-sm">
-          <a href="#f1" class="navlink">01 Requirements</a>
-          <a href="#f2" class="navlink">02 Series</a>
-          <a href="#f3" class="navlink">03 Coefficients</a>
+          <a href="#f1" class="navlink">01 Idea</a>
+          <a href="#f2" class="navlink">02 Coefficients</a>
+          <a href="#f3" class="navlink">03 DFT</a>
           <a href="#f4" class="navlink">04 Epicycles</a>
-          <a href="#f5" class="navlink">05 Gibbs</a>
-          <a href="#f6" class="navlink">06 Try it</a>
-          <a href="#f7" class="navlink">07 Deploy</a>
+          <a href="#f5" class="navlink">05 Examples</a>
+          <a href="#f6" class="navlink">06 Error and Parseval</a>
+          <a href="#f7" class="navlink">07 Real world</a>
         </nav>
       </aside>
 
@@ -50,129 +50,96 @@
       <article class="min-w-0 space-y-28">
 
         <header class="space-y-4">
-          <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Explainer · project 09</p>
+          <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 08</p>
           <h1 class="text-4xl md:text-6xl font-bold tracking-tight">Fourier series, explained</h1>
           <p class="max-w-2xl leading-relaxed text-gray-300">
-            Any repeating signal, and any closed path, can be written as a sum of rotating circles. This page
-            shows the maths behind that sum, then lets you draw a path and watch the circles redraw it.
+            Any closed path can be drawn by adding up circles that spin at whole-number speeds. Each circle is
+            one Fourier coefficient. This page builds that idea from the ground up: the coefficients, the discrete
+            transform that finds them from samples, the epicycle chain that draws them, the error of using only
+            some circles, and the real systems that depend on the same mathematics.
           </p>
         </header>
 
-        <!-- 01 REQUIREMENTS -->
+        <!-- 01 -->
         <section id="f1" class="space-y-6">
           <div>
             <p class="step-label">Step 01</p>
-            <h2 class="mt-2 text-3xl font-semibold">Requirements</h2>
-            <p class="mt-3 leading-relaxed text-gray-300">Four goals: the series, a way to compute it, a picture of why it works, and something to play with.</p>
+            <h2 class="mt-2 text-3xl font-semibold">The idea: a path is a sum of rotations</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Write a closed path as a complex function <code>z(t) = x(t) + i·y(t)</code>, with <code>t</code>
+              running once around from 0 to 2π. Fourier's claim (1807, published 1822) is that such a function can be
+              written as a sum of spinning vectors, one for each whole number <code>n</code>. A vector with a large
+              coefficient is a big circle; a vector with a small one is a small circle. Stacked tip to tail, they trace
+              the path.
+            </p>
           </div>
-          <ul class="grid gap-3 md:grid-cols-2">
-            <li class="card"><span class="card-title">One sum</span><span class="card-text">A periodic function as a sum of sines and cosines of growing frequency.</span></li>
-            <li class="card"><span class="card-title">Computable</span><span class="card-text">Coefficients from samples, with the discrete Fourier transform.</span></li>
-            <li class="card"><span class="card-title">Visible</span><span class="card-text">Each term is a circle; the sum of circles is the signal.</span></li>
-            <li class="card"><span class="card-title">Hands on</span><span class="card-text">Pick a signal, or draw your own path, and set how many terms to use.</span></li>
-          </ul>
         </section>
 
-        <!-- 02 SERIES -->
+        <!-- 02 -->
         <section id="f2" class="space-y-6">
           <div>
             <p class="step-label">Step 02</p>
-            <h2 class="mt-2 text-3xl font-semibold">The series</h2>
+            <h2 class="mt-2 text-3xl font-semibold">Coefficients and the series</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              A signal <code>f</code> with period <code>T = 2π</code> is written as a sum of harmonics: frequency
-              <code>n</code> times the base frequency. In complex form every harmonic is one term, and negative
-              <code>n</code> gives the clockwise half.
+              Each term is a complex number times a rotating unit vector. The coefficient <code>c_n</code> carries both
+              the size of the circle (its modulus) and where it starts (its argument). Negative <code>n</code> spins the
+              other way. Using complex exponentials keeps the notation short: <code>e^{int} = cos(nt) + i sin(nt)</code>.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">f(t) = \sum_{n=-\infty}^{\infty} c_n\, e^{i n t}</div><p class="tex-say">Complex Fourier series: one term per integer frequency n.</p></div>
-            <div class="tex-row"><div class="tex">e^{i n t} = \cos(n t) + i \sin(n t)</div><p class="tex-say">A unit vector rotating n times per period.</p></div>
+            <div class="tex-row"><div class="tex">z(t) = \sum_{n=-\infty}^{\infty} c_n\, e^{i n t}</div><p class="tex-say">Fourier series of the closed path. Each term is a circle with radius |c_n| that turns n times per loop, starting at angle arg c_n.</p></div>
+            <div class="tex-row"><div class="tex">c_n = \frac{1}{2\pi}\int_0^{2\pi} z(t)\, e^{-i n t}\, dt</div><p class="tex-say">Coefficient formula. Multiplying by e^{−int} and averaging over one loop keeps only the part of z that spins exactly n times, so each c_n is the projection of the path onto one frequency.</p></div>
+            <div class="tex-row"><div class="tex">e^{int} = \cos(nt) + i\,\sin(nt),\qquad |e^{int}| = 1</div><p class="tex-say">Euler's formula. The exponential is a point on the unit circle, so multiplying by it rotates a vector without changing its length.</p></div>
           </div>
         </section>
 
-        <!-- 03 COEFFICIENTS -->
+        <!-- 03 -->
         <section id="f3" class="space-y-6">
           <div>
             <p class="step-label">Step 03</p>
-            <h2 class="mt-2 text-3xl font-semibold">Coefficients: the DFT</h2>
+            <h2 class="mt-2 text-3xl font-semibold">From samples to coefficients: the DFT</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              The coefficients are an integral over one period. Sampled at N points, the integral becomes a
-              sum: the discrete Fourier transform. Each <code>c_n</code> measures how much of the rotation at
-              frequency <code>n</code> is in the signal. The visualizer computes these for 241 frequencies
-              (n from −120 to 120) with a direct sum, which is O(N·K), fast enough for 512 samples.
+              A computer never sees the continuous path. It sees <code>N</code> samples taken at equal steps.
+              The integral becomes a sum, and the result is the discrete Fourier transform (DFT). The demo samples
+              each shape at 512 points and keeps the coefficients for <code>n</code> from −120 to 120.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">c_n = \dfrac{1}{2\pi} \int_0^{2\pi} f(t)\, e^{-i n t}\, dt \;\approx\; \dfrac{1}{N} \sum_{k=0}^{N-1} f(t_k)\, e^{-i n t_k}, \qquad t_k = \dfrac{2\pi k}{N}</div><p class="tex-say">Integral, then its discrete form on N samples.</p></div>
+            <div class="tex-row"><div class="tex">z_k = z(t_k),\qquad t_k = \frac{2\pi k}{N},\qquad k = 0,\dots,N-1</div><p class="tex-say">Samples of the path at N equally spaced times. For the demo N = 512.</p></div>
+            <div class="tex-row"><div class="tex">c_n = \frac{1}{N}\sum_{k=0}^{N-1} z_k\, e^{-i n t_k}</div><p class="tex-say">Discrete Fourier transform. A sum replaces the integral, and the 1/N makes it the average over one loop, matching the continuous formula.</p></div>
+            <div class="tex-row"><div class="tex">\text{cost: } O(N \cdot K) \text{ with } K = 241 \text{ coefficients;}\quad \text{FFT: } O(N \log_2 N)</div><p class="tex-say">The demo uses the direct sum, which is simple to read. The fast Fourier transform (Cooley and Tukey, 1965) computes all N coefficients in N log₂ N steps by splitting the sum into even and odd halves recursively.</p></div>
           </div>
           <pre><code class="language-javascript">for (let n = -KMAX; n &lt;= KMAX; n++) {
   let re = 0, im = 0
   for (let k = 0; k &lt; N; k++) {
-    const e = expi(-n * TAU * k / N)            // e^(-i n t_k)
+    const e = expi(-n * (TAU * k / N))          // e^(-i n t_k)
     re += samples[k].re * e.re - samples[k].im * e.im
     im += samples[k].re * e.im + samples[k].im * e.re
   }
-  coef.set(n, { re: re / N, im: im / N })
+  coef.set(n, { re: re / N, im: im / N })       // c_n
 }</code></pre>
+          <p class="leading-relaxed text-gray-300">
+            Aliasing: with N samples, frequencies above N/2 look like lower ones. The highest n that can be recovered
+            is about N/2 = 256, which is why KMAX = 120 is well inside the limit.
+          </p>
         </section>
 
-        <!-- 04 EPICYCLES -->
+        <!-- 04 -->
         <section id="f4" class="space-y-6">
           <div>
             <p class="step-label">Step 04</p>
-            <h2 class="mt-2 text-3xl font-semibold">Epicycles: circles on circles</h2>
+            <h2 class="mt-2 text-3xl font-semibold">Epicycles: drawing with the coefficients</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              Each term is a vector of length <code>|c_n|</code> and angle <code>arg c_n</code>, spinning at
-              rate <code>n</code>. Chain them tip to tail: the last tip traces the signal. Sorting the
-              terms by <code>|c_n|</code> and keeping the largest first means a few circles already give the
-              main shape. This works for any closed path, not only waves: the path is the signal in the
-              complex plane, <code>z(t) = x(t) + i y(t)</code>.
+              The demo keeps only the <code>M</code> largest coefficients, sorted by modulus. Each one becomes a circle
+              drawn at the tip of the previous one. The tip of the last circle is the partial sum
+              <code>S_M(t)</code>, and it traces an approximation of the path.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">z(t) \approx \sum_{j=1}^{M} c_{n_j}\, e^{i n_j t}, \qquad |c_{n_1}| \ge |c_{n_2}| \ge \dots</div><p class="tex-say">Partial sum with the M largest terms.</p></div>
-          </div>
-          <pre><code class="language-javascript">let x = LX, y = LY
-for (let j = 0; j &lt; M; j++) {
-  const n = order[j]                       // largest |c_n| first
-  const v = cmul(coef.get(n), expi(n * tau))
-  const nx = x + v.re * SCALE, ny = y - v.im * SCALE
-  // draw the circle of radius |c_n| around (x, y), then the vector to (nx, ny)
-  x = nx; y = ny
-}</code></pre>
-        </section>
-
-        <!-- 05 GIBBS -->
-        <section id="f5" class="space-y-6">
-          <div>
-            <p class="step-label">Step 05</p>
-            <h2 class="mt-2 text-3xl font-semibold">Gibbs ringing</h2>
-            <p class="mt-3 leading-relaxed text-gray-300">
-              A sharp jump, such as a square wave's edge, needs infinitely many terms to be exact. With a finite
-              sum the partial sums overshoot near the jump by about 9% of its height, however many terms you
-              add. The overshoot narrows but never disappears. Watch the square wave with 10, 40 and 120
-              terms: the ripples move towards the edges and stay.
-            </p>
-          </div>
-          <div class="tex-grid">
-            <div class="tex-row"><div class="tex">\text{overshoot} \approx 0.0895 \cdot \text{jump height}, \qquad \text{as } M \to \infty \text{ still}</div><p class="tex-say">Gibbs constant: the limit of the overshoot at a jump.</p></div>
-          </div>
-        </section>
-
-        <!-- 06 TRY IT -->
-        <section id="f6" class="space-y-6">
-          <div>
-            <p class="step-label">Step 06</p>
-            <h2 class="mt-2 text-3xl font-semibold">Try it</h2>
-            <p class="mt-3 leading-relaxed text-gray-300">
-              Left: the circles. Right: the trace. For signals, the right panel plots the value over time, with
-              the original in grey. For paths, it traces the shape. Choose <em>draw</em> and drag on the
-              right panel to draw a closed-ish path: it is resampled, centred and fitted to a unit circle,
-              then transformed.
-            </p>
+            <div class="tex-row"><div class="tex">S_M(t) = \sum_{j=1}^{M} c_{n_j}\,e^{i n_j t},\qquad |c_{n_1}| \ge |c_{n_2}| \ge \cdots</div><p class="tex-say">Partial sum with M terms, using the indices n₁, n₂, … sorted by size. The term order is the one that minimises the error for a given M (see step 06).</p></div>
           </div>
           <figure class="demo">
-            <div class="demo-head"><span>Interactive · Fourier</span><span>epicycles and trace</span></div>
+            <div class="demo-head"><span>Interactive · Fourier</span><span>epicycles, trace, error</span></div>
             <canvas id="fo-demo" class="demo-canvas"></canvas>
           </figure>
           <div class="grid gap-4 md:grid-cols-3">
@@ -197,18 +164,69 @@ for (let j = 0; j &lt; M; j++) {
             </label>
           </div>
           <p id="fo-readout" class="text-sm text-gray-400 font-mono"></p>
+          <p class="leading-relaxed text-gray-300">
+            Draw mode: stroke a path in the panel. It is resampled to N points by arc length, centred on its mean, and
+            scaled so its furthest point is at radius 1. Then the same DFT and epicycles apply to your drawing.
+          </p>
         </section>
 
-        <!-- 07 DEPLOY -->
+        <!-- 05 -->
+        <section id="f5" class="space-y-6">
+          <div>
+            <p class="step-label">Step 05</p>
+            <h2 class="mt-2 text-3xl font-semibold">Worked examples</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Each preset has a known series, so the coefficients can be checked by hand against the demo.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\text{square: } \mathrm{sgn}(\sin t) = \frac{4}{\pi}\sum_{n\ \text{odd}} \frac{\sin nt}{n}\ \Rightarrow\ |c_n| = \frac{2}{\pi |n|}\ (n\ \text{odd})</div><p class="tex-say">Square wave. Only odd harmonics appear, and they fall off as 1/n. The sharp corners need many terms, which is why the trace rings near each corner.</p></div>
+            <div class="tex-row"><div class="tex">\text{sawtooth: } \frac{t}{\pi} - 1 = -\frac{2}{\pi}\sum_{n\ge1} \frac{\sin nt}{n}\ \Rightarrow\ |c_n| = \frac{1}{\pi |n|}</div><p class="tex-say">Sawtooth. All harmonics appear, with the same 1/n fall-off. It is the classic example of Gibbs ringing.</p></div>
+            <div class="tex-row"><div class="tex">\text{heart: } x = \sin^3 t,\quad y = \tfrac{1}{16}\big(13\cos t - 5\cos 2t - 2\cos 3t - \cos 4t\big)</div><p class="tex-say">Heart curve as a closed path. Its coefficients are only nonzero for |n| ≤ 4, so 4 to 8 circles are enough to draw it exactly. The demo's default of 40 circles is more than needed.</p></div>
+            <div class="tex-row"><div class="tex">z(t) = \big(0.45 + 0.55\cos 5t\big)\,e^{it}</div><p class="tex-say">Flower. The radius varies with the angle, and five petals come from cos 5t. Only three coefficients are nonzero: n = 1 and n = 1 ± 5 combine into a few circles.</p></div>
+          </div>
+          <p class="leading-relaxed text-gray-300">
+            Gibbs phenomenon: at a jump the partial sums overshoot by about 9% of the jump, however many terms are used.
+            The overshoot does not shrink, it only moves closer to the jump. The square wave in the demo shows it.
+          </p>
+        </section>
+
+        <!-- 06 -->
+        <section id="f6" class="space-y-6">
+          <div>
+            <p class="step-label">Step 06</p>
+            <h2 class="mt-2 text-3xl font-semibold">Error and Parseval's identity</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              The readout shows the RMS error of the partial sum against the samples. Parseval's identity explains why the
+              largest coefficients are the right ones to keep: the energy of the signal is split between the coefficients,
+              and dropping a coefficient removes exactly its energy from the total.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\frac{1}{N}\sum_{k} |z_k|^2 = \sum_{n} |c_n|^2</div><p class="tex-say">Parseval's identity for the DFT. The mean square of the samples equals the sum of the squared coefficient sizes.</p></div>
+            <div class="tex-row"><div class="tex">E_M = \frac{1}{N}\sum_k \big|z_k - S_M(t_k)\big|^2 = \sum_{n \notin \text{kept}} |c_n|^2</div><p class="tex-say">Mean square error of M terms. Because the terms are orthogonal, the error is exactly the energy of the dropped coefficients. Keeping the largest |c_n| therefore gives the smallest error for a given M.</p></div>
+          </div>
+          <p class="leading-relaxed text-gray-300">
+            The readout is the square root of E_M, the RMS error, shown with three decimals. It is recomputed only when the
+            number of terms or the signal changes, so the slider stays smooth.
+          </p>
+        </section>
+
+        <!-- 07 -->
         <section id="f7" class="space-y-6">
           <div>
             <p class="step-label">Step 07</p>
-            <h2 class="mt-2 text-3xl font-semibold">Where it lives</h2>
+            <h2 class="mt-2 text-3xl font-semibold">Where the Fourier transform is used for real</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              This explainer is linked from project 09 on the home page. It shares the site build and
-              the same styles, and it has no three.js: the visualizer is plain canvas 2D.
+              The idea of splitting a signal into frequencies is one of the most used tools in engineering.
             </p>
           </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span class="card-title">JPEG images</span><span class="card-text">JPEG splits an image into 8 × 8 blocks and applies a discrete cosine transform (a close cousin of the DFT) to each. High-frequency coefficients are rounded to zero by a quantisation table, which is where most of the compression comes from. The eye notices the loss of fine detail less than the loss of brightness.</span></li>
+            <li class="card"><span class="card-title">MRI scanners</span><span class="card-text">An MRI scanner measures the 2D Fourier transform of the image (called k-space). Reconstruction is an inverse FFT. Sampling fewer k-space lines shortens the scan, and compressed sensing uses the sparsity of the image in a transform domain to recover it.</span></li>
+            <li class="card"><span class="card-title">Wi-Fi and 4G/5G</span><span class="card-text">OFDM, used in Wi-Fi and mobile networks, sends data on many orthogonal sub-carriers. The transmitter performs an inverse FFT and the receiver an FFT. Orthogonality is the discrete Fourier orthogonality of the complex exponentials.</span></li>
+            <li class="card"><span class="card-title">Audio and crystallography</span><span class="card-text">Equalisers and spectrum analysers are the magnitude |c_n| drawn over frequency. In X-ray crystallography, the diffraction pattern is the Fourier transform of the electron density, and inverting it gives the atomic structure. The DNA double helix was identified from such diffraction patterns in 1953.</span></li>
+          </ul>
         </section>
 
       </article>

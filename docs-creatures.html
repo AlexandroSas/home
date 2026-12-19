@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-    <meta name="description" content="How the creature colony on the Cool Stuff homepage is built: bodies, neural brains, food, health and natural selection, with interactive demos." />
+    <meta name="description" content="How the creature colony on Cool Stuff is built: body stats from the point spread, a small tanh neural network as brain, food and health, reproduction with crossover and Gaussian mutation, and the real-world neuroevolution behind it." />
     <title>How the colony is built · Cool Stuff</title>
   </head>
   <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
@@ -14,34 +14,35 @@
       <!-- SIDEBAR -->
       <aside class="md:sticky md:top-10 md:self-start">
         <div class="flex items-center justify-between gap-4">
-          <a href="index.html" data-i18n="nav.home" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
+          <a href="index.html" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
           <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
         </div>
         <div class="mt-3">
           <select data-setting="theme" class="select select-sm w-full" aria-label="Theme">
-                <option value="violet" data-i18n="theme.violet">Violet &amp; gold</option>
-                <option value="ocean" data-i18n="theme.ocean">Ocean &amp; coral</option>
-                <option value="forest" data-i18n="theme.forest">Forest &amp; mint</option>
-                <option value="contrast" data-i18n="theme.contrast">High contrast</option>
-                <option value="crimson" data-i18n="theme.crimson">Crimson &amp; silver</option>
-                <option value="indigo" data-i18n="theme.indigo">Indigo &amp; rose</option>
+                <option value="violet">Violet &amp; gold</option>
+                <option value="ocean">Ocean &amp; coral</option>
+                <option value="forest">Forest &amp; mint</option>
+                <option value="contrast">High contrast</option>
+                <option value="crimson">Crimson &amp; silver</option>
+                <option value="indigo">Indigo &amp; rose</option>
               </select>
               <select data-setting="cvd" class="select select-sm w-full" aria-label="Colour vision">
-                <option value="none" data-i18n="cvd.none">Colour vision: normal</option>
-                <option value="protanopia" data-i18n="cvd.protan">Protanopia (red-blind)</option>
-                <option value="deuteranopia" data-i18n="cvd.deutan">Deuteranopia (green-blind)</option>
-                <option value="tritanopia" data-i18n="cvd.tritan">Tritanopia (blue-blind)</option>
-                <option value="achromatopsia" data-i18n="cvd.achro">Greyscale</option>
+                <option value="none">Colour vision: normal</option>
+                <option value="protanopia">Protanopia (red-blind)</option>
+                <option value="deuteranopia">Deuteranopia (green-blind)</option>
+                <option value="tritanopia">Tritanopia (blue-blind)</option>
+                <option value="achromatopsia">Greyscale</option>
               </select>
         </div>
-        <p data-i18n="nav.contents" class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <p class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
         <nav class="mt-3 flex flex-col gap-1 text-sm">
-          <a href="#c1" data-i18n="tc.nav.1" class="navlink">01 Requirements</a>
-          <a href="#c2" data-i18n="tc.nav.2" class="navlink">02 Body</a>
-          <a href="#c3" data-i18n="tc.nav.3" class="navlink">03 Brain</a>
-          <a href="#c4" data-i18n="tc.nav.4" class="navlink">04 Life</a>
-          <a href="#c5" data-i18n="tc.nav.5" class="navlink">05 Evolution</a>
-          <a href="#c6" data-i18n="tc.nav.6" class="navlink">06 Scroll</a>
+          <a href="#c1" class="navlink">01 Colony</a>
+          <a href="#c2" class="navlink">02 Body</a>
+          <a href="#c3" class="navlink">03 Brain</a>
+          <a href="#c4" class="navlink">04 Life</a>
+          <a href="#c5" class="navlink">05 Reproduction</a>
+          <a href="#c6" class="navlink">06 Selection</a>
+          <a href="#c7" class="navlink">07 Real world</a>
         </nav>
       </aside>
 
@@ -49,141 +50,174 @@
       <article class="min-w-0 space-y-28">
 
         <header class="space-y-4">
-          <p data-i18n="tc.kicker" class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 03</p>
-          <h1 data-i18n="tc.title" class="text-4xl md:text-6xl font-bold tracking-tight">How the colony is built</h1>
-          <p data-i18n="tc.intro" class="max-w-2xl leading-relaxed text-gray-300">
-            The third project on the homepage. Fifteen creatures share a patch of food. Each has a
-            body, a small neural brain and health. They eat, wear down, die, and their children
-            inherit a mutated brain. Nothing scripts the behaviour. Selection keeps what works.
+          <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · archived · colony</p>
+          <h1 class="text-4xl md:text-6xl font-bold tracking-tight">How the colony is built</h1>
+          <p class="max-w-2xl leading-relaxed text-gray-300">
+            Up to 15 creatures live on a plane. Each is a cloud of points with a tiny neural network as its brain. They
+            eat food to stay alive, reproduce with a mate, pass on their brain with small random changes, and sometimes
+            gain the ability to hunt. Nobody writes their behaviour; it is learned by selection. The colony is archived
+            from the homepage, but its code is kept, and this page explains the maths of every part.
           </p>
         </header>
 
-        <!-- 01 REQUIREMENTS -->
+        <!-- 01 -->
         <section id="c1" class="space-y-6">
           <div>
-            <p data-i18n="tc.l1" class="step-label">Step 01</p>
-            <h2 data-i18n="tc.s1.h" class="mt-2 text-3xl font-semibold">Requirements</h2>
-            <p data-i18n="tc.s1.p" class="mt-3 leading-relaxed text-gray-300">What the colony has to do.</p>
+            <p class="step-label">Step 01</p>
+            <h2 class="mt-2 text-3xl font-semibold">The colony: a small ecosystem</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Each creature has four parts: a body (its points), stats derived from the body, a brain (a neural network),
+              and a life state (position, velocity, health, age, colour, and whether it is a carnivore). The world holds
+              at most <code>MAX = 15</code> creatures and <code>FOOD_MAX = 200</code> food items, in a square arena whose
+              size follows the visible screen.
+            </p>
           </div>
-          <ul class="grid gap-3 md:grid-cols-2">
-            <li class="card"><span data-i18n="tc.c1.t" class="card-title">Bodies that matter</span><span data-i18n="tc.c1.x" class="card-text">Body spread sets size, speed and strength. Tight means small and fast. Wide means big and strong.</span></li>
-            <li class="card"><span data-i18n="tc.c2.t" class="card-title">Brains that fit</span><span data-i18n="tc.c2.x" class="card-text">A 6-4-4-9 net per creature. Six senses in, nine actions out, two hidden layers.</span></li>
-            <li class="card"><span data-i18n="tc.c3.t" class="card-title">Food and health</span><span data-i18n="tc.c3.x" class="card-text">Food restores health. Health drains with time and movement. At zero, a creature dies.</span></li>
-            <li class="card"><span data-i18n="tc.c4.t" class="card-title">Natural selection</span><span data-i18n="tc.c4.x" class="card-text">Births come from the fitter of two random neighbours. At most fifteen alive at once.</span></li>
+          <ul class="flex flex-col gap-2 text-sm text-gray-300">
+            <li><code>G = 80</code> points per body, so the colony has up to 1 200 body points.</li>
+            <li><code>THINK_S = 4</code> sim seconds between thoughts: the senses are read, the net runs, and the outputs are held until the next thought.</li>
+            <li>Creatures are drawn in the colony with a neuron net beside each body. The net shows the signal the brain is sending now.</li>
           </ul>
         </section>
 
-        <!-- 02 BODY -->
+        <!-- 02 -->
         <section id="c2" class="space-y-6">
           <div>
-            <p data-i18n="tc.l2" class="step-label">Step 02</p>
-            <h2 data-i18n="tc.s2.h" class="mt-2 text-3xl font-semibold">Body: spread sets the stats</h2>
-            <p data-i18n="tc.s2.p" class="mt-3 leading-relaxed text-gray-300">
-              Each creature owns 80 body points on a small sphere. Their spread, the mean distance from
-              the centre, is a gene. Spread sets size, top speed, strength and health. The drawn body
-              uses the same points, so a big creature looks big.
+            <p class="step-label">Step 02</p>
+            <h2 class="mt-2 text-3xl font-semibold">Body: stats from the shape</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              A body is a template of <code>G</code> points on a unit sphere, scaled by a <code>spread</code> value and posed
+              by bend, breath and reshape. The spread is inherited, so bigger bodies are a genetic trait. Size, speed,
+              strength and maximum health all come from the spread through simple power laws. Wide spread gives a big, strong,
+              slow creature; tight spread gives a small, fast, fragile one. That trade-off is what drives the evolution.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">\text{size} = \dfrac{\bar r}{0.45}</div><p class="tex-say" data-i18n="tc.say.1"></p></div>
-            <div class="tex-row"><div class="tex">v_{\max} = 1.3\left(\dfrac{0.45}{\bar r}\right)^{0.8}</div><p class="tex-say" data-i18n="tc.say.2"></p></div>
-            <div class="tex-row"><div class="tex">\text{strength} = \text{size}^{1.2}</div><p class="tex-say" data-i18n="tc.say.3"></p></div>
-            <div class="tex-row"><div class="tex">h_{\max} = 100\,\text{strength}</div><p class="tex-say" data-i18n="tc.say.4"></p></div>
+            <div class="tex-row"><div class="tex">\text{size} = \frac{s}{0.45}</div><p class="tex-say">Relative size, where s is the spread (0.3 to 0.45 in this build). At s = 0.45 the size is 1.</p></div>
+            <div class="tex-row"><div class="tex">v_{\max} = 1.6\left(\frac{0.45}{s}\right)^{2.2}</div><p class="tex-say">Maximum speed. The exponent 2.2 makes speed fall steeply as the body gets wider, so the small bodies are much faster.</p></div>
+            <div class="tex-row"><div class="tex">\text{strength} = \text{size}^{1.2},\qquad h_{\max} = 100\cdot\text{size}^{1.2}</div><p class="tex-say">Strength and maximum health grow with size, a little faster than linearly. Big creatures hit harder and survive more bites.</p></div>
           </div>
-          <p class="tex-key" data-i18n="tc.key.2"></p>
-          <pre><code class="language-javascript">// body point j: unit-sphere template, scaled by spread, posed, then turned by heading
-const lx = T[j*3]   * sx * r      // sx = 1 + 0.4·bend + 0.3·reshape
-const ly = T[j*3+1] * sy * r      // sy = 1 − 0.3·bend − 0.3·reshape
-const rx = cos(th) * lx - sin(th) * ly</code></pre>
+          <p class="leading-relaxed text-gray-300">
+            Worked example: a spread of 0.3 gives size 0.667, speed about 3.9 and maximum health about 62. A spread of 0.45 gives
+            size 1, speed 1.6 and maximum health 100. The fast small creature is less than two-thirds of the size but moves
+            about 2.4 times as fast.
+          </p>
         </section>
 
-        <!-- 03 BRAIN -->
+        <!-- 03 -->
         <section id="c3" class="space-y-6">
           <div>
-            <p data-i18n="tc.l3" class="step-label">Step 03</p>
-            <h2 data-i18n="tc.s3.h" class="mt-2 text-3xl font-semibold">Brain: 6 senses, 2 hidden layers, 9 actions</h2>
-            <p data-i18n="tc.s3.p" class="mt-3 leading-relaxed text-gray-300">
-              The input neurons sit in a fixed column, the same shape for every creature. Two hidden
-              layers of four follow, then nine outputs. Neurons glow with activation and synapses light
-              when a signal passes. Attack stays dark unless the creature is a carnivore.
+            <p class="step-label">Step 03</p>
+            <h2 class="mt-2 text-3xl font-semibold">Brain: a small neural network</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              The brain is a multilayer perceptron with three weight layers: 6 inputs, two hidden layers of 4 neurons each,
+              and 9 outputs. Every neuron applies a tanh, which keeps its value in (−1, 1). The whole net is one flat array of
+              weights per creature, so it can be copied, mutated and stored as a single genome.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">\mathbf{x} = (d,\ c,\ v/v_{\max},\ h/h_{\max})</div><p class="tex-say" data-i18n="tc.say.5"></p></div>
-            <div class="tex-row"><div class="tex">\mathbf{a}_1 = \tanh(W_1\mathbf{x} + b_1),\quad \mathbf{a}_2 = \tanh(W_2\mathbf{a}_1 + b_2)</div><p class="tex-say" data-i18n="tc.say.6"></p></div>
-            <div class="tex-row"><div class="tex">\mathbf{y} = \tanh(W_3\mathbf{a}_2 + b_3)</div><p class="tex-say" data-i18n="tc.say.12"></p></div>
+            <div class="tex-row"><div class="tex">\mathbf{h}_1 = \tanh(W_1\mathbf{x} + \mathbf{b}_1),\quad \mathbf{h}_2 = \tanh(W_2\mathbf{h}_1 + \mathbf{b}_2),\quad \mathbf{y} = \tanh(W_3\mathbf{h}_2 + \mathbf{b}_3)</div><p class="tex-say">Forward pass. W₁ is 4 × 6, W₂ is 4 × 4, and W₃ is 9 × 4. The biases b are one number per neuron.</p></div>
+            <div class="tex-row"><div class="tex">\underbrace{24 + 4}_{\text{layer 1}} + \underbrace{16 + 4}_{\text{layer 2}} + \underbrace{36 + 9}_{\text{layer 3}} = 93\ \text{weights}</div><p class="tex-say">Genome length: 93 numbers per creature. Each creature's brain is these 93 numbers, so a 93-dimensional genome is what evolution acts on.</p></div>
           </div>
-          <ul class="grid gap-2 md:grid-cols-3 text-sm">
-            <li class="card"><span data-i18n="tc.o1" class="card-text">steer x</span></li>
-            <li class="card"><span data-i18n="tc.o2" class="card-text">steer y</span></li>
-            <li class="card"><span data-i18n="tc.o3" class="card-text">breath</span></li>
-            <li class="card"><span data-i18n="tc.o4" class="card-text">bend</span></li>
-            <li class="card"><span data-i18n="tc.o5" class="card-text">reshape</span></li>
-            <li class="card"><span data-i18n="tc.o6" class="card-text">stay still</span></li>
-            <li class="card"><span data-i18n="tc.o7" class="card-text">change colour</span></li>
-            <li class="card"><span data-i18n="tc.o8" class="card-text">attack (carnivores only)</span></li>
-            <li class="card"><span data-i18n="tc.o9" class="card-text">run</span></li>
-          </ul>
           <figure class="demo">
-            <div class="demo-head"><span data-i18n="tc.d3.h1">Interactive · brain</span><span data-i18n="tc.d3.h2">live activations</span></div>
+            <div class="demo-head"><span>Interactive · brain</span><span>live activations</span></div>
             <canvas id="c-brain" class="demo-canvas demo-tall"></canvas>
           </figure>
+          <p class="leading-relaxed text-gray-300">
+            Inputs are signed to [−1, 1]: distance to the nearest creature, its colour, own speed, own health, and x and y
+            position. Outputs are steer x and y, breath, bend, reshape, stay still, change colour, attack, and run. Each output
+            is a value in (−1, 1), and the body reads it as a strength. The edge brightness in the cell menu is the product of
+            sender activation and weight, the signal actually carried.
+          </p>
           <pre><code class="language-javascript">forward(net, off, inputs, acts)   // acts: 6 inputs, 4 + 4 hidden, 9 outputs</code></pre>
         </section>
 
-        <!-- 04 LIFE -->
+        <!-- 04 -->
         <section id="c4" class="space-y-6">
           <div>
-            <p data-i18n="tc.l4" class="step-label">Step 04</p>
-            <h2 data-i18n="tc.s4.h" class="mt-2 text-3xl font-semibold">Life: food, health, death</h2>
-            <p data-i18n="tc.s4.p" class="mt-3 leading-relaxed text-gray-300">
-              Health drains every second at a base rate. Moving adds a little, running costs more again, and bigger bodies cost more. Eating food restores health scaled by strength. A
-              dead body drops four food where it fell.
+            <p class="step-label">Step 04</p>
+            <h2 class="mt-2 text-3xl font-semibold">Life: food, health and feeding</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Health falls over time and with movement, and a creature dies when it reaches zero. Food restores health.
+              The drain rises with speed and running, and grows with the square root of size, so fast running creatures burn
+              energy quicker.
+              When a creature dies, a few food items appear where it fell, so the energy goes back into the ecosystem.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">\dot h = -\left(0.5 + 3.2\,\tfrac{v}{v_{\max}}\right)\sqrt{\text{size}}\cdot m_{\text{run}}</div><p class="tex-say" data-i18n="tc.say.7"></p></div>
-            <div class="tex-row"><div class="tex">h \leftarrow \min\!\left(h + 30\,\text{strength},\ h_{\max}\right)\quad\text{on eating}</div><p class="tex-say" data-i18n="tc.say.8"></p></div>
+            <div class="tex-row"><div class="tex">\dot h = -\Big(0.5 + 3.2\,\tfrac{v}{v_{\max}}\Big)\sqrt{\text{size}}\ \cdot\ \begin{cases}1.8 & \text{running}\\ 1 & \text{otherwise}\end{cases}</div><p class="tex-say">Health drain per second. A resting body pays the base 0.5. Speed adds up to 3.2 more at full speed, the square root of size scales it, and running multiplies the total by 1.8.</p></div>
+            <div class="tex-row"><div class="tex">h_k \leftarrow \min(h_{\max},\ h_k + 0.7\,\Delta h)\quad\text{(attack)}</div><p class="tex-say">Carnivore attack: the predator gains a share of the damage it does to prey, here 70%. Prey within reach and a hunting range of 2.5 units are the targets.</p></div>
           </div>
-          <p class="tex-key" data-i18n="tc.key.4"></p>
+          <pre><code class="language-javascript">W.hp[k] -= cost * dt                                     // drain
+W.hp[tgt] -= hit
+W.hp[k] = Math.min(st.hpMax, W.hp[k] + hit * 0.7)       // feed on the bitten prey</code></pre>
         </section>
 
-        <!-- 05 EVOLUTION -->
+        <!-- 05 -->
         <section id="c5" class="space-y-6">
           <div>
-            <p data-i18n="tc.l5" class="step-label">Step 05</p>
-            <h2 data-i18n="tc.s5.h" class="mt-2 text-3xl font-semibold">Evolution: selection and mutation</h2>
-            <p data-i18n="tc.s5.p" class="mt-3 leading-relaxed text-gray-300">
-              Reproduction is earned. Above half health a creature may spawn one child, paying 30% of max health. One child in ten unlocks carnivory, and carnivory is inherited.
+            <p class="step-label">Step 05</p>
+            <h2 class="mt-2 text-3xl font-semibold">Reproduction: crossover, mutation and a rare new trait</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Two creatures can have a child when both are healthy enough, close together and similar in colour. Each parent
+              pays a share of its maximum health, and the child starts with the same amount. The child's brain is built gene
+              by gene: each of the 93 weights comes from one parent at random (uniform crossover), then gets a small Gaussian
+              mutation.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">w' = w + \sigma\,\epsilon,\quad \epsilon \sim \mathcal{N}(0, I),\quad \sigma = 0.12</div><p class="tex-say" data-i18n="tc.say.9"></p></div>
-            <div class="tex-row"><div class="tex">P(\text{carnivore at birth}) = \tfrac{1}{50}</div><p class="tex-say" data-i18n="tc.say.10"></p></div>
+            <div class="tex-row"><div class="tex">\text{birth if } h_m, h_f \ge 0.55\, h_{\max},\ \ \|\mathbf{x}_m - \mathbf{x}_f\| < 2,\ \ |\Delta\text{hue}| < 0.08</div><p class="tex-say">Conditions for a birth. Health is a share of each creature's maximum, distance is in world units, and colour is a hue gap, so shades of the same colour can mate.</p></div>
+            <div class="tex-row"><div class="tex">w_j^{\text{child}} = \begin{cases} w_j^{m} \\ w_j^{f} \end{cases} \;+\; 0.18\,\varepsilon,\qquad \varepsilon \sim \mathcal{N}(0, 1)</div><p class="tex-say">Crossover then mutation. Each weight is copied from one parent with probability ½ and then perturbed by a normal random number with standard deviation 0.18.</p></div>
+            <div class="tex-row"><div class="tex">\varepsilon = \sqrt{-2\ln u_1}\,\cos(2\pi u_2),\qquad u_1, u_2 \sim \mathcal{U}(0,1)</div><p class="tex-say">Box–Muller transform, which turns two uniform random numbers into one normal one. The code's gauss() uses exactly this formula.</p></div>
+            <div class="tex-row"><div class="tex">P(\text{carnivory unlocked}) = \frac{1}{10}\ \text{per birth}</div><p class="tex-say">A rare mutation: a non-carnivore child gains the attack output with probability 1/10. Hunting is therefore a rare trait that must be found by chance and then passes to children.</p></div>
+            <div class="tex-row"><div class="tex">\Delta h = \left(\left(h_f - h_m + \tfrac{3}{2}\right) \bmod 1\right) - \tfrac{1}{2},\qquad h_{\text{child}} = h_m + \tfrac{\Delta h}{2}</div><p class="tex-say">Colour inheritance along the shortest arc of the hue wheel. The mod trick picks the shorter way round, so parents at hues 0.95 and 0.05 give a child near 0, not 0.5.</p></div>
           </div>
-          <figure class="demo">
-            <div class="demo-head"><span data-i18n="tc.d5.h1">Interactive · selection</span><span data-i18n="tc.d5.h2">population of 20 fitting sin(2x)</span></div>
-            <canvas id="c-select" class="demo-canvas demo-tall"></canvas>
-          </figure>
-          <pre><code class="language-javascript">const p = score(a) >= score(b) ? a : b      // score = eaten + age * 0.02
-child = parent + MUT_SIGMA * gauss()        // per weight
-if (childScore > worstScore) replaceWorst(child)   // population stays at 20</code></pre>
+          <pre><code class="language-javascript">for (let j = 0; j &lt; NW; j++) {
+  const g = Math.random() &lt; 0.5 ? net[mo * NW + j] : net[fa * NW + j]   // each weight from one parent
+  net[s * NW + j] = g + MUT_SIGMA * gauss()                             // Gaussian mutation
+}</code></pre>
         </section>
 
-        <!-- 06 SCROLL -->
+        <!-- 06 -->
         <section id="c6" class="space-y-6">
           <div>
-            <p data-i18n="tc.l6" class="step-label">Step 06</p>
-            <h2 data-i18n="tc.s6.h" class="mt-2 text-3xl font-semibold">Scroll: three projects, one blend</h2>
-            <p data-i18n="tc.s6.p" class="mt-3 leading-relaxed text-gray-300">
-              The scroll maps to a mix m from 0 to 2: sphere, torus, colony. The weights always sum to one.
-              The colony only runs while it is on screen, so scrolling away pauses it and scrolling back
-              picks it up.
+            <p class="step-label">Step 06</p>
+            <h2 class="mt-2 text-3xl font-semibold">Selection: learning without a teacher</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Selection is what turns random brains into useful ones. The demo below is the same mechanism on a single
+              task: 20 networks learn to fit <code>sin(2x)</code>. Each step picks two at random, keeps the fitter one as a
+              parent, copies it with a small mutation, and replaces the worst member if the child is better. This is a
+              tournament selection with steady-state replacement.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">w_S = \max(0,\,1 - m),\quad w_T = \max(0,\,1 - |m - 1|),\quad w_C = \max(0,\,m - 1)</div><p class="tex-say" data-i18n="tc.say.11"></p></div>
+            <div class="tex-row"><div class="tex">F(\mathbf{w}) = -\frac{1}{M}\sum_{m=1}^{M}\big(1.5\,y(x_m; \mathbf{w}) - \sin 2x_m\big)^2</div><p class="tex-say">Fitness: negative mean squared error on M sample points. Higher is better, and zero is a perfect fit. The 1.5 scales the net output to the range of sin.</p></div>
+            <div class="tex-row"><div class="tex">\text{parent} = \arg\max_{p \in \{a, b\}} F(\mathbf{w}_p),\qquad \mathbf{w}_{\text{child}} = \mathbf{w}_{\text{parent}} + 0.12\,\varepsilon</div><p class="tex-say">Tournament of two, then a Gaussian copy. The mutation scale 0.12 is smaller than in the colony, because the task needs finer steps.</p></div>
           </div>
+          <figure class="demo">
+            <div class="demo-head"><span>Interactive · selection</span><span>population of 20 fitting sin(2x)</span></div>
+            <canvas id="c-select" class="demo-canvas demo-tall"></canvas>
+          </figure>
+          <pre><code class="language-javascript">const p = popF[a] &gt;= popF[b] ? a : b          // tournament of two
+const child = popW[p].map((w) =&gt; w + 0.12 * gauss())
+if (fitness(child) &gt; popF[worst]) replace(worst, child)   // population stays at 20</code></pre>
+        </section>
+
+        <!-- 07 -->
+        <section id="c7" class="space-y-6">
+          <div>
+            <p class="step-label">Step 07</p>
+            <h2 class="mt-2 text-3xl font-semibold">Where this maths is used for real</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Evolving neural networks with selection and mutation is an active research field, and the same mathematics
+              appears in other areas.
+            </p>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span class="card-title">Virtual creatures</span><span class="card-text">Karl Sims (1994) evolved virtual creatures whose bodies and controllers were both selected by competition. The colony here is a small version of that idea, where the body shape and the brain are both inherited.</span></li>
+            <li class="card"><span class="card-title">NEAT and neuroevolution</span><span class="card-text">Stanley and Miikkulainen (2002) evolved both the weights and the structure of networks, with a historical marking to keep crossover meaningful. Neuroevolution is used in game AI and robot control where gradients are not available.</span></li>
+            <li class="card"><span class="card-title">Evolution strategies at scale</span><span class="card-text">Salimans and colleagues (OpenAI, 2017) trained large policy networks by estimating a gradient from random perturbations of the weights, the same Gaussian mutation used here. It matches reinforcement learning on many tasks and scales across many machines.</span></li>
+            <li class="card"><span class="card-title">Box–Muller and sampling</span><span class="card-text">Box and Muller (1958) gave the transform that turns uniform random numbers into normal ones. It is inside every simulation library that needs Gaussian noise: weather models, finance Monte Carlo, and physics engines for random forces.</span></li>
+          </ul>
         </section>
 
       </article>

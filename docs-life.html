@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-    <meta name="description" content="How the game of life on the Cool Stuff homepage is built: Conway's rules on a torus, the drawn grid, reseeding and drawing, with interactive demos." />
+    <meta name="description" content="How the game of life on the Cool Stuff homepage is built: Conway's rules as a neighbour count, the torus boundary, the seeding and reseeding, and the real-world systems that use the same maths." />
     <title>How the game of life is built · Cool Stuff</title>
   </head>
   <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
@@ -14,34 +14,35 @@
       <!-- SIDEBAR -->
       <aside class="md:sticky md:top-10 md:self-start">
         <div class="flex items-center justify-between gap-4">
-          <a href="index.html" data-i18n="nav.home" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
+          <a href="index.html" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
           <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
         </div>
         <div class="mt-3">
           <select data-setting="theme" class="select select-sm w-full" aria-label="Theme">
-                <option value="violet" data-i18n="theme.violet">Violet &amp; gold</option>
-                <option value="ocean" data-i18n="theme.ocean">Ocean &amp; coral</option>
-                <option value="forest" data-i18n="theme.forest">Forest &amp; mint</option>
-                <option value="contrast" data-i18n="theme.contrast">High contrast</option>
-                <option value="crimson" data-i18n="theme.crimson">Crimson &amp; silver</option>
-                <option value="indigo" data-i18n="theme.indigo">Indigo &amp; rose</option>
+                <option value="violet">Violet &amp; gold</option>
+                <option value="ocean">Ocean &amp; coral</option>
+                <option value="forest">Forest &amp; mint</option>
+                <option value="contrast">High contrast</option>
+                <option value="crimson">Crimson &amp; silver</option>
+                <option value="indigo">Indigo &amp; rose</option>
               </select>
               <select data-setting="cvd" class="select select-sm w-full" aria-label="Colour vision">
-                <option value="none" data-i18n="cvd.none">Colour vision: normal</option>
-                <option value="protanopia" data-i18n="cvd.protan">Protanopia (red-blind)</option>
-                <option value="deuteranopia" data-i18n="cvd.deutan">Deuteranopia (green-blind)</option>
-                <option value="tritanopia" data-i18n="cvd.tritan">Tritanopia (blue-blind)</option>
-                <option value="achromatopsia" data-i18n="cvd.achro">Greyscale</option>
+                <option value="none">Colour vision: normal</option>
+                <option value="protanopia">Protanopia (red-blind)</option>
+                <option value="deuteranopia">Deuteranopia (green-blind)</option>
+                <option value="tritanopia">Tritanopia (blue-blind)</option>
+                <option value="achromatopsia">Greyscale</option>
               </select>
         </div>
-        <p data-i18n="nav.contents" class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <p class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
         <nav class="mt-3 flex flex-col gap-1 text-sm">
-          <a href="#l1" data-i18n="lf.nav.1" class="navlink">01 Requirements</a>
-          <a href="#l2" data-i18n="lf.nav.2" class="navlink">02 Rules</a>
-          <a href="#l3" data-i18n="lf.nav.3" class="navlink">03 Grid</a>
-          <a href="#l4" data-i18n="lf.nav.4" class="navlink">04 Reseed</a>
-          <a href="#l5" data-i18n="lf.nav.5" class="navlink">05 Draw</a>
-          <a href="#l6" data-i18n="lf.nav.6" class="navlink">06 Deploy</a>
+          <a href="#l1" class="navlink">01 Cellular automata</a>
+          <a href="#l2" class="navlink">02 State and grid</a>
+          <a href="#l3" class="navlink">03 Rules as maths</a>
+          <a href="#l4" class="navlink">04 Torus boundary</a>
+          <a href="#l5" class="navlink">05 Seeding and reseeding</a>
+          <a href="#l6" class="navlink">06 Drawing</a>
+          <a href="#l7" class="navlink">07 Real world</a>
         </nav>
       </aside>
 
@@ -49,114 +50,154 @@
       <article class="min-w-0 space-y-28">
 
         <header class="space-y-4">
-          <p data-i18n="lf.kicker" class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 04</p>
-          <h1 data-i18n="lf.title" class="text-4xl md:text-6xl font-bold tracking-tight">How the game of life is built</h1>
-          <p data-i18n="lf.intro" class="max-w-2xl leading-relaxed text-gray-300">
-            The fourth project on the homepage. Conway's rules run on a grid that wraps at the
-            edges, so it is a torus. Each cell is drawn as a point, and the grid is drawn as faint
-            lines, so the structure stays readable on dark. Scroll to it and the grid fades in.
+          <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 03</p>
+          <h1 class="text-4xl md:text-6xl font-bold tracking-tight">How the game of life is built</h1>
+          <p class="max-w-2xl leading-relaxed text-gray-300">
+            Conway's Game of Life is a cellular automaton: a grid of cells, each alive or dead, that
+            updates all at once by a fixed local rule. The homepage runs it on a 100 × 100 grid that wraps
+            around like a torus, and draws each live cell as a point. This page explains the rule as
+            maths, the boundary condition, how the simulation restarts, and where the same maths is used.
           </p>
         </header>
 
-        <!-- 01 REQUIREMENTS -->
+        <!-- 01 -->
         <section id="l1" class="space-y-6">
           <div>
-            <p data-i18n="lf.l1" class="step-label">Step 01</p>
-            <h2 data-i18n="lf.s1.h" class="mt-2 text-3xl font-semibold">Requirements</h2>
-            <p data-i18n="lf.s1.p" class="mt-3 leading-relaxed text-gray-300">Four goals for the fourth project.</p>
+            <p class="step-label">Step 01</p>
+            <h2 class="mt-2 text-3xl font-semibold">Cellular automata: simple rules, complex behaviour</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              A cellular automaton is defined by three things: a lattice of cells, a finite set of states per cell,
+              and a rule that gives the next state of each cell from its own state and its neighbours. Time is discrete.
+              Every cell updates at the same instant (synchronous update), so the rule is a function of the whole
+              previous generation. John Conway published his rule in 1970 (popularised by Martin Gardner in
+              <em>Scientific American</em>). It is a famously rich example: a few local rules produce gliders,
+              oscillators, and patterns that grow forever.
+            </p>
           </div>
-          <ul class="grid gap-3 md:grid-cols-2">
-            <li class="card"><span data-i18n="lf.c1.t" class="card-title">Real rules</span><span data-i18n="lf.c1.x" class="card-text">Conway's rules, unchanged: births on three neighbours, survival on two or three.</span></li>
-            <li class="card"><span data-i18n="lf.c2.t" class="card-title">No edges</span><span data-i18n="lf.c2.x" class="card-text">The grid wraps, so gliders cross the border and keep going.</span></li>
-            <li class="card"><span data-i18n="lf.c3.t" class="card-title">Visible grid</span><span data-i18n="lf.c3.x" class="card-text">Live cells are points; the cell edges are faint lines. Both fade with the scroll.</span></li>
-            <li class="card"><span data-i18n="lf.c4.t" class="card-title">Hands on</span><span data-i18n="lf.c4.x" class="card-text">Click or drag to draw live cells. A grid that goes still is reseeded.</span></li>
-          </ul>
         </section>
 
-        <!-- 02 RULES -->
+        <!-- 02 -->
         <section id="l2" class="space-y-6">
           <div>
-            <p data-i18n="lf.l2" class="step-label">Step 02</p>
-            <h2 data-i18n="lf.s2.h" class="mt-2 text-3xl font-semibold">Rules: count, then decide</h2>
-            <p data-i18n="lf.s2.p" class="mt-3 leading-relaxed text-gray-300">
-              Each generation counts the live neighbours <code>n</code> of every cell, all at once.
-              Wrapping means the neighbour of a cell on the left edge is on the right edge.
+            <p class="step-label">Step 02</p>
+            <h2 class="mt-2 text-3xl font-semibold">State and grid</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              The state is one bit per cell, stored in a flat array of 100 × 100 = 10 000 entries. Cell <code>(x, y)</code>
+              lives at index <code>y · N + x</code>. A second array, the age, counts how many generations a cell has
+              been alive; it sets the colour. Two state arrays are used: one is read, the other written, then they swap.
+              Reading and writing the same array would let an update leak into the neighbours that have not been
+              processed yet, which would break the synchronous rule.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">\text{next} = \begin{cases} 1 & \text{if } n = 3 \\ \text{alive} \wedge n = 2 & \\ 0 & \text{otherwise} \end{cases}</div><p class="tex-say" data-i18n="lf.say.1"></p></div>
-            <div class="tex-row"><div class="tex">x' = (x + dx + N) \bmod N</div><p class="tex-say" data-i18n="lf.say.2"></p></div>
+            <div class="tex-row"><div class="tex">s_{x,y}^{(t)} \in \{0, 1\}</div><p class="tex-say">State of cell (x, y) at generation t. 1 means alive, 0 means dead.</p></div>
+            <div class="tex-row"><div class="tex">a_{x,y}^{(t)} \in \{0, 1, 2, \dots\}</div><p class="tex-say">Age: number of consecutive generations the cell has been alive. It is reset to 0 when the cell is born or dies.</p></div>
           </div>
-          <pre><code class="language-javascript">let n = 0
-for (let dy = -1; dy &lt;= 1; dy++)
-  for (let dx = -1; dx &lt;= 1; dx++)
-    if (dx || dy) n += life[((y + dy + N) % N) * N + ((x + dx + N) % N)]
-const next = alive ? (n === 2 || n === 3 ? 1 : 0) : (n === 3 ? 1 : 0)</code></pre>
-          <p class="tex-key" data-i18n="lf.key.2"></p>
         </section>
 
-        <!-- 03 GRID -->
+        <!-- 03 -->
         <section id="l3" class="space-y-6">
           <div>
-            <p data-i18n="lf.l3" class="step-label">Step 03</p>
-            <h2 data-i18n="lf.s3.h" class="mt-2 text-3xl font-semibold">Grid: points and lines</h2>
-            <p data-i18n="lf.s3.p" class="mt-3 leading-relaxed text-gray-300">
-              Cell centres are points, spaced evenly over a square of side <code>2E</code>. The cell
-              edges are one line per row and column, drawn dim. Both use the same mix weight as the
-              other projects, so they cross-fade with the scroll.
+            <p class="step-label">Step 03</p>
+            <h2 class="mt-2 text-3xl font-semibold">The rule as maths</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Conway's rule depends only on how many of the eight neighbours are alive. Call that count <code>n</code>.
+              Then a cell is alive in the next generation when it has exactly three live neighbours, or when it is alive now
+              and has exactly two. In the standard notation this is <strong>B3/S23</strong>: born with 3, survives with 2 or 3.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">s = \dfrac{2E}{N}, \qquad x_i = \left(i - \dfrac{N}{2} + \dfrac{1}{2}\right) s</div><p class="tex-say" data-i18n="lf.say.3"></p></div>
+            <div class="tex-row"><div class="tex">n_{x,y}^{(t)} = \sum_{\substack{a,b \in \{-1,0,1\} \\ (a,b) \ne (0,0)}} s^{(t)}_{x+a,\ y+b}</div><p class="tex-say">Neighbour count: the sum of the eight cells around (x, y). Each neighbour contributes 1 if alive, 0 if dead, so the sum is simply a count.</p></div>
+            <div class="tex-row"><div class="tex">s^{(t+1)}_{x,y} = \begin{cases} 1 & \text{if } n = 3 \\ 1 & \text{if } s^{(t)} = 1 \text{ and } n = 2 \\ 0 & \text{otherwise} \end{cases}</div><p class="tex-say">The update. Birth needs exactly three, survival needs two or three, every other case dies (overcrowding when n ≥ 4, loneliness when n ≤ 1).</p></div>
+            <div class="tex-row"><div class="tex">s^{(t+1)} = \mathbf{1}\big[n = 3\big] \;\lor\; \big(s^{(t)} \land \mathbf{1}[n = 2]\big)</div><p class="tex-say">The same rule written as Boolean logic. This form is useful for hardware and GPU implementations, because it becomes a few gates.</p></div>
           </div>
-          <pre><code class="language-javascript">const cell = (2 * EXTENT) / N
-pos[i * 3]     = ((i % N) - N / 2 + 0.5) * cell
-pos[i * 3 + 1] = (Math.floor(i / N) - N / 2 + 0.5) * cell</code></pre>
+          <pre><code class="language-javascript">const n = sum of the 8 neighbours (wrapped)
+const next = alive ? (n === 2 || n === 3 ? 1 : 0) : (n === 3 ? 1 : 0)
+lifeAge[i] = next ? (alive ? Math.min(65535, lifeAge[i] + 1) : 0) : 0</code></pre>
+          <p class="leading-relaxed text-gray-300">
+            Cost: each generation reads every cell and its 8 neighbours, about 8 × N² = 80 000 additions for N = 100.
+            That is cheap enough to run in JavaScript on the main thread.
+            The age is capped at 65 535 so the 16-bit counter cannot overflow.
+          </p>
         </section>
 
-        <!-- 04 RESEED -->
+        <!-- 04 -->
         <section id="l4" class="space-y-6">
           <div>
-            <p data-i18n="lf.l4" class="step-label">Step 04</p>
-            <h2 data-i18n="lf.s4.h" class="mt-2 text-3xl font-semibold">Reseed: never a dead screen</h2>
-            <p data-i18n="lf.s4.p" class="mt-3 leading-relaxed text-gray-300">
-              A random soup starts at 30% density. If the grid empties, or if nothing changes for 40
-              generations (a still life or a frozen mix), the soup is rolled again. The screen always
-              has something moving.
+            <p class="step-label">Step 04</p>
+            <h2 class="mt-2 text-3xl font-semibold">Boundary: the grid is a torus</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              A finite grid has edges, and cells on an edge have fewer neighbours. The homepage removes that
+              problem with periodic boundary conditions: the left edge is glued to the right, the top to the bottom.
+              The grid is then the surface of a torus, and every cell has exactly eight neighbours. Patterns
+              that leave one side re-enter from the other, so nothing is artificially stopped at a wall.
             </p>
           </div>
-          <pre><code class="language-javascript">lifeStill = changed === 0 ? lifeStill + 1 : 0
-if (pop === 0 || lifeStill > 40) lifeSeed()</code></pre>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">x \mapsto (x \bmod N)</div><p class="tex-say">Index wrapping. A neighbour at x = −1 is read as x = N − 1, and x = N becomes x = 0. In code this is the expression (x + N) % N, which keeps negative indices positive.</p></div>
+          </div>
+          <p class="leading-relaxed text-gray-300">
+            Periodic boundaries are the same device used in molecular dynamics simulations of liquids and in lattice
+            QCD, where a small box stands in for an infinite system.
+          </p>
         </section>
 
-        <!-- 05 DRAW -->
+        <!-- 05 -->
         <section id="l5" class="space-y-6">
           <div>
-            <p data-i18n="lf.l5" class="step-label">Step 05</p>
-            <h2 data-i18n="lf.s5.h" class="mt-2 text-3xl font-semibold">Draw: a disc under the pointer</h2>
-            <p data-i18n="lf.s5.p" class="mt-3 leading-relaxed text-gray-300">
-              Pointer down starts drawing. While the button is held, every frame switches on a disc of
-              radius 2 cells at the pointer. The pointer is mapped onto the grid through the plane of
-              the field, so drawing works at any scroll position.
+            <p class="step-label">Step 05</p>
+            <h2 class="mt-2 text-3xl font-semibold">Seeding, and when the world restarts</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              At the start each cell is alive with probability 0.3, chosen by eye: dense enough to keep activity
+              going, sparse enough to avoid a single long-lived blob. The simulation can settle into two dead ends:
+              an empty grid (no cell has three neighbours), or a frozen state where nothing changes. The code detects
+              both and reseeds.
             </p>
           </div>
-          <pre><code class="language-javascript">const gx = Math.floor(local.x / cell + N / 2)
-const gy = Math.floor(local.y / cell + N / 2)   // then switch on cells with dx² + dy² ≤ 4</code></pre>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">s^{(0)}_{x,y} \sim \mathrm{Bernoulli}(0.3)</div><p class="tex-say">Each initial cell is an independent coin flip with a 30% chance of being alive.</p></div>
+            <div class="tex-row"><div class="tex">\text{reseed if } \textstyle\sum s^{(t)} = 0 \ \text{ or } \ \text{no change for 40 generations}</div><p class="tex-say">Restart conditions. The change counter counts cells whose state flipped this generation. Zero flips for 40 generations in a row means a still life or a period-2 oscillator that never changes the count.</p></div>
+          </div>
+          <pre><code class="language-javascript">if (pop === 0 || lifeStill > 40) lifeSeed()   // dead or frozen: reseed</code></pre>
         </section>
 
-        <!-- 06 DEPLOY -->
+        <!-- 06 -->
         <section id="l6" class="space-y-6">
           <div>
-            <p data-i18n="lf.l6" class="step-label">Step 06</p>
-            <h2 data-i18n="lf.s6.h" class="mt-2 text-3xl font-semibold">Deploy</h2>
-            <p data-i18n="lf.s6.p" class="mt-3 leading-relaxed text-gray-300">
-              Four projects, one build. The homepage stage is fixed and the scroll mix moves between
-              them. Each project links to its own build log:
-              <a href="docs.html" class="text-[var(--accent2)] hover:text-white">the sphere</a>,
-              <a href="docs-torus.html" class="text-[var(--accent2)] hover:text-white">the torus</a>,
-              <a href="docs-creatures.html" class="text-[var(--accent2)] hover:text-white">the colony</a>, and this page.
+            <p class="step-label">Step 06</p>
+            <h2 class="mt-2 text-3xl font-semibold">Drawing: cells as points, fading at the edge</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Each cell is one point at its grid centre, so the position is a plain linear map from index to world
+              coordinates. The colour comes from the age, and the size is scaled by a mask so the field fades out
+              toward the edge of the view. The mask is a p-norm (p = 5) rather than a circle: it stays nearly square
+              while still rounding the corners, then a smoothstep softens the falloff.
             </p>
           </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">x_{\text{world}} = \left(i - \tfrac{N}{2} + \tfrac{1}{2}\right) \cdot \Delta, \qquad \Delta = \dfrac{2 \cdot 4.6}{N}</div><p class="tex-say">Cell centre in world units. Half a cell is added so the grid is centred on zero.</p></div>
+            <div class="tex-row"><div class="tex">r = \dfrac{\left(|x|^5 + |y|^5\right)^{1/5}}{4.6},\qquad m = 1 - 3t^2 + 2t^3,\ \ t = \min(1, r)</div><p class="tex-say">Mask: 1 at the centre, falling smoothly to 0 at the edge of the square. (The falloff is the smoothstep mirrored to run from 1 to 0.)</p></div>
+          </div>
+          <p class="leading-relaxed text-gray-300">
+            Cell edges are drawn as one faint line per row and column, cut into 16 pieces so the mask can fade them
+            along their length. The result reads as a grid without the cost of drawing thousands of separate quads.
+          </p>
+        </section>
+
+        <!-- 07 -->
+        <section id="l7" class="space-y-6">
+          <div>
+            <p class="step-label">Step 07</p>
+            <h2 class="mt-2 text-3xl font-semibold">Where this maths is used for real</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Local rules on a lattice are one of the most useful models in science. These are real systems built on the same idea.
+            </p>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span class="card-title">Traffic flow (Nagel–Schreckenberg, 1992)</span><span class="card-text">Cars are cells on a road. Each step: speed up, slow down if the gap ahead is small, random slowdown with probability p, then move. Jams appear from these simple local rules, which is why the model is used to study real traffic and planning.</span></li>
+            <li class="card"><span class="card-title">Forest fires and percolation</span><span class="card-text">Drossel–Schwabl forest-fire models use cell rules: a tree grows with some probability, lightning ignites with a small probability, fire spreads to neighbours. Near a critical density the fire sizes follow a power law, the same kind of scaling seen in percolation theory.</span></li>
+            <li class="card"><span class="card-title">Heart rhythm and excitable media</span><span class="card-text">Heart tissue is an excitable medium: each cell fires, rests, then fires again. Spiral waves of excitation in the heart are studied with cellular-automaton and reaction models like these. Arrhythmias are linked to waves that break up into spirals.</span></li>
+            <li class="card"><span class="card-title">Random numbers from rule 30</span><span class="card-text">Wolfram's elementary cellular automaton rule 30 produces a sequence of bits from its centre column that passes many randomness tests. Wolfram has used it as a pseudo-random source in Mathematica. This connects local rules to randomness, which is the same question that drives cryptography.</span></li>
+          </ul>
         </section>
 
       </article>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-    <meta name="description" content="The three-body problem: Newton's gravity for three bodies, why there is no general closed form, how the simulator integrates it with RK4, the figure-eight orbit, and the controls." />
+    <meta name="description" content="The three-body problem on Cool Stuff explained: Newton's gravitation with softening, the equations of motion, the RK4 integrator, energy conservation, the figure-eight orbit, and the real uses of N-body simulation." />
     <title>The three-body problem, explained · Cool Stuff</title>
   </head>
   <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
@@ -36,15 +36,15 @@
         </div>
         <p class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
         <nav class="mt-3 flex flex-col gap-1 text-sm">
-          <a href="#t1" class="navlink">01 Requirements</a>
-          <a href="#t2" class="navlink">02 The problem</a>
-          <a href="#t3" class="navlink">03 Equations</a>
-          <a href="#t4" class="navlink">04 Integration</a>
-          <a href="#t5" class="navlink">05 Softening</a>
-          <a href="#t6" class="navlink">06 Figure-eight</a>
-          <a href="#t7" class="navlink">07 Chaos</a>
-          <a href="#t8" class="navlink">08 Controls</a>
-          <a href="#t9" class="navlink">09 Limits</a>
+          <a href="#t1" class="navlink">01 Problem</a>
+          <a href="#t2" class="navlink">02 Gravity</a>
+          <a href="#t3" class="navlink">03 Equations of motion</a>
+          <a href="#t4" class="navlink">04 Integrator</a>
+          <a href="#t5" class="navlink">05 Conserved quantities</a>
+          <a href="#t6" class="navlink">06 Softening</a>
+          <a href="#t7" class="navlink">07 Figure-eight</a>
+          <a href="#t8" class="navlink">08 Chaos</a>
+          <a href="#t9" class="navlink">09 Real world</a>
         </nav>
       </aside>
 
@@ -52,177 +52,199 @@
       <article class="min-w-0 space-y-28">
 
         <header class="space-y-4">
-          <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Explainer · project 10</p>
+          <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 09</p>
           <h1 class="text-4xl md:text-6xl font-bold tracking-tight">The three-body problem, explained</h1>
           <p class="max-w-2xl leading-relaxed text-gray-300">
-            Two bodies under gravity have an exact solution: they trace conic sections forever. Add a third
-            and the motion has no general closed form. This page shows the equations the simulator solves,
-            how it solves them, and why most starting points look chaotic while one famous start repeats.
+            Two bodies under gravity move in a neat ellipse, and Newton solved that completely. Add a third body and
+            the motion can become chaotic. This page writes down the equations the simulation solves, the integrator that
+            steps them forward, the quantities that must stay constant as a check, the special orbits that do repeat, and
+            the places where N-body simulation is used for real.
           </p>
         </header>
 
-        <!-- 01 REQUIREMENTS -->
+        <!-- 01 -->
         <section id="t1" class="space-y-6">
           <div>
             <p class="step-label">Step 01</p>
-            <h2 class="mt-2 text-3xl font-semibold">Requirements</h2>
-            <p class="mt-3 leading-relaxed text-gray-300">Three goals: the physics, a numerical method that keeps it honest, and a way to see the paths.</p>
+            <h2 class="mt-2 text-3xl font-semibold">The problem</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Three point masses attract each other by Newton's law of gravitation. Given their starting positions and
+              velocities, where do they go? For two bodies the answer is known in closed form (Kepler's laws). For three or
+              more, no general closed-form solution exists. Poincaré (1890) showed that the motion can be sensitive to tiny
+              changes in the start, which is why the problem became a classic example of chaos.
+            </p>
           </div>
-          <ul class="grid gap-3 md:grid-cols-2">
-            <li class="card"><span class="card-title">Newton</span><span class="card-text">Three point masses that attract each other with inverse-square gravity.</span></li>
-            <li class="card"><span class="card-title">Stable steps</span><span class="card-text">A fixed-step Runge-Kutta integrator, with an energy check on the result.</span></li>
-            <li class="card"><span class="card-title">Two kinds of start</span><span class="card-text">The figure-eight, which repeats, and random starts, which usually do not.</span></li>
-            <li class="card"><span class="card-title">Visible</span><span class="card-text">Coloured bodies with fading trails, and live controls in the bottom-right panel.</span></li>
+          <ul class="flex flex-col gap-2 text-sm text-gray-300">
+            <li><code>m₁ = m₂ = m₃ = 1</code>: equal masses, in units where G = 1.</li>
+            <li><code>r_i ∈ ℝ²</code>: position of body i in the plane. <code>v_i</code>: velocity.</li>
+            <li>Each episode lasts 30 time units, then restarts from a clean state.</li>
           </ul>
         </section>
 
-        <!-- 02 THE PROBLEM -->
+        <!-- 02 -->
         <section id="t2" class="space-y-6">
           <div>
             <p class="step-label">Step 02</p>
-            <h2 class="mt-2 text-3xl font-semibold">The problem</h2>
+            <h2 class="mt-2 text-3xl font-semibold">Newton's gravitation</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              Newton showed that two masses orbit their common centre along a conic: an ellipse, parabola or
-              hyperbola. Poincaré showed in the 1880s that for three bodies there is no general closed-form
-              solution, and that small changes in the start can lead to very different futures.
+              The force between two masses points along the line joining them, grows with both masses, and falls off as the
+              inverse square of the distance. The acceleration of body <code>i</code> is the sum of the pulls from the other
+              bodies. Each pull is a vector that points toward body <code>j</code>, with length <code>G m_j / r²</code>.
             </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\mathbf{F}_{ij} = \frac{G\, m_i m_j\,(\mathbf{r}_j - \mathbf{r}_i)}{|\mathbf{r}_j - \mathbf{r}_i|^3}</div><p class="tex-say">Force on body i from body j. The unit vector (r_j − r_i)/|r_j − r_i| gives the direction, and the factor 1/|r|² gives the inverse-square falloff. The extra 1/|r| comes from normalising the vector.</p></div>
+            <div class="tex-row"><div class="tex">\ddot{\mathbf{r}}_i = \sum_{j \ne i} \frac{G\, m_j\,(\mathbf{r}_j - \mathbf{r}_i)}{|\mathbf{r}_j - \mathbf{r}_i|^3}</div><p class="tex-say">Acceleration of body i (force divided by its mass m_i, which cancels). This is the system of six second-order equations for the three bodies in the plane.</p></div>
           </div>
         </section>
 
-        <!-- 03 EQUATIONS -->
+        <!-- 03 -->
         <section id="t3" class="space-y-6">
           <div>
             <p class="step-label">Step 03</p>
-            <h2 class="mt-2 text-3xl font-semibold">Equations</h2>
+            <h2 class="mt-2 text-3xl font-semibold">Equations of motion in first-order form</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              Each body <code>i</code> feels the pull of the other two. With <code>G = 1</code> and masses equal to
-              one, the acceleration of body <code>i</code> is the sum of the pulls from every other body.
+              Numerical integrators work on first-order systems. Stack all positions and velocities into one state
+              vector <code>y = (r₁, r₂, r₃, v₁, v₂, v₃)</code>, which has 12 numbers in the plane. Then
+              <code>dy/dt = f(y)</code>, where <code>f</code> returns the velocities as the derivative of the positions and
+              the accelerations as the derivative of the velocities.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">\ddot{\mathbf r}_i = G \sum_{j \ne i} m_j \,\dfrac{\mathbf r_j - \mathbf r_i}{|\mathbf r_j - \mathbf r_i|^{3}}</div><p class="tex-say">Newton's law of gravitation, one equation per body.</p></div>
-            <div class="tex-row"><div class="tex">E = \sum_i \tfrac12 m_i |\mathbf v_i|^2 \;-\; \sum_{i&lt;j} \dfrac{G\, m_i m_j}{|\mathbf r_j - \mathbf r_i|}</div><p class="tex-say">Total energy. Without numerical error it stays constant.</p></div>
+            <div class="tex-row"><div class="tex">\frac{d}{dt}\begin{pmatrix}\mathbf{r}\\ \mathbf{v}\end{pmatrix} = \begin{pmatrix}\mathbf{v}\\ \mathbf{a}(\mathbf{r})\end{pmatrix}</div><p class="tex-say">First-order form. The top half says position changes at the velocity; the bottom half says velocity changes at the acceleration from gravity.</p></div>
           </div>
-          <p class="leading-relaxed text-gray-300">
-            To integrate, the simulator writes the system as first-order equations on a state vector of twelve
-            numbers: three positions and three velocities, each with two components.
-          </p>
-          <div class="tex-grid">
-            <div class="tex-row"><div class="tex">\dfrac{d}{dt}\,y = f(y), \qquad y = (\mathbf r_1, \mathbf r_2, \mathbf r_3, \mathbf v_1, \mathbf v_2, \mathbf v_3)</div><p class="tex-say">State vector form: velocities are the derivative of positions.</p></div>
-          </div>
+          <pre><code class="language-javascript">const tbDeriv = (s, d) => {
+  for (let k = 0; k &lt; 6; k++) d[k] = s[6 + k]   // dr/dt = v
+  tbAcc(s, tbAcc6)                             // a(r): softened gravity
+  for (let k = 0; k &lt; 6; k++) d[6 + k] = tbAcc6[k]
+}</code></pre>
         </section>
 
-        <!-- 04 INTEGRATION -->
+        <!-- 04 -->
         <section id="t4" class="space-y-6">
           <div>
             <p class="step-label">Step 04</p>
-            <h2 class="mt-2 text-3xl font-semibold">Integration: RK4</h2>
+            <h2 class="mt-2 text-3xl font-semibold">Integrator: classic Runge–Kutta 4</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              The simulator uses classic fourth-order Runge-Kutta. Each step evaluates the slope four times,
-              at the start, twice at the midpoint with different estimates, and at the end, then averages them.
-              The local error per step is of order <code>h⁵</code>, so the total error is of order <code>h⁴</code>.
-              The step is <code>h = 0.002</code> in simulation time. Time advances at half a unit per real second,
-              times the speed setting, so at speed 1 that is 250 steps per real second.
+              A step of size <code>h</code> is computed from four slopes evaluated inside the step. The slopes are weighted
+              1, 2, 2, 1, the same weights as Simpson's rule. The method has local error of order h⁵, so the global error
+              over a fixed time span is of order h⁴. The simulation uses <code>h = 0.002</code> in simulation time, which is
+              500 steps per time unit.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">k_1 = f(y_n),\quad k_2 = f\!\left(y_n + \tfrac h2 k_1\right),\quad k_3 = f\!\left(y_n + \tfrac h2 k_2\right),\quad k_4 = f(y_n + h k_3)</div><p class="tex-say">The four slopes of one step.</p></div>
-            <div class="tex-row"><div class="tex">y_{n+1} = y_n + \dfrac{h}{6}\left(k_1 + 2k_2 + 2k_3 + k_4\right)</div><p class="tex-say">Weighted average: the update.</p></div>
+            <div class="tex-row"><div class="tex">k_1 = f(y_n),\quad k_2 = f\!\left(y_n + \tfrac{h}{2}k_1\right),\quad k_3 = f\!\left(y_n + \tfrac{h}{2}k_2\right),\quad k_4 = f(y_n + h\,k_3)</div><p class="tex-say">Four slopes inside one step. k₁ is the slope at the start, k₂ and k₃ are slopes at the midpoint using different estimates, and k₄ is the slope at the end.</p></div>
+            <div class="tex-row"><div class="tex">y_{n+1} = y_n + \frac{h}{6}\left(k_1 + 2k_2 + 2k_3 + k_4\right)</div><p class="tex-say">Weighted average of the slopes. The weights 1, 2, 2, 1 over 6 are what make the method fourth-order accurate.</p></div>
           </div>
+          <pre><code class="language-javascript">const tbStep = (s, h) => {
+  tbDeriv(s, tbK1)
+  for (let k = 0; k &lt; 12; k++) tbTmp[k] = s[k] + 0.5 * h * tbK1[k]
+  tbDeriv(tbTmp, tbK2)
+  for (let k = 0; k &lt; 12; k++) tbTmp[k] = s[k] + 0.5 * h * tbK2[k]
+  tbDeriv(tbTmp, tbK3)
+  for (let k = 0; k &lt; 12; k++) tbTmp[k] = s[k] + h * tbK3[k]
+  tbDeriv(tbTmp, tbK4)
+  for (let k = 0; k &lt; 12; k++) s[k] += (h / 6) * (tbK1[k] + 2 * tbK2[k] + 2 * tbK3[k] + tbK4[k])
+}</code></pre>
           <p class="leading-relaxed text-gray-300">
-            Energy is the check. The HUD shows the relative drift <code>|ΔE / E₀|</code> since the episode started.
-            On the figure-eight it stays near <code>10⁻¹²</code>. After one full period the bodies return
-            within about <code>5·10⁻³</code> of their starting positions.
+            Why not a simpler step? Explicit Euler is first order: its error doubles when the step doubles, and it adds energy
+            to orbits. RK4 is accurate enough at this step that the orbits look closed for long times. A symplectic integrator
+            (leapfrog, Verlet) would conserve energy more faithfully over very long runs, which is the trade-off to keep in mind
+            for planetary timescales.
           </p>
         </section>
 
-        <!-- 05 SOFTENING -->
+        <!-- 05 -->
         <section id="t5" class="space-y-6">
           <div>
             <p class="step-label">Step 05</p>
-            <h2 class="mt-2 text-3xl font-semibold">Softening</h2>
+            <h2 class="mt-2 text-3xl font-semibold">Conserved quantities as a check</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              When two bodies pass very close, the inverse-square force becomes huge and a fixed step cannot follow
-              it. The simulator adds a small softening length <code>ε = 0.02</code>, so the force stays finite:
+              Gravity has no friction, so certain quantities stay constant exactly in the continuous problem. The
+              simulation computes the total energy as a check: if it drifts, the integrator or the step size is wrong.
+              The same check is used on real codes.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">|\mathbf r|^{3} \;\longrightarrow\; \left(|\mathbf r|^{2} + \varepsilon^{2}\right)^{3/2}</div><p class="tex-say">Softened distance: a close pass is bounded, not infinite.</p></div>
+            <div class="tex-row"><div class="tex">E = \sum_i \tfrac{1}{2} m_i |\mathbf{v}_i|^2 - \sum_{i < j} \frac{G m_i m_j}{\sqrt{|\mathbf{r}_i - \mathbf{r}_j|^2 + \varepsilon^2}}</div><p class="tex-say">Total energy: kinetic plus softened potential. The potential is the negative of the work done by gravity, so it is negative for bound orbits.</p></div>
+            <div class="tex-row"><div class="tex">\mathbf{P} = \sum_i m_i \mathbf{v}_i,\qquad \mathbf{L} = \sum_i m_i\, \mathbf{r}_i \times \mathbf{v}_i</div><p class="tex-say">Total linear momentum and angular momentum. Both are conserved by gravity, because the forces between bodies are equal and opposite and act along the line joining them.</p></div>
           </div>
           <p class="leading-relaxed text-gray-300">
-            This changes the physics a little at very short range, and the energy in the HUD uses the same
-            softened potential so the drift check stays consistent.
+            Setting the centre of mass to rest removes the drift of the whole system. The random start does this explicitly:
+            the average position and velocity are subtracted from every body, so the system stays in view.
           </p>
         </section>
 
-        <!-- 06 FIGURE-EIGHT -->
+        <!-- 06 -->
         <section id="t6" class="space-y-6">
           <div>
             <p class="step-label">Step 06</p>
-            <h2 class="mt-2 text-3xl font-semibold">The figure-eight</h2>
+            <h2 class="mt-2 text-3xl font-semibold">Softening: keeping the force finite</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              In 2000 Chenciner and Montgomery proved a three-body orbit where equal masses chase each other
-              along one closed curve, a figure of eight, with period about <code>6.3259</code>. The simulator starts
-              it from these values, with equal masses, <code>G = 1</code>:
+              If two bodies pass very close, 1/r² becomes huge and the step size cannot follow it. Softening replaces
+              <code>r²</code> with <code>r² + ε²</code>. The force then stays finite at zero distance. This changes the
+              physics only at scales below ε, which is why it is standard in N-body codes. The simulation uses ε = 0.02.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">\mathbf r_1 = -\mathbf r_2 = (0.97000436,\,-0.24308753), \qquad \mathbf r_3 = (0,0)</div><p class="tex-say">Positions. Body 3 starts at the centre.</p></div>
-            <div class="tex-row"><div class="tex">\mathbf v_1 = \mathbf v_2 = (0.46620369,\,0.43236573), \qquad \mathbf v_3 = (-0.93240737,\,-0.86473146)</div><p class="tex-say">Velocities. Their sum is zero, so the centre of mass does not drift.</p></div>
+            <div class="tex-row"><div class="tex">\mathbf{a}_i = \sum_{j \ne i} \frac{G\, m_j\,(\mathbf{r}_j - \mathbf{r}_i)}{\left(|\mathbf{r}_j - \mathbf{r}_i|^2 + \varepsilon^2\right)^{3/2}}</div><p class="tex-say">Softened acceleration. The denominator never falls below ε³, so the largest force is of order G m / ε². The code writes the same thing as G/(r² · √r²) with r² including ε².</p></div>
           </div>
-          <p class="leading-relaxed text-gray-300">
-            Episodes alternate: the figure-eight in auto mode runs every other time, and the HUD says which one is
-            running. Because the orbit is periodic, the trails retrace themselves.
-          </p>
         </section>
 
-        <!-- 07 CHAOS -->
+        <!-- 07 -->
         <section id="t7" class="space-y-6">
           <div>
             <p class="step-label">Step 07</p>
-            <h2 class="mt-2 text-3xl font-semibold">Random starts and chaos</h2>
+            <h2 class="mt-2 text-3xl font-semibold">The figure-eight orbit</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              A random start puts each position in a square of side 2.4 and each velocity in a square of side 1,
-              then subtracts the centre-of-mass position and velocity, so the system stays in view. Most of these
-              starts are chaotic: a tiny change in the start changes the future completely. Often one body is
-              flung out while the other two stay bound. The episode ends after 30 units of simulation time, or as soon as
-              any coordinate passes 4, and a new random start begins.
+              In 1993 Moore found numerically a periodic orbit for three equal masses: all three chase each other along one
+              figure-eight curve. Chenciner and Montgomery (2000) proved it exists. The simulation starts from their initial
+              conditions, which repeat with a period of about 6.33 time units, so the orbit comes back to the same state.
             </p>
           </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\mathbf{r}_1 = -\mathbf{r}_2 = (0.97000436,\ -0.24308753),\quad \mathbf{r}_3 = (0,0)</div><p class="tex-say">Starting positions. The two outer bodies are mirror images through the origin; the third sits at the centre.</p></div>
+            <div class="tex-row"><div class="tex">\mathbf{v}_1 = \mathbf{v}_2 = -\tfrac{1}{2}\mathbf{v}_3 \approx (0.466,\ 0.432),\qquad \mathbf{v}_3 = (-0.932,\ -0.865)</div><p class="tex-say">Starting velocities. Their sum is zero, so the centre of mass stays still.</p></div>
+          </div>
+          <p class="leading-relaxed text-gray-300">
+            The period is the time for the state to return to its start. A check: after one period every body is back at its
+            starting point, and the trail forms the closed figure eight. Small errors grow slowly in this orbit, so it is a
+            good test of the integrator.
+          </p>
         </section>
 
-        <!-- 08 CONTROLS -->
+        <!-- 08 -->
         <section id="t8" class="space-y-6">
           <div>
             <p class="step-label">Step 08</p>
-            <h2 class="mt-2 text-3xl font-semibold">Controls</h2>
+            <h2 class="mt-2 text-3xl font-semibold">Chaos: why random starts diverge</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              Open the bottom-right panel on project 10 to change the run. The button shows Three-body while those
-              settings are active.
+              For a random start the bodies usually fly apart or collide. The sensitivity is measured by the Lyapunov exponent:
+              two starts a distance δ₀ apart separate roughly as δ₀ e^{λt}. A positive λ means the orbit is chaotic.
+              Bruns (1887) and Poincaré (1890) showed that, apart from energy, momentum and angular momentum, there is no
+              other smooth conserved quantity that is algebraic, so no simple formula can predict the general case.
             </p>
           </div>
-          <ul class="grid gap-3 md:grid-cols-2">
-            <li class="card"><span class="card-title">Trail</span><span class="card-text">How many past positions each trail shows, up to 260.</span></li>
-            <li class="card"><span class="card-title">Size</span><span class="card-text">Body and trail point size.</span></li>
-            <li class="card"><span class="card-title">Speed</span><span class="card-text">Simulation rate, from 0 to 2 times the base rate.</span></li>
-            <li class="card"><span class="card-title">Mode</span><span class="card-text">Auto alternates figure-eight and random. Or pick one.</span></li>
-            <li class="card"><span class="card-title">Pause, Trails, New run</span><span class="card-text">Stop time, hide trails, or restart the current mode at once.</span></li>
-          </ul>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\delta(t) \approx \delta_0\, e^{\lambda t},\qquad \lambda = \lim_{t\to\infty}\frac{1}{t}\ln\frac{\delta(t)}{\delta_0}</div><p class="tex-say">Lyapunov exponent. If λ > 0, a tiny error in the start grows exponentially, so long-term prediction fails even if the integrator is perfect.</p></div>
+          </div>
         </section>
 
-        <!-- 09 LIMITS -->
+        <!-- 09 -->
         <section id="t9" class="space-y-6">
           <div>
             <p class="step-label">Step 09</p>
-            <h2 class="mt-2 text-3xl font-semibold">Limits</h2>
+            <h2 class="mt-2 text-3xl font-semibold">Where N-body maths is used for real</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
-              The step is fixed, so accuracy depends on how close the bodies come. The figure-eight is smooth and
-              stays accurate. A random start with a very close pass can show a relative energy drift of a few
-              percent in the HUD, and that number is the honest measure of the error. The fix is an adaptive step,
-              which is not in this version. The simulator also runs in the browser only; there is no three.js on
-              this page, and the scene is shared with the other projects on the home page.
+              The same equations, with more bodies and more care, are the basis of several fields of science and engineering.
             </p>
           </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span class="card-title">Spacecraft at Lagrange points</span><span class="card-text">The Sun–Earth system with a tiny third body is the restricted three-body problem, which has five equilibrium points (Lagrange points, 1772). The James Webb Space Telescope orbits the Sun–Earth L2 point, where the combined gravity and the orbital motion keep it in place with little fuel.</span></li>
+            <li class="card"><span class="card-title">Gravity assists</span><span class="card-text">Voyager 1 and 2 used the gravity of Jupiter and Saturn to gain speed. The spacecraft's speed change comes from the planet's motion, which is an N-body effect. Mission planners compute these trajectories with numerical N-body integrators.</span></li>
+            <li class="card"><span class="card-title">Galaxy and cosmology simulations</span><span class="card-text">Simulations such as the Millennium run (2005) follow billions of particles under gravity to study how galaxies form. They use tree algorithms and softened forces like the ones here, scaled up by many orders of magnitude.</span></li>
+            <li class="card"><span class="card-title">Molecular dynamics and games</span><span class="card-text">Atoms in a protein or a liquid obey the same integration scheme, with forces from chemical bonds and electric charge. Game physics engines use Verlet or RK4 integrators for the same reason: a stable step for many interacting bodies.</span></li>
+          </ul>
         </section>
 
       </article>

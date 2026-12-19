@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-    <meta name="description" content="How the Cool Stuff homepage is built: requirements, code and the math behind it, with interactive demos." />
+    <meta name="description" content="How the golden sphere on the Cool Stuff homepage is built: the golden angle and phyllotaxis, Fibonacci numbers, equal-area sphere sampling, glow, springs, cursor rays and ripples, with the real-world maths behind each." />
     <title>How it's built · Cool Stuff</title>
   </head>
   <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
@@ -14,37 +14,37 @@
       <!-- SIDEBAR -->
       <aside class="md:sticky md:top-10 md:self-start">
         <div class="flex items-center justify-between gap-4">
-          <a href="index.html" data-i18n="nav.home" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
+          <a href="index.html" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
           <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
         </div>
         <div class="mt-3">
           <select data-setting="theme" class="select select-sm w-full" aria-label="Theme">
-                <option value="violet" data-i18n="theme.violet">Violet &amp; gold</option>
-                <option value="ocean" data-i18n="theme.ocean">Ocean &amp; coral</option>
-                <option value="forest" data-i18n="theme.forest">Forest &amp; mint</option>
-                <option value="contrast" data-i18n="theme.contrast">High contrast</option>
-                <option value="crimson" data-i18n="theme.crimson">Crimson &amp; silver</option>
-                <option value="indigo" data-i18n="theme.indigo">Indigo &amp; rose</option>
+                <option value="violet">Violet &amp; gold</option>
+                <option value="ocean">Ocean &amp; coral</option>
+                <option value="forest">Forest &amp; mint</option>
+                <option value="contrast">High contrast</option>
+                <option value="crimson">Crimson &amp; silver</option>
+                <option value="indigo">Indigo &amp; rose</option>
               </select>
               <select data-setting="cvd" class="select select-sm w-full" aria-label="Colour vision">
-                <option value="none" data-i18n="cvd.none">Colour vision: normal</option>
-                <option value="protanopia" data-i18n="cvd.protan">Protanopia (red-blind)</option>
-                <option value="deuteranopia" data-i18n="cvd.deutan">Deuteranopia (green-blind)</option>
-                <option value="tritanopia" data-i18n="cvd.tritan">Tritanopia (blue-blind)</option>
-                <option value="achromatopsia" data-i18n="cvd.achro">Greyscale</option>
+                <option value="none">Colour vision: normal</option>
+                <option value="protanopia">Protanopia (red-blind)</option>
+                <option value="deuteranopia">Deuteranopia (green-blind)</option>
+                <option value="tritanopia">Tritanopia (blue-blind)</option>
+                <option value="achromatopsia">Greyscale</option>
               </select>
         </div>
-        <p data-i18n="nav.contents" class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <p class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
         <nav class="mt-3 flex flex-col gap-1 text-sm">
-          <a href="#s1" data-i18n="nav.1" class="navlink">01 Requirements</a>
-          <a href="#s2" data-i18n="nav.2" class="navlink">02 Stack</a>
-          <a href="#s3" data-i18n="nav.3" class="navlink">03 Layout</a>
-          <a href="#s4" data-i18n="nav.4" class="navlink">04 Golden ratio</a>
-          <a href="#s5" data-i18n="nav.5" class="navlink">05 Geometry</a>
-          <a href="#s6" data-i18n="nav.6" class="navlink">06 Look</a>
-          <a href="#s7" data-i18n="nav.7" class="navlink">07 Physics</a>
-          <a href="#s8" data-i18n="nav.8" class="navlink">08 Mouse</a>
-          <a href="#s9" data-i18n="nav.9" class="navlink">09 Deploy</a>
+          <a href="#s1" class="navlink">01 Idea</a>
+          <a href="#s2" class="navlink">02 Golden angle</a>
+          <a href="#s3" class="navlink">03 Fibonacci numbers</a>
+          <a href="#s4" class="navlink">04 Phyllotaxis</a>
+          <a href="#s5" class="navlink">05 Sphere sampling</a>
+          <a href="#s6" class="navlink">06 Glow</a>
+          <a href="#s7" class="navlink">07 Springs</a>
+          <a href="#s8" class="navlink">08 Cursor and ripples</a>
+          <a href="#s9" class="navlink">09 Real world</a>
         </nav>
       </aside>
 
@@ -52,360 +52,267 @@
       <article class="min-w-0 space-y-28">
 
         <header class="space-y-4">
-          <p data-i18n="hdr.kicker" class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log</p>
-          <h1 data-i18n="hdr.title" class="text-4xl md:text-6xl font-bold tracking-tight">How it's built</h1>
-          <p data-i18n="hdr.intro" class="max-w-2xl leading-relaxed text-gray-300">
-            One page, one scene, one idea: the golden ratio drives the geometry, the colour, the
-            motion and the spacing. Each step below has the requirement, the code from the real
-            source, the maths, and a small demo you can play with. Demos run only while on screen.
+          <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 01</p>
+          <h1 class="text-4xl md:text-6xl font-bold tracking-tight">How it's built</h1>
+          <p class="max-w-2xl leading-relaxed text-gray-300">
+            The homepage starts with a cloud of points on a sphere. It is spaced by the golden angle, drawn as glowing
+            sprites, joined by links, and it reacts to the cursor, to clicks and to scrolling. This page derives the maths
+            behind each of those steps and then shows where the same mathematics is used outside this site.
           </p>
         </header>
 
-        <!-- 01 REQUIREMENTS -->
+        <!-- 01 IDEA -->
         <section id="s1" class="space-y-6">
           <div>
-            <p data-i18n="label.1" class="step-label">Step 01</p>
-            <h2 data-i18n="s1.title" class="mt-2 text-3xl font-semibold">Requirements</h2>
-            <p data-i18n="s1.sub" class="mt-3 leading-relaxed text-gray-300">Six goals. Each one shaped a decision below.</p>
+            <p class="step-label">Step 01</p>
+            <h2 class="mt-2 text-3xl font-semibold">The idea: a sphere made of points</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              The project is one set of <code>N</code> points, one simple pipeline: choose target positions, let each point
+              spring toward its target, add cursor and click effects, and draw each point as a soft sprite. The first target
+              shape is a sphere. The question is how to place <code>N</code> points on a sphere so they look evenly spread,
+              with no visible rows, poles or clumps. The answer uses the golden ratio.
+            </p>
           </div>
-          <ul class="grid gap-3 md:grid-cols-2">
-            <li class="card"><span data-i18n="r.t.1" class="card-title">Personal page</span><span data-i18n="r.x.1" class="card-text">Name, one line, links to my profiles.</span></li>
-            <li class="card"><span data-i18n="r.t.2" class="card-title">Static hosting</span><span data-i18n="r.x.2" class="card-text">Runs on GitHub Pages. No server. Built by a workflow on push.</span></li>
-            <li class="card"><span data-i18n="r.t.3" class="card-title">Three.js visual</span><span data-i18n="r.x.3" class="card-text">A 3D scene that answers the mouse.</span></li>
-            <li class="card"><span data-i18n="r.t.4" class="card-title">Calm motion</span><span data-i18n="r.x.4" class="card-text">Interactive, never chaotic. Text stays readable on top.</span></li>
-            <li class="card"><span data-i18n="r.t.5" class="card-title">No model files</span><span data-i18n="r.x.5" class="card-text">Everything is generated in code. Nothing to download.</span></li>
-            <li class="card"><span data-i18n="r.t.6" class="card-title">Phone friendly</span><span data-i18n="r.x.6" class="card-text">Layout works from 320 px up. Motion is pointer-driven.</span></li>
+          <ul class="flex flex-col gap-2 text-sm text-gray-300">
+            <li><code>N = 1597</code>: the count on the homepage. It is a Fibonacci number, which is a small nod to the spacing.</li>
+            <li><code>R = 3</code>: sphere radius in world units.</li>
+            <li><code>φ = (1 + √5)/2 ≈ 1.618…</code>: the golden ratio, the root of φ² = φ + 1.</li>
           </ul>
         </section>
 
-        <!-- 02 STACK -->
+        <!-- 02 GOLDEN ANGLE -->
         <section id="s2" class="space-y-6">
           <div>
-            <p data-i18n="label.2" class="step-label">Step 02</p>
-            <h2 data-i18n="s2.title" class="mt-2 text-3xl font-semibold">Stack and setup</h2>
-            <p data-i18n="s2.sub" class="mt-3 leading-relaxed text-gray-300">Each tool has one job.</p>
-          </div>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <div class="card"><span data-i18n="st.t.1" class="card-title text-[var(--accent2)]">Vite</span><span data-i18n="st.x.1" class="card-text">Dev server and bundler. Builds two pages: <code>index.html</code> and <code>docs.html</code>.</span></div>
-            <div class="card"><span data-i18n="st.t.2" class="card-title text-[var(--accent2)]">Three.js</span><span data-i18n="st.x.2" class="card-text">WebGL: points, lines, raycasting, the render loop.</span></div>
-            <div class="card"><span data-i18n="st.t.3" class="card-title text-[var(--accent2)]">Tailwind CSS v4</span><span data-i18n="st.x.3" class="card-text">Utility classes in the HTML. Plain CSS only for code blocks.</span></div>
-            <div class="card"><span data-i18n="st.t.4" class="card-title text-[var(--accent2)]">KaTeX + highlight.js</span><span data-i18n="st.x.4" class="card-text">Formulas typeset in the browser. Snippets coloured on this page.</span></div>
-          </div>
-          <pre><code class="language-bash">npm install
-npm run dev      # local dev server, http://localhost:5173
-npm run build    # production files in dist/</code></pre>
-        </section>
-
-        <!-- 03 LAYOUT -->
-        <section id="s3" class="space-y-6">
-          <div>
-            <p data-i18n="label.3" class="step-label">Step 03</p>
-            <h2 data-i18n="s3.title" class="mt-2 text-3xl font-semibold">Layout: canvas behind, text on top</h2>
-            <p data-i18n="s3.p" class="mt-3 leading-relaxed text-gray-300">
-              The canvas is fixed and fills the window. Text layers sit above it. The hero ignores
-              pointer events so the mouse reaches the canvas; only the links turn them back on.
+            <p class="step-label">Step 02</p>
+            <h2 class="mt-2 text-3xl font-semibold">The golden angle</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              The golden angle is the smaller of the two angles made when a full turn is split in the golden ratio. Put
+              point <code>i</code> at angle <code>i × 137.5°</code> around an axis and it never lines up with an earlier point
+              for long. Any step that is a rational fraction of a turn (120°, 90°) makes spokes: points repeat after a few
+              steps. The golden angle is the most irrational angle, so the points keep filling the gaps.
             </p>
           </div>
-          <div class="layers">
-            <div class="layer layer-top"><span data-i18n="s3.l1">z-10 · hero text and links</span><span data-i18n="s3.h1" class="layer-hint">pointer-events-none, links auto</span></div>
-            <div class="layer layer-mid"><span data-i18n="s3.l2">z-0 · canvas#scene</span><span data-i18n="s3.h2" class="layer-hint">position: fixed; inset: 0</span></div>
-            <div class="layer layer-bot"><span data-i18n="s3.l3">body · --bg</span><span data-i18n="s3.h3" class="layer-hint">background</span></div>
-          </div>
-          <pre><code class="language-html">&lt;canvas id="scene"&gt;&lt;/canvas&gt;               &lt;!-- fixed, full window --&gt;
-&lt;main class="pointer-events-none relative z-10 h-dvh"&gt;
-  &lt;a class="pointer-events-auto"&gt;...&lt;/a&gt;      &lt;!-- links stay clickable --&gt;
-&lt;/main&gt;</code></pre>
-        </section>
-
-        <!-- 04 GOLDEN RATIO -->
-        <section id="s4" class="space-y-6">
-          <div>
-            <p data-i18n="label.4" class="step-label">Step 04</p>
-            <h2 data-i18n="s4.title" class="mt-2 text-3xl font-semibold">The golden ratio</h2>
-            <p data-i18n="s4.p" class="mt-3 leading-relaxed text-gray-300">
-              φ is the positive root of x² = x + 1. Its reciprocal is φ − 1. The ratio of
-              consecutive Fibonacci numbers settles on it. Raise the number of terms and watch the
-              orange ratio line close in on the dashed φ line.
-            </p>
-          </div>
-
           <div class="tex-grid">
-          <div class="tex-row"><div class="tex">\htmlClass{hl-b}{\varphi} = \dfrac{1+\sqrt{5}}{2} \approx 1.6180339887</div><p class="tex-say" data-i18n="say.1"></p></div>
-          <div class="tex-row"><div class="tex">\htmlClass{hl-b}{\varphi}^{2} = \htmlClass{hl-b}{\varphi} + 1</div><p class="tex-say" data-i18n="say.2"></p></div>
-          <div class="tex-row"><div class="tex">\dfrac{1}{\htmlClass{hl-b}{\varphi}} = \htmlClass{hl-b}{\varphi} - 1 \approx 0.6180339887</div><p class="tex-say" data-i18n="say.3"></p></div>
-          <div class="tex-row"><div class="tex">\theta_g = 2\pi\left(1 - \dfrac{1}{\htmlClass{hl-b}{\varphi}}\right) \approx 2.39996\ \text{rad}</div><p class="tex-say" data-i18n="say.32"></p></div>
-          <div class="tex-row"><div class="tex">F_{n+2} = F_{n+1} + F_n</div><p class="tex-say" data-i18n="say.5"></p></div>
-          <div class="tex-row"><div class="tex">\lim_{n \to \infty} \dfrac{F_{n+1}}{F_n} = \htmlClass{hl-b}{\varphi}</div><p class="tex-say" data-i18n="say.4"></p></div>
+            <div class="tex-row"><div class="tex">\text{GA} = 2\pi\left(1 - \frac{1}{\varphi}\right) = \frac{2\pi}{\varphi^{2}} \approx 2.39996\ \text{rad} \approx 137.508^\circ</div><p class="tex-say">Golden angle. The identity 1 − 1/φ = 1/φ² holds because 1/φ = φ − 1. A full turn is divided into parts of ratio φ : 1, and the smaller part is the angle used.</p></div>
+            <div class="tex-row"><div class="tex">\text{GA}/(2\pi) = 0.381966\ldots = [0;\, 2,\, 1,\, 1,\, 1,\, \dots]</div><p class="tex-say">As a fraction of a turn the golden angle is 0.381966…, whose continued fraction is all ones after the first terms. Like φ itself, it is the hardest number to approximate by fractions, so it avoids spokes.</p></div>
           </div>
-<p class="tex-key" data-i18n="key.1"></p>
-          <figure class="demo">
-            <div class="demo-head"><span data-i18n="dm.fib.h1">Interactive · Fibonacci ratio</span><span data-i18n="dm.fib.h2">drag to change the terms</span></div>
-            <canvas id="c-fib" class="demo-canvas demo-xtall"></canvas>
-            <div class="demo-controls">
-              <label class="ctl"><span data-i18n="dm.terms">Terms</span> <input type="range" min="3" max="14" value="10" id="fib-n" data-redraw="c-fib" /></label>
-            </div>
-          </figure>
           <pre><code class="language-javascript">const PHI = (1 + Math.sqrt(5)) / 2
 const GOLDEN_ANGLE = 2 * Math.PI * (1 - 1 / PHI)   // ≈ 2.39996 rad ≈ 137.508°
 const GOLDEN_CONJ = 1 / PHI                         // ≈ 0.618</code></pre>
         </section>
 
-        <!-- 05 GEOMETRY -->
-        <section id="s5" class="space-y-6">
+        <!-- 03 FIBONACCI -->
+        <section id="s3" class="space-y-6">
           <div>
-            <p data-i18n="label.5" class="step-label">Step 05</p>
-            <h2 data-i18n="s5.title" class="mt-2 text-3xl font-semibold">Geometry: spirals and a sphere</h2>
-            <p data-i18n="s5.p" class="mt-3 leading-relaxed text-gray-300">
-              Rotating by the golden angle is the most irrational turn there is, so no two steps
-              line up. Plants use the same trick for seeds. Start with the flat version: radius
-              grows with √i, angle steps by a fixed θ.
+            <p class="step-label">Step 03</p>
+            <h2 class="mt-2 text-3xl font-semibold">Fibonacci numbers and the ratio φ</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              The Fibonacci sequence starts 1, 1, 2, 3, 5, 8, … and each term is the sum of the two before it. Divide any term
+              by the previous one and the ratio settles on φ. Binet's formula gives every term directly, and shows why the
+              ratio converges so fast: the second root is small, so its contribution vanishes quickly.
             </p>
           </div>
-
           <div class="tex-grid">
-  <div class="tex-row"><div class="tex">r_i = c\sqrt{i}</div><p class="tex-say" data-i18n="say.6"></p></div>
-  <div class="tex-row"><div class="tex">\theta_i = i\,\theta_{\text{step}}</div><p class="tex-say" data-i18n="say.7"></p></div>
+            <div class="tex-row"><div class="tex">F_{n+1} = F_n + F_{n-1},\qquad F_1 = F_2 = 1</div><p class="tex-say">Recurrence. Each term is the sum of the previous two.</p></div>
+            <div class="tex-row"><div class="tex">F_n = \frac{\varphi^n - \psi^n}{\sqrt{5}},\qquad \psi = \frac{1 - \sqrt5}{2} = -\frac{1}{\varphi}</div><p class="tex-say">Binet's formula. ψ has absolute value about 0.618, so ψⁿ shrinks geometrically and F_n is the nearest integer to φⁿ/√5.</p></div>
+            <div class="tex-row"><div class="tex">\frac{F_{n+1}}{F_n} \to \varphi,\qquad \left|\frac{F_{n+1}}{F_n} - \varphi\right| \approx \frac{1}{\sqrt5\,\varphi^{2n}}</div><p class="tex-say">Ratio convergence. The error shrinks by a factor of φ² ≈ 2.6 per step, so ten terms already give φ to about three decimals.</p></div>
           </div>
-<p class="tex-key" data-i18n="key.2"></p>
           <figure class="demo">
-            <div class="demo-head"><span data-i18n="dm.phy.h1">Interactive · phyllotaxis</span><span data-i18n="dm.phy.h2">change the step angle</span></div>
-            <canvas id="c-phyllo" class="demo-canvas"></canvas>
+            <div class="demo-head"><span>Interactive · Fibonacci ratio</span><span>drag to change the terms</span></div>
+            <canvas id="c-fib" class="demo-canvas demo-xtall"></canvas>
             <div class="demo-controls">
-              <label class="ctl"><span data-i18n="dm.step">Step</span> <input type="range" min="90" max="180" step="0.001" value="137.508" id="phyl-angle" data-redraw="c-phyllo" /></label>
-              <button class="btn" data-preset="137.508" data-i18n="dm.btn.gold">golden 137.508°</button>
-              <button class="btn" data-preset="120" data-i18n="dm.btn.3">120° · 3 arms</button>
-              <button class="btn" data-preset="90" data-i18n="dm.btn.4">90° · 4 arms</button>
+              <label class="ctl"><span>Terms</span> <input type="range" min="3" max="14" value="10" id="fib-n" data-redraw="c-fib" /></label>
             </div>
           </figure>
+        </section>
 
-          <h3 data-i18n="s5.h3" class="pt-6 text-xl font-semibold">Sphere: equal bands, golden steps</h3>
-          <p data-i18n="s5.p2" class="leading-relaxed text-gray-300">
-            To spread N points over a sphere, split the height into N equal slices. Each slice has
-            the same area, so the points do not bunch at the poles. Then step around the axis by
-            the golden angle.
-          </p>
-
-          <div class="tex-grid">
-  <div class="tex-row"><div class="tex">y_i = 1 - \dfrac{2i+1}{N}</div><p class="tex-say" data-i18n="say.8"></p></div>
-  <div class="tex-row"><div class="tex">r_i = \sqrt{1 - y_i^{2}}</div><p class="tex-say" data-i18n="say.9"></p></div>
-  <div class="tex-row"><div class="tex">\theta_i = i\,\htmlClass{hl-b}{\varphi_g}</div><p class="tex-say" data-i18n="say.10"></p></div>
-  <div class="tex-row"><div class="tex">\vec p_i = R\,(r_i\cos\theta_i,\; y_i,\; r_i\sin\theta_i)</div><p class="tex-say" data-i18n="say.11"></p></div>
+        <!-- 04 PHYLLOTAXIS -->
+        <section id="s4" class="space-y-6">
+          <div>
+            <p class="step-label">Step 04</p>
+            <h2 class="mt-2 text-3xl font-semibold">Phyllotaxis: why sunflowers use the golden angle</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Plants place new seeds or leaves at a fixed angle from the last one, and the angle is almost always near
+              137.5°. Helmut Vogel (1979) gave a simple model. Seed <code>n</code> sits at angle <code>n · GA</code> and
+              radius proportional to <code>√n</code>. The square root makes each seed own the same area, so the packing is
+              dense and even.
+            </p>
           </div>
-<p class="tex-key" data-i18n="key.3"></p>
-          <pre><code class="language-javascript">for (let i = 0; i &lt; COUNT; i++) {
-  const y = 1 - (2 * i + 1) / COUNT
-  const r = Math.sqrt(1 - y * y)
-  const a = GOLDEN_ANGLE * i
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\theta_n = n\cdot \text{GA},\qquad r_n = c\sqrt{n}</div><p class="tex-say">Vogel's model. Polar coordinates for seed n. The constant c sets the scale of the head.</p></div>
+            <div class="tex-row"><div class="tex">\pi r_n^2 - \pi r_{n-1}^2 = \pi c^2 \quad\text{(constant)}</div><p class="tex-say">Each new seed adds the same area, so the seeds are equally dense from centre to edge. This is why r grows as √n, not as n.</p></div>
+          </div>
+          <figure class="demo">
+            <div class="demo-head"><span>Interactive · phyllotaxis</span><span>change the step angle</span></div>
+            <canvas id="c-phyllo" class="demo-canvas"></canvas>
+            <div class="demo-controls">
+              <label class="ctl"><span>Step</span> <input type="range" min="90" max="180" step="0.001" value="137.508" id="phyl-angle" data-redraw="c-phyllo" /></label>
+              <button class="btn" data-preset="137.508">golden 137.508°</button>
+              <button class="btn" data-preset="120">120° · 3 arms</button>
+              <button class="btn" data-preset="90">90° · 4 arms</button>
+            </div>
+          </figure>
+          <p class="leading-relaxed text-gray-300">
+            Try the presets. At 120° the points fall on three spokes, and at 90° on four: the angle is a rational fraction of a
+            turn, so the pattern closes after few steps. At 137.508° no spokes form. Spirals appear, and their counts are
+            consecutive Fibonacci numbers, as seen in pine cones and sunflowers.
+          </p>
+        </section>
+
+        <!-- 05 SPHERE -->
+        <section id="s5" class="space-y-6">
+          <div>
+            <p class="step-label">Step 05</p>
+            <h2 class="mt-2 text-3xl font-semibold">Sphere sampling: equal area with one formula</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Pick the height first. Archimedes showed that on a sphere, slices of equal height have equal area (the hat-box
+              theorem). So if the heights are evenly spaced, the points are evenly spread by area. The golden angle then
+              spins each point around the axis to avoid rows. This is the "Fibonacci sphere".
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">y_i = 1 - \frac{2i + 1}{N},\qquad \rho_i = \sqrt{1 - y_i^2}</div><p class="tex-say">Height of point i, and its radius in the horizontal plane. The offset +1 centres each band so no point sits at a pole.</p></div>
+            <div class="tex-row"><div class="tex">\mathbf{p}_i = R\,\big(\rho_i \cos(i\,\text{GA}),\ y_i,\ \rho_i \sin(i\,\text{GA})\big)</div><p class="tex-say">Position on the sphere of radius R. y is the vertical coordinate, and the cosine and sine of the golden-angle multiple place the point around the axis.</p></div>
+            <div class="tex-row"><div class="tex">\text{area per point} = \frac{4\pi R^2}{N},\qquad \text{typical spacing} \approx \sqrt{\frac{4\pi R^2}{N}}</div><p class="tex-say">Each point owns about the same patch of sphere. For N = 1597 and R = 3 the spacing is about 0.27 world units.</p></div>
+          </div>
+          <pre><code class="language-javascript">for (let i = 0; i &lt; N; i++) {
+  const yy = 1 - (2 * i + 1) / N
+  const r  = Math.sqrt(1 - yy * yy)
+  const a  = GOLDEN_ANGLE * i
   home[i * 3]     = Math.cos(a) * r * RADIUS
-  home[i * 3 + 1] = y * RADIUS
+  home[i * 3 + 1] = yy * RADIUS
   home[i * 3 + 2] = Math.sin(a) * r * RADIUS
 }</code></pre>
           <figure class="demo">
-            <div class="demo-head"><span data-i18n="dm.sph.h1">Interactive · sphere</span><span data-i18n="dm.sph.h2">golden vs random, N, links</span></div>
+            <div class="demo-head"><span>Interactive · sphere</span><span>golden vs random, N, links</span></div>
             <canvas id="c-sphere" class="demo-canvas demo-tall"></canvas>
             <div class="demo-controls">
-              <label class="ctl"><span data-i18n="dm.n">Points N</span> <input type="range" min="100" max="1597" step="1" value="600" id="sph-n" /></label>
-              <label class="ctl"><span data-i18n="dm.layout">Layout</span>
+              <label class="ctl"><span>Points N</span> <input type="range" min="100" max="1597" step="1" value="600" id="sph-n" /></label>
+              <label class="ctl"><span>Layout</span>
                 <select id="sph-mode" class="select">
-                  <option value="golden" data-i18n="dm.opt.golden">golden angle</option>
-                  <option value="random" data-i18n="dm.opt.random">random</option>
+                  <option value="golden">golden angle</option>
+                  <option value="random">random</option>
                 </select>
               </label>
-              <label class="ctl"><input type="checkbox" id="sph-links" /> <span data-i18n="dm.links">links F = 8, 13</span></label>
+              <label class="ctl"><input type="checkbox" id="sph-links" /> <span>links F = 8, 13</span></label>
             </div>
           </figure>
+          <p class="leading-relaxed text-gray-300">
+            Random sampling (uniform height, uniform angle) is also equal-area, but it leaves gaps and clumps: for N points the
+            largest empty patch is much bigger than the average spacing. The golden layout keeps the worst gap small. The links
+            join each point to its neighbours at Fibonacci offsets 8 and 13 in the index, and only when they are close enough
+            (within 1.5 world units), which keeps the net light.
+          </p>
         </section>
 
         <!-- 06 LOOK -->
         <section id="s6" class="space-y-6">
           <div>
-            <p data-i18n="label.6" class="step-label">Step 06</p>
-            <h2 data-i18n="s6.title" class="mt-2 text-3xl font-semibold">The look: glow, colour, links</h2>
-            <p data-i18n="s6.p" class="mt-3 leading-relaxed text-gray-300">
-              Each point is a soft sprite drawn with additive blending, so overlap makes it
-              brighter. The falloff is a smoothstep, squared for alpha. Colour hue is spaced by the
-              golden conjugate, so neighbours never match. Links join points at Fibonacci offsets
-              8 and 13, with no wrap-around across the index seam.
+            <p class="step-label">Step 06</p>
+            <h2 class="mt-2 text-3xl font-semibold">Look: glow, falloff and perspective</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Each point is drawn as a soft disc, not a hard dot. The disc is a sprite whose alpha falls off with distance from
+              its centre, so overlapping sprites add up and form bright cores. Points near the camera are drawn larger, using a
+              perspective divide.
             </p>
           </div>
-
           <div class="tex-grid">
-  <div class="tex-row"><div class="tex">a(d) = \operatorname{smoothstep}(0.5,\,0,\,d)</div><p class="tex-say" data-i18n="say.12"></p></div>
-  <div class="tex-row"><div class="tex">\alpha = a^{2}</div><p class="tex-say" data-i18n="say.13"></p></div>
-  <div class="tex-row"><div class="tex">\text{hue}_i = \operatorname{frac}\!\left(\dfrac{i}{\htmlClass{hl-b}{\varphi}}\right)</div><p class="tex-say" data-i18n="say.14"></p></div>
-  <div class="tex-row"><div class="tex">E = \{\,(i,\; i+\htmlClass{hl-b}{F}) \;:\; \htmlClass{hl-b}{F} \in \{8, 13\},\; i+\htmlClass{hl-b}{F} &lt; N\,\}</div><p class="tex-say" data-i18n="say.15"></p></div>
+            <div class="tex-row"><div class="tex">a(d) = \mathrm{smoothstep}(0.5,\ 0,\ d),\qquad \alpha = a(d)^2,\qquad C = C_0\,(0.6 + a)</div><p class="tex-say">Falloff of a sprite. d is the distance from the sprite centre, with the edge at 0.5. Alpha is squared, so the rim fades quickly. Colour gets a 0.6 base plus the falloff, so the core is brightest.</p></div>
+            <div class="tex-row"><div class="tex">\text{size} = s_i\cdot u_{\text{size}}\cdot \text{pixelRatio}\cdot \frac{38}{-z_{\text{view}}}</div><p class="tex-say">Point size on screen. The denominator is the depth in view space, so a point twice as far away is drawn at half the size. The 38 is a scale that matches the field of view.</p></div>
+            <div class="tex-row"><div class="tex">C_{\text{out}} = C_{\text{sprite}}\cdot \alpha \quad\text{(additive blending)}</div><p class="tex-say">Additive blending adds colour to what is already drawn. Overlaps get brighter, which is what makes clusters glow.</p></div>
           </div>
-<p class="tex-key" data-i18n="key.4"></p>
           <figure class="demo">
-            <div class="demo-head"><span data-i18n="dm.glow.h1">Interactive · glow and falloff</span><span data-i18n="dm.glow.h2">overlap the sprites</span></div>
+            <div class="demo-head"><span>Interactive · glow and falloff</span><span>overlap the sprites</span></div>
             <canvas id="c-glow" class="demo-canvas"></canvas>
             <div class="demo-controls">
-              <label class="ctl"><span data-i18n="dm.spacing">Spacing</span> <input type="range" min="0" max="1" step="0.01" value="0.6" id="glow-gap" data-redraw="c-glow" /></label>
+              <label class="ctl"><span>Spacing</span> <input type="range" min="0" max="1" step="0.01" value="0.6" id="glow-gap" data-redraw="c-glow" /></label>
             </div>
           </figure>
-          <pre><code class="language-glsl">varying vec3 vColor;
-void main() {
-  float d = length(gl_PointCoord - 0.5);
-  float a = smoothstep(0.5, 0.0, d);
-  gl_FragColor = vec4(vColor * (0.6 + a), a * a);   // additive blend
-}</code></pre>
+          <pre><code class="language-glsl">float d = length(gl_PointCoord - 0.5);       // 0 at centre, 0.5 at the sprite edge
+float a = smoothstep(0.5, 0.0, d);              // falloff a(d)
+gl_FragColor = vec4(vColor * (0.6 + a), a * a); // colour lifted at the core, alpha = a², additive</code></pre>
         </section>
 
-        <!-- 07 PHYSICS -->
+        <!-- 07 SPRINGS -->
         <section id="s7" class="space-y-6">
           <div>
-            <p data-i18n="label.7" class="step-label">Step 07</p>
-            <h2 data-i18n="s7.title" class="mt-2 text-3xl font-semibold">Physics: spring and damping</h2>
-            <p data-i18n="s7.p" class="mt-3 leading-relaxed text-gray-300">
-              Every point keeps a position <code>x</code> and a velocity <code>v</code>. A spring
-              pulls <code>x</code> home. Damping removes energy each frame so the motion settles.
-              The integrator is semi-implicit Euler: update velocity first, then position with the
-              new velocity. Drag the sliders and watch one point ring down.
+            <p class="step-label">Step 07</p>
+            <h2 class="mt-2 text-3xl font-semibold">Springs: each point returns home</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Every point is attached to its home position by a spring. A spring pulls back with force proportional to how far
+              it has moved (Hooke's law). Damping removes energy each step so the motion settles. The homepage applies a spring
+              and a velocity damping every frame. The demo below uses one point with the same update.
             </p>
           </div>
-
           <div class="tex-grid">
-  <div class="tex-row"><div class="tex">v_{t+1} = \delta\,\bigl(v_t + k\,(h - x_t)\bigr)</div><p class="tex-say" data-i18n="say.16"></p></div>
-  <div class="tex-row"><div class="tex">x_{t+1} = x_t + v_{t+1}</div><p class="tex-say" data-i18n="say.17"></p></div>
-  <div class="tex-row"><div class="tex">s = 60\,\Delta t</div><p class="tex-say" data-i18n="say.18"></p></div>
-  <div class="tex-row"><div class="tex">\text{per-frame factor } \delta^{\,s}</div><p class="tex-say" data-i18n="say.19"></p></div>
-  <div class="tex-row"><div class="tex">\Delta t \le 0.05</div><p class="tex-say" data-i18n="say.20"></p></div>
+            <div class="tex-row"><div class="tex">\ddot x + 2\zeta\omega\,\dot x + \omega^2 x = 0,\qquad \omega = \sqrt{k}</div><p class="tex-say">Continuous damped spring. ω is the natural frequency, ζ the damping ratio. The homepage works in discrete frames, so the constants are per frame, not per second.</p></div>
+            <div class="tex-row"><div class="tex">v \leftarrow \delta\,(v + k\,(0 - x)),\qquad x \leftarrow x + v</div><p class="tex-say">Discrete update used by the demo and the homepage (semi-implicit). k is the stiffness (spring) and δ the velocity kept per step (damping). Velocity is updated first, then position.</p></div>
+            <div class="tex-row"><div class="tex">T = \frac{2\pi}{\sqrt{k}} \approx \frac{2\pi}{\sqrt{0.05}} \approx 28\ \text{frames} \approx 0.47\ \text{s at 60 fps}</div><p class="tex-say">Worked example for the homepage stiffness k = 0.05: the point returns to home in about half a second.</p></div>
+            <div class="tex-row"><div class="tex">\tau = -\frac{1}{\ln \delta} \approx \frac{1}{\ln(1/0.85)} \approx 6\ \text{frames}</div><p class="tex-say">Time constant of the decay for damping δ = 0.85. The swing is cut to about 1/e in six frames, so the motion settles in roughly a quarter second.</p></div>
           </div>
-<p class="tex-key" data-i18n="key.5"></p>
           <figure class="demo">
-            <div class="demo-head"><span data-i18n="dm.spr.h1">Interactive · one particle</span><span data-i18n="dm.spr.h2">stiffness k, damping δ</span></div>
+            <div class="demo-head"><span>Interactive · spring</span><span>stiffness and damping</span></div>
             <canvas id="c-spring" class="demo-canvas"></canvas>
             <div class="demo-controls">
-              <label class="ctl"><span data-i18n="dm.k">Stiffness k</span> <input type="range" min="0.01" max="0.2" step="0.005" value="0.05" id="spr-k" data-redraw="c-spring" /></label>
-              <label class="ctl"><span data-i18n="dm.d">Damping δ</span> <input type="range" min="0.7" max="0.99" step="0.005" value="0.85" id="spr-d" data-redraw="c-spring" /></label>
+              <label class="ctl"><span>Stiffness k</span> <input type="range" min="0.01" max="0.2" step="0.005" value="0.05" id="spr-k" data-redraw="c-spring" /></label>
+              <label class="ctl"><span>Damping δ</span> <input type="range" min="0.7" max="0.99" step="0.005" value="0.85" id="spr-d" data-redraw="c-spring" /></label>
             </div>
           </figure>
-          <pre><code class="language-javascript">const dt = Math.min(clock.getDelta(), 0.05)
-const s = dt * 60                        // 1.0 at 60 fps
-const damp = Math.pow(DAMPING, s)
-
-vx += (home[k] * br - px) * SPRING * s   // spring toward home
-vx *= damp                               // damping
-pos[k] = px + vx * s                     // integrate</code></pre>
-
-          <div class="tex-grid">
-  <div class="tex-row"><div class="tex">b(t, i) = 1 + 0.02\,\sin(1.3\,t + 0.07\,i)</div><p class="tex-say" data-i18n="say.21"></p></div>
-          </div>
-<p class="tex-key" data-i18n="key.6"></p>
-          <p data-i18n="s7.p2" class="text-sm text-gray-400">
-            The breathing term gives each point its own slow pulse, so the sphere never looks
-            frozen.
+          <p class="leading-relaxed text-gray-300">
+            Real springs also oscillate when damped weakly and creep back when damped heavily. Set δ close to 1 to see many swings,
+            and close to 0.7 to see a fast, almost direct return. The readout gives the time for the swing to fall below 0.02.
           </p>
         </section>
 
-        <!-- 08 MOUSE -->
+        <!-- 08 CURSOR AND RIPPLES -->
         <section id="s8" class="space-y-6">
           <div>
-            <p data-i18n="label.8" class="step-label">Step 08</p>
-            <h2 data-i18n="s8.title" class="mt-2 text-3xl font-semibold">Mouse: ray, plane, force</h2>
-            <p data-i18n="s8.p" class="mt-3 leading-relaxed text-gray-300">
-              The cursor becomes a point in 3D by casting a ray from the camera and intersecting
-              the plane <code>z = 0</code>, the field's equator. Points within reach get pulled and
-              swirled. Hover the first demo to see the hit point and its force field.
+            <p class="step-label">Step 08</p>
+            <h2 class="mt-2 text-3xl font-semibold">Cursor and ripples</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              The cursor is a point on the screen. The homepage turns it into a point on the plane z = 0 by ray casting: the ray
+              from the camera through the pointer is followed until it reaches the plane. Points within a reach radius feel a
+              pull, and a swirl turns them sideways. A click starts a ring that spreads out and pushes the points as it passes.
             </p>
           </div>
-
           <div class="tex-grid">
-  <div class="tex-row"><div class="tex">\vec p(t) = \vec o + t\,\vec d</div><p class="tex-say" data-i18n="say.22"></p></div>
-  <div class="tex-row"><div class="tex">t^{*} = -\dfrac{\vec n \cdot \vec o}{\vec n \cdot \vec d}</div><p class="tex-say" data-i18n="say.23"></p></div>
-  <div class="tex-row"><div class="tex">\vec n = (0,0,1)</div><p class="tex-say" data-i18n="say.24"></p></div>
-  <div class="tex-row"><div class="tex">f(\vec c) = \left(1 - \dfrac{|\vec c - \vec x|^{2}}{R^{2}}\right)^{2}</div><p class="tex-say" data-i18n="say.25"></p></div>
-  <div class="tex-row"><div class="tex">\text{for } |\vec c - \vec x| &lt; R</div><p class="tex-say" data-i18n="say.26"></p></div>
+            <div class="tex-row"><div class="tex">\mathbf{h} = \mathbf{o} + t\,\mathbf{d},\qquad t = -\dfrac{o_z}{d_z}</div><p class="tex-say">Ray–plane intersection. o is the camera, d the ray direction through the pointer. Setting the z component to zero gives t, and the hit point is h.</p></div>
+            <div class="tex-row"><div class="tex">f(d) = \left(1 - \frac{d^2}{R^2}\right)^2 \text{ for } d < R,\qquad R = 1.4</div><p class="tex-say">Reach falloff. The force is strongest at the cursor and reaches zero at distance R, with a smooth start (zero slope at the edge).</p></div>
+            <div class="tex-row"><div class="tex">\Delta\mathbf{v} = f(d)\,\big(\text{pull}\cdot\mathbf{d} - \text{swirl}\cdot\mathbf{d}^{\perp}\big)</div><p class="tex-say">Cursor force. The first term pulls toward the cursor; the second is the perpendicular vector, which makes a vortex. Together they swirl the points inward.</p></div>
+            <div class="tex-row"><div class="tex">h(\mathbf{x}, t) = \sum_k A\,\frac{\cos\!\big(\tfrac{\pi}{2}\tfrac{d_k - \rho_k}{w}\big)}{\sqrt{1 + d_k}}\quad\text{for } |d_k - \rho_k| < w</div><p class="tex-say">Ripple height. Each ring k has radius ρ_k growing in time, distance d_k from its origin, and width w. Rings add linearly, so crossing rings add their heights (superposition).</p></div>
           </div>
-<p class="tex-key" data-i18n="key.7"></p>
           <figure class="demo">
-            <div class="demo-head"><span data-i18n="dm.ray.h1">Interactive · cursor on the plane</span><span data-i18n="dm.ray.h2">hover</span></div>
+            <div class="demo-head"><span>Interactive · cursor</span><span>move over the sphere</span></div>
             <canvas id="c-ray" class="demo-canvas demo-tall"></canvas>
           </figure>
-          <pre><code class="language-javascript">raycaster.setFromCamera(pointer, camera)
-if (raycaster.ray.intersectPlane(plane, hit)) cursor.copy(hit)
-field.worldToLocal(cursor)               // into the rotating field's space</code></pre>
-
-          <div class="tex-grid">
-  <div class="tex-row"><div class="tex">\Delta\vec v = f\,\bigl(P\,\vec d + W\,(-d_y,\; d_x)\bigr)</div><p class="tex-say" data-i18n="say.27"></p></div>
-  <div class="tex-row"><div class="tex">\vec d = \vec c - \vec x</div><p class="tex-say" data-i18n="say.28"></p></div>
-          </div>
-<p class="tex-key" data-i18n="key.8"></p>
-          <p data-i18n="s8.p2" class="text-sm text-gray-400">
-            The first term pulls toward the cursor. The second, perpendicular to <code>d</code>,
-            makes the swirl. Both fade to zero at the edge of reach.
-          </p>
-
-          <h3 data-i18n="s8.h3" class="pt-6 text-xl font-semibold">Click ripple</h3>
-          <p data-i18n="s8.p3" class="leading-relaxed text-gray-300">
-            Each click starts a ring that grows at speed <code>u</code>. A ring adds a cosine height
-            bump to the points it passes, damped by <code>1/√(1+d)</code>. Bumps add linearly, so where
-            two rings cross the height is the sum of both.
-          </p>
-
-          <div class="tex-grid">
-  <div class="tex-row"><div class="tex">\rho_k(t) = u\,(t - t_k)</div><p class="tex-say" data-i18n="say.29"></p></div>
-  <div class="tex-row"><div class="tex">\text{active if } |d_k - \rho_k| &lt; w</div><p class="tex-say" data-i18n="say.30"></p></div>
-  <div class="tex-row"><div class="tex">h(\mathbf{x},t) = \sum_k \dfrac{A\cos\!\left(\frac{\pi}{2}\cdot\frac{d_k - \rho_k}{w}\right)}{\sqrt{1 + d_k}}</div><p class="tex-say" data-i18n="say.31"></p></div>
-          </div>
-<p class="tex-key" data-i18n="key.9"></p>
           <figure class="demo">
-            <div class="demo-head"><span data-i18n="dm.rip.h1">Interactive · ripple</span><span data-i18n="dm.rip.h2">click to fire</span></div>
+            <div class="demo-head"><span>Interactive · ripple</span><span>click to fire</span></div>
             <canvas id="c-ripple" class="demo-canvas demo-tall"></canvas>
           </figure>
-          <pre><code class="language-javascript">// one term per ring k, summed into the height
-let H = 0
-for (const rp of ripples) {
-  const dist = distance(p, rp)          // d_k
-  const diff = (dist - (t - rp.t) * SPEED) / WIDTH
-  if (Math.abs(diff) &lt; 1) {
-    H += Math.cos(diff * Math.PI * 0.5) * KICK / Math.sqrt(1 + dist)
-  }
-}
-p.add(normal.multiplyScalar(H))        // lift along the surface normal</code></pre>
-        </section>
-
-        <!-- 09 DEPLOY -->
-        <section id="s9" class="space-y-6">
-          <div>
-            <p data-i18n="label.9" class="step-label">Step 09</p>
-            <h2 data-i18n="s9.title" class="mt-2 text-3xl font-semibold">Deploy to GitHub Pages</h2>
-            <p data-i18n="s9.p" class="mt-3 leading-relaxed text-gray-300">
-              Push to the branch and the workflow does the rest. Vite uses a relative base, so the
-              same build works at <code>user.github.io/&lt;repo&gt;/</code> and on a custom domain.
-            </p>
-          </div>
-          <div class="pipeline">
-            <div data-i18n="pipe.push" class="stage">push</div><span class="arrow">→</span>
-            <div data-i18n="pipe.install" class="stage">npm ci</div><span class="arrow">→</span>
-            <div data-i18n="pipe.build" class="stage">npm run build</div><span class="arrow">→</span>
-            <div data-i18n="pipe.upload" class="stage">upload dist/</div><span class="arrow">→</span>
-            <div data-i18n="pipe.live" class="stage stage-end">Pages live</div>
-          </div>
-          <pre><code class="language-javascript">// vite.config.js
-export default defineConfig({
-  base: './',
-  plugins: [tailwindcss()],
-  build: { rollupOptions: { input: { main: 'index.html', docs: 'docs.html' } } },
-})</code></pre>
-          <pre><code class="language-yaml">on:
-  push:
-    branches: [gh-pages]
-steps:
-  - run: npm ci
-  - run: npm run build
-  - uses: actions/upload-pages-artifact@v3
-    with:
-      path: dist</code></pre>
-          <p class="text-sm text-gray-400">
-            <span data-i18n="s9.src">Source on</span>
-            <a class="underline decoration-[var(--accent2)] hover:text-white" href="https://github.com/AlexandroSas/home" target="_blank" rel="noopener">GitHub</a>.
+          <p class="leading-relaxed text-gray-300">
+            The ripple amplitude falls off as 1/√(1 + d). A circular wave spreads its energy over a circle whose length grows
+            with distance, so in two dimensions its amplitude falls as r<sup>−1/2</sup>. The +1 keeps the value finite near the
+            origin. Each ring disappears once its front passes the farthest corner of the canvas.
           </p>
         </section>
 
-        <footer class="border-t border-white/10 pt-8 text-xs tracking-[0.25em] uppercase text-gray-500">
-          Cool Stuff · φ ≈ 1.618 · <a href="index.html" data-i18n="footer.back" class="hover:text-white">back to home</a>
-        </footer>
+        <!-- 09 REAL WORLD -->
+        <section id="s9" class="space-y-6">
+          <div>
+            <p class="step-label">Step 09</p>
+            <h2 class="mt-2 text-3xl font-semibold">Where this maths is used for real</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              The golden angle, equal-area sampling, springs and waves are general tools, and each has serious applications.
+            </p>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span class="card-title">Phyllotaxis in biology</span><span class="card-text">Vogel's model (1979) explains sunflower, daisy and pine cone packings with the golden angle, and it is used by botanists to predict seed counts. Leaf arrangements on many plants follow the same rule for light capture.</span></li>
+            <li class="card"><span class="card-title">Equal-area sampling in graphics and science</span><span class="card-text">Fibonacci lattices give nearly uniform points on a sphere for environment sampling, shadow tests and Monte Carlo integration over directions. Spherical grids for weather and climate models also aim for equal cell areas.</span></li>
+            <li class="card"><span class="card-title">Damped springs in engineering</span><span class="card-text">Car suspensions, seismometers and building dampers are damped oscillators. Taipei 101 has a 660-tonne pendulum damper that swings against wind and earthquake motion, which is the ζ-ω model above, designed for a specific frequency.</span></li>
+            <li class="card"><span class="card-title">Waves and superposition</span><span class="card-text">Water ripples, sound and light all add linearly, which gives interference. Antenna arrays and noise-cancelling headphones use the same superposition. The 1/√r fall-off of circular waves is why a ripple from a dropped pebble is clear near the splash and faint further out.</span></li>
+          </ul>
+        </section>
+
       </article>
     </div>
 

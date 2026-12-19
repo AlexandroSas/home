@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-    <meta name="description" content="How the self-building maze on the Cool Stuff homepage is built with graph theory: cells as nodes, Kruskal's spanning tree with union-find, loops as cycles, BFS for the solve, and an interactive demo." />
+    <meta name="description" content="How the maze on the Cool Stuff homepage is built: cells as graph nodes, Kruskal's minimum spanning tree with union-find, loops from the cycle count, BFS solving, and the real-world graph algorithms behind it." />
     <title>How the maze is built · Cool Stuff</title>
   </head>
   <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
@@ -14,35 +14,36 @@
       <!-- SIDEBAR -->
       <aside class="md:sticky md:top-10 md:self-start">
         <div class="flex items-center justify-between gap-4">
-          <a href="index.html" data-i18n="nav.home" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
+          <a href="index.html" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
           <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
         </div>
         <div class="mt-3">
           <select data-setting="theme" class="select select-sm w-full" aria-label="Theme">
-                <option value="violet" data-i18n="theme.violet">Violet &amp; gold</option>
-                <option value="ocean" data-i18n="theme.ocean">Ocean &amp; coral</option>
-                <option value="forest" data-i18n="theme.forest">Forest &amp; mint</option>
-                <option value="contrast" data-i18n="theme.contrast">High contrast</option>
-                <option value="crimson" data-i18n="theme.crimson">Crimson &amp; silver</option>
-                <option value="indigo" data-i18n="theme.indigo">Indigo &amp; rose</option>
+                <option value="violet">Violet &amp; gold</option>
+                <option value="ocean">Ocean &amp; coral</option>
+                <option value="forest">Forest &amp; mint</option>
+                <option value="contrast">High contrast</option>
+                <option value="crimson">Crimson &amp; silver</option>
+                <option value="indigo">Indigo &amp; rose</option>
               </select>
               <select data-setting="cvd" class="select select-sm w-full" aria-label="Colour vision">
-                <option value="none" data-i18n="cvd.none">Colour vision: normal</option>
-                <option value="protanopia" data-i18n="cvd.protan">Protanopia (red-blind)</option>
-                <option value="deuteranopia" data-i18n="cvd.deutan">Deuteranopia (green-blind)</option>
-                <option value="tritanopia" data-i18n="cvd.tritan">Tritanopia (blue-blind)</option>
-                <option value="achromatopsia" data-i18n="cvd.achro">Greyscale</option>
+                <option value="none">Colour vision: normal</option>
+                <option value="protanopia">Protanopia (red-blind)</option>
+                <option value="deuteranopia">Deuteranopia (green-blind)</option>
+                <option value="tritanopia">Tritanopia (blue-blind)</option>
+                <option value="achromatopsia">Greyscale</option>
               </select>
         </div>
-        <p data-i18n="nav.contents" class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <p class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
         <nav class="mt-3 flex flex-col gap-1 text-sm">
-          <a href="#m1" data-i18n="mz.nav.1" class="navlink">01 Requirements</a>
-          <a href="#m2" data-i18n="mz.nav.2" class="navlink">02 Graph</a>
-          <a href="#m3" data-i18n="mz.nav.3" class="navlink">03 Spanning tree</a>
-          <a href="#m4" data-i18n="mz.nav.4" class="navlink">04 Cycles</a>
-          <a href="#m5" data-i18n="mz.nav.5" class="navlink">05 Solve</a>
-          <a href="#m6" data-i18n="mz.nav.6" class="navlink">06 Entrance</a>
-          <a href="#m7" data-i18n="mz.nav.7" class="navlink">07 Deploy</a>
+          <a href="#m1" class="navlink">01 Cells as a graph</a>
+          <a href="#m2" class="navlink">02 Random edge order</a>
+          <a href="#m3" class="navlink">03 Kruskal</a>
+          <a href="#m4" class="navlink">04 Union-find</a>
+          <a href="#m5" class="navlink">05 Loops and cycles</a>
+          <a href="#m6" class="navlink">06 Solving with BFS</a>
+          <a href="#m7" class="navlink">07 Entrance and exit</a>
+          <a href="#m8" class="navlink">08 Real world</a>
         </nav>
       </aside>
 
@@ -50,176 +51,202 @@
       <article class="min-w-0 space-y-28">
 
         <header class="space-y-4">
-          <p data-i18n="mz.kicker" class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 07</p>
-          <h1 data-i18n="mz.title" class="text-4xl md:text-6xl font-bold tracking-tight">How the maze is built</h1>
-          <p data-i18n="mz.intro" class="max-w-2xl leading-relaxed text-gray-300">
-            The seventh project on the homepage. A maze is a graph: cells are nodes, open passages are
-            edges. The maze builds itself by growing a spanning tree one wall at a time, keeps a few
-            cycles, then solves itself with a breadth-first search from a random entrance to a random exit.
+          <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 06</p>
+          <h1 class="text-4xl md:text-6xl font-bold tracking-tight">How the maze is built</h1>
+          <p class="max-w-2xl leading-relaxed text-gray-300">
+            The maze is not drawn by hand. It is a graph problem. Each cell is a node, each open passage
+            is an edge, and the algorithms are the ones used for network design and route planning. This page
+            explains the graph, Kruskal's algorithm with union-find, how loops are added, and how the solver
+            finds the path.
           </p>
         </header>
 
-        <!-- 01 REQUIREMENTS -->
+        <!-- 01 -->
         <section id="m1" class="space-y-6">
           <div>
-            <p data-i18n="mz.l1" class="step-label">Step 01</p>
-            <h2 data-i18n="mz.s1.h" class="mt-2 text-3xl font-semibold">Requirements</h2>
-            <p data-i18n="mz.s1.p" class="mt-3 leading-relaxed text-gray-300">Four goals for the seventh project.</p>
+            <p class="step-label">Step 01</p>
+            <h2 class="mt-2 text-3xl font-semibold">Cells as a graph</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              A graph <code>G = (V, E)</code> is a set of vertices and a set of edges between them. Here the maze is 21 × 21,
+              so the vertices are the cells and the edges are the possible passages between neighbouring cells, with
+              one passage between each pair of neighbours. Every edge starts as a wall. A passage is opened by
+              keeping that edge. The demo below uses a 21 × 21 grid; the homepage maze uses 26 × 26.
+            </p>
           </div>
-          <ul class="grid gap-3 md:grid-cols-2">
-            <li class="card"><span data-i18n="mz.c1.t" class="card-title">Graph theory</span><span data-i18n="mz.c1.x" class="card-text">Every step is a graph operation: spanning tree, cycle, search, degree.</span></li>
-            <li class="card"><span data-i18n="mz.c2.t" class="card-title">Builds itself</span><span data-i18n="mz.c2.x" class="card-text">Walls disappear one by one, the newest passage flashes, then the maze is solved.</span></li>
-            <li class="card"><span data-i18n="mz.c3.t" class="card-title">Random ends</span><span data-i18n="mz.c3.x" class="card-text">Entrance and exit are random perimeter gaps, in different cells.</span></li>
-            <li class="card"><span data-i18n="mz.c4.t" class="card-title">Readable graph</span><span data-i18n="mz.c4.x" class="card-text">Dead ends, junctions and the solve path are coloured. Counts update live.</span></li>
-          </ul>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">|V| = N^2 = 21^2 = 441</div><p class="tex-say">Number of cells, one vertex each.</p></div>
+            <div class="tex-row"><div class="tex">|E| = 2N(N - 1) = 2 \cdot 21 \cdot 20 = 840</div><p class="tex-say">Number of possible passages. Each row has N − 1 horizontal gaps and each column N − 1 vertical gaps, for N rows and N columns.</p></div>
+          </div>
+          <p class="leading-relaxed text-gray-300">
+            Two extra exits are placed on the outer boundary, one for the entrance and one for the exit.
+            The solver looks for a path between them.
+          </p>
         </section>
 
-        <!-- 02 GRAPH -->
+        <!-- 02 -->
         <section id="m2" class="space-y-6">
           <div>
-            <p data-i18n="mz.l2" class="step-label">Step 02</p>
-            <h2 data-i18n="mz.s2.h" class="mt-2 text-3xl font-semibold">Graph: cells and passages</h2>
-            <p data-i18n="mz.s2.p" class="mt-3 leading-relaxed text-gray-300">
-              The grid has <code>V = N²</code> cells. Each interior wall between two neighbours is a
-              potential edge. Opening it adds the edge; a closed wall is an absent edge. A cell's
-              degree counts its open sides: 1 is a dead end, 2 a corridor, 3 or 4 a junction.
+            <p class="step-label">Step 02</p>
+            <h2 class="mt-2 text-3xl font-semibold">Random edge order</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              All 840 edges are shuffled once. The shuffle defines the order in which passages are considered.
+              Random order is what makes each maze different. The exact way to shuffle is Fisher–Yates, which gives
+              every order the same probability. The code uses a sort with a random comparator, which is a quick
+              approximation. It biases the odds of some mazes slightly, but every result is still a valid maze.
             </p>
           </div>
-          <div class="tex-grid">
-            <div class="tex-row"><div class="tex">G = (V, E), \quad |V| = N^2, \quad \deg(v) = \#\{\text{open sides of } v\}</div><p class="tex-say" data-i18n="mz.say.1"></p></div>
-          </div>
-          <pre><code class="language-javascript">const degree = (i) =&gt; {
-  let d = 0
-  if (cx(i) &lt; N - 1 &amp;&amp; open[2 * i]) d++          // right
-  if (cx(i) &gt; 0 &amp;&amp; open[2 * (i - 1)]) d++        // left
-  if (cy(i) &lt; N - 1 &amp;&amp; open[2 * i + 1]) d++      // below
-  if (cy(i) &gt; 0 &amp;&amp; open[2 * (i - N) + 1]) d++    // above
-  return d
-}</code></pre>
         </section>
 
-        <!-- 03 SPANNING TREE -->
+        <!-- 03 -->
         <section id="m3" class="space-y-6">
           <div>
-            <p data-i18n="mz.l3" class="step-label">Step 03</p>
-            <h2 data-i18n="mz.s3.h" class="mt-2 text-3xl font-semibold">Kruskal: grow a spanning tree</h2>
-            <p data-i18n="mz.s3.p" class="mt-3 leading-relaxed text-gray-300">
-              Shuffle every candidate edge. Walk the list: an edge joins two cells that are in different
-              components, so it is kept; an edge inside one component would close a cycle, so it is
-              rejected. Union-find tells the components apart in near-constant time. The result is a
-              spanning tree: connected, with exactly <code>V − 1</code> edges and no cycles, so there is one
-              path between any two cells.
+            <p class="step-label">Step 03</p>
+            <h2 class="mt-2 text-3xl font-semibold">Kruskal's algorithm: grow a spanning tree</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              A spanning tree is a set of edges that connects every vertex with no cycles. It always has exactly
+              <code>|V| − 1</code> edges. Kruskal's algorithm (1956) builds one: take the edges in order and keep an
+              edge if it joins two different components. If both ends are already connected, the edge would create a
+              cycle, so it is rejected. With random edge order, the tree that comes out is a random maze with no loops
+              and exactly one path between any two cells.
             </p>
           </div>
           <div class="tex-grid">
-            <div class="tex-row"><div class="tex">|E_{\text{tree}}| = V - 1, \qquad \text{one path between any two cells}</div><p class="tex-say" data-i18n="mz.say.2"></p></div>
+            <div class="tex-row"><div class="tex">\text{keep } e = (a,b) \iff \mathrm{find}(a) \ne \mathrm{find}(b)</div><p class="tex-say">Kruskal's acceptance test. find returns the root of the component containing a cell. Different roots mean the two cells are not yet connected, so the edge is safe to add.</p></div>
+            <div class="tex-row"><div class="tex">|E_{\text{tree}}| = |V| - 1 = 440</div><p class="tex-say">Edges kept in the spanning tree of the 21 × 21 grid. The remaining 840 − 440 = 400 edges are rejected or added later as loops.</p></div>
           </div>
-          <pre><code class="language-javascript">for (const [a, b, pid] of shuffled(edges)) {
+          <pre><code class="language-javascript">for (let s = 0; s &lt; 8 &amp;&amp; next &lt; edges.length; s++) {
+  const [a, b, pid] = edges[next++]
   const ra = find(a), rb = find(b)
-  if (ra !== rb) { parent[ra] = rb; open[pid] = 1 }   // joins two trees: keep
-}
-// find() with path halving: parent[a] = parent[parent[a]]</code></pre>
-        </section>
-
-        <!-- 04 CYCLES -->
-        <section id="m4" class="space-y-6">
-          <div>
-            <p data-i18n="mz.l4" class="step-label">Step 04</p>
-            <h2 data-i18n="mz.s4.h" class="mt-2 text-3xl font-semibold">Cycles: loops on purpose</h2>
-            <p data-i18n="mz.s4.p" class="mt-3 leading-relaxed text-gray-300">
-              A pure tree is a perfect maze with one route. Rejected edges are kept with a small probability,
-              so some cycles survive. Each kept loop adds exactly one independent cycle. The cycle count is
-              the cyclomatic number: edges minus nodes plus components.
-            </p>
-          </div>
-          <div class="tex-grid">
-            <div class="tex-row"><div class="tex">\text{cycles} = |E| - |V| + c, \qquad c = 1 \text{ (connected)}</div><p class="tex-say" data-i18n="mz.say.3"></p></div>
-          </div>
-          <pre><code class="language-javascript">else if (Math.random() &lt; LOOP_P) { open[pid] = 1; loops++ }   // keep a cycle
-const cycles = Math.max(0, e - (V - 1))                    // E - (V - 1) for a connected graph</code></pre>
-        </section>
-
-        <!-- 05 SOLVE -->
-        <section id="m5" class="space-y-6">
-          <div>
-            <p data-i18n="mz.l5" class="step-label">Step 05</p>
-            <h2 data-i18n="mz.s5.h" class="mt-2 text-3xl font-semibold">Solve: breadth-first search</h2>
-            <p data-i18n="mz.s5.p" class="mt-3 leading-relaxed text-gray-300">
-              Breadth-first search expands cells in rings of equal distance from the entrance. The first
-              time it reaches the exit, the parent links trace back the shortest path. On the homepage the
-              path is then animated, and the off-path points fade slowly so the route stands out.
-            </p>
-          </div>
-          <div class="tex-grid">
-            <div class="tex-row"><div class="tex">O(|V| + |E|) \quad \text{time}, \qquad \text{shortest path in an unweighted graph}</div><p class="tex-say" data-i18n="mz.say.4"></p></div>
-          </div>
-          <pre><code class="language-javascript">const q = [entry], prev = new Int32Array(V).fill(-1)
-for (let qi = 0; qi &lt; q.length; qi++) {
-  const c = q[qi]
-  if (c === exit) break
-  for (const n of neighbours(c)) if (!seen[n]) { seen[n] = 1; prev[n] = c; q.push(n) }
+  if (ra !== rb) { parent[ra] = rb; open[pid] = 1 }          // join two trees
+  else if (Math.random() &lt; loopP()) { open[pid] = 1; loops++ } // rejected: maybe keep as a loop
 }</code></pre>
-        </section>
-
-        <!-- 06 ENTRANCE -->
-        <section id="m6" class="space-y-6">
-          <div>
-            <p data-i18n="mz.l6" class="step-label">Step 06</p>
-            <h2 data-i18n="mz.s6.h" class="mt-2 text-3xl font-semibold">Entrance and exit</h2>
-            <p data-i18n="mz.s6.p" class="mt-3 leading-relaxed text-gray-300">
-              The outer boundary is a closed wall except at two random perimeter gaps, in different cells.
-              The entrance is drawn cyan and the exit amber. The gaps are drawn in the same pass as the
-              walls, so they stay visible while the maze builds.
-            </p>
-          </div>
-          <pre><code class="language-javascript">const a = perim[random()], b = perim[random()]    // two perimeter sides
-while (b[0] === a[0]) b = perim[random()]        // different cells
-gaps = { [a[1] + a[0]]: "in", [b[1] + b[0]]: "out" }</code></pre>
-        </section>
-
-        <!-- 07 DEPLOY -->
-        <section id="m7" class="space-y-6">
-          <div>
-            <p data-i18n="mz.l7" class="step-label">Step 07</p>
-            <h2 data-i18n="mz.s7.h" class="mt-2 text-3xl font-semibold">Deploy</h2>
-            <p data-i18n="mz.s7.p" class="mt-3 leading-relaxed text-gray-300">
-              Seven projects, one build. The homepage stage is fixed and the scroll mix moves between them.
-              Each project links to its own build log:
-              <a href="docs.html" class="text-[var(--accent2)] hover:text-white">the sphere</a>,
-              <a href="docs-torus.html" class="text-[var(--accent2)] hover:text-white">the torus</a>,
-              <a href="docs-creatures.html" class="text-[var(--accent2)] hover:text-white">the colony</a>,
-              <a href="docs-life.html" class="text-[var(--accent2)] hover:text-white">the game of life</a>,
-              <a href="docs-flock.html" class="text-[var(--accent2)] hover:text-white">the flock</a>,
-              <a href="docs-rd.html" class="text-[var(--accent2)] hover:text-white">the reaction</a>, and this page.
-            </p>
-          </div>
-        </section>
-
-        <!-- INTERACTIVE -->
-        <section id="m8" class="space-y-6">
-          <div>
-            <p data-i18n="mz.l8" class="step-label">Interactive</p>
-            <h2 data-i18n="mz.s8.h" class="mt-2 text-3xl font-semibold">Try it: build and solve</h2>
-            <p data-i18n="mz.s8.p" class="mt-3 leading-relaxed text-gray-300">
-              The demo runs the same steps on a 21 by 21 grid. Watch Kruskal open walls, then BFS trace the
-              path. Dead ends are red, junctions amber. Raise the loop chance to see more cycles.
-            </p>
-          </div>
           <figure class="demo">
-            <div class="demo-head"><span data-i18n="mz.d.h1">Interactive · maze</span><span data-i18n="mz.d.h2">Kruskal + BFS</span></div>
+            <div class="demo-head"><span>Interactive · maze</span><span>build, then solve</span></div>
             <canvas id="mz-demo" class="demo-canvas"></canvas>
           </figure>
           <div class="grid gap-4 md:grid-cols-2">
             <label class="flex flex-col gap-2 text-sm text-gray-300">
-              <span data-i18n="mz.d.loop">Loop chance</span>
+              <span>Loop chance</span>
               <input id="mz-loop" type="range" min="0" max="0.2" step="0.01" value="0.03" class="w-full" />
             </label>
             <div class="flex flex-wrap items-end gap-3">
-              <button id="mz-new" type="button" class="lang-btn" data-i18n="mz.d.new">New maze</button>
-              <button id="mz-solve" type="button" class="lang-btn" data-i18n="mz.d.solve">Solve now</button>
+              <button id="mz-new" type="button" class="lang-btn">New maze</button>
+              <button id="mz-solve" type="button" class="lang-btn">Solve now</button>
             </div>
           </div>
           <p id="mz-readout" class="text-sm text-gray-400 font-mono"></p>
+          <p class="leading-relaxed text-gray-300">
+            The build runs eight edges per frame, so the growth is visible. Kruskal's algorithm is a minimum spanning
+            tree algorithm when the edges carry weights. Here every weight is equal, so the random shuffle replaces
+            the sort by weight, and the output is a random spanning tree.
+          </p>
+        </section>
+
+        <!-- 04 -->
+        <section id="m4" class="space-y-6">
+          <div>
+            <p class="step-label">Step 04</p>
+            <h2 class="mt-2 text-3xl font-semibold">Union-find: testing connectivity fast</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              The test <code>find(a) ≠ find(b)</code> must be fast, because it runs for every edge. Union-find (disjoint-set)
+              keeps a parent pointer per cell. A cell is a root when it is its own parent. <code>find</code> walks up to the root,
+              and <code>union</code> attaches one root under another. Path halving makes each lookup shorter the next time.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\alpha(n) = \min\{k : A(k, k) \ge n\}\ \text{(inverse Ackermann)}</div><p class="tex-say">Inverse Ackermann function. It grows so slowly that it is at most 4 for any input smaller than the number of atoms in the universe. With union by rank and path compression, each operation costs O(α(n)) amortised.</p></div>
+          </div>
+          <pre><code class="language-javascript">const find = (a) => {
+  while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a] } // path halving
+  return a
+}</code></pre>
+          <p class="leading-relaxed text-gray-300">
+            The code joins without union by rank, so the bound is weaker in theory, but path halving alone keeps the
+            trees shallow in practice. For a 21 × 21 maze the difference is invisible.
+          </p>
+        </section>
+
+        <!-- 05 -->
+        <section id="m5" class="space-y-6">
+          <div>
+            <p class="step-label">Step 05</p>
+            <h2 class="mt-2 text-3xl font-semibold">Loops and the cycle count</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              A perfect maze has no loops, which makes it easy but dull: every route is a dead end somewhere.
+              The loop chance adds some cycles. When an edge would close a cycle, it is kept with probability
+              <code>p</code> (default 0.03). The number of cycles in a connected graph is the number of edges minus
+              the number of vertices plus one. That is the cyclomatic number, the count of independent loops.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">\beta_1 = |E_{\text{open}}| - |V| + 1</div><p class="tex-say">Cyclomatic number of the maze: the number of independent cycles. It is the readout labelled "cycles" on the demo. It is zero for a perfect maze.</p></div>
+            <div class="tex-row"><div class="tex">\mathbb{E}[\text{loops}] = p \cdot \big(|E| - (|V| - 1)\big) = 0.03 \cdot (840 - 440) = 12</div><p class="tex-say">Expected number of loops. Each edge that Kruskal rejects is kept with probability p. The expected count is p times the number of rejected edges, which is exact by linearity of expectation.</p></div>
+          </div>
+          <p class="leading-relaxed text-gray-300">
+            Loops are why the solver needs a shortest-path search instead of a simple walk. A wall-follower (keep one hand
+            on the wall) fails on mazes with loops that are not attached to the outer wall.
+          </p>
+        </section>
+
+        <!-- 06 -->
+        <section id="m6" class="space-y-6">
+          <div>
+            <p class="step-label">Step 06</p>
+            <h2 class="mt-2 text-3xl font-semibold">Solving with breadth-first search</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Breadth-first search (BFS) explores the graph in rings: first the entrance, then all cells one step away,
+              then all cells two steps away, and so on. Because every passage costs one step, the first time BFS reaches
+              the exit it has found a shortest path. A parent pointer per cell lets the path be read back from the exit.
+            </p>
+          </div>
+          <div class="tex-grid">
+            <div class="tex-row"><div class="tex">d(s) = \min\{\,\text{number of passages on a route from entrance to } s\,\}</div><p class="tex-say">Distance from the entrance. BFS computes this for every cell in one pass, in time proportional to |V| + |E|.</p></div>
+            <div class="tex-row"><div class="tex">T_{\text{BFS}} = O(|V| + |E|) = O(441 + 840)</div><p class="tex-say">Each cell is queued once and each passage is looked at at most twice. For this maze that is about 1 300 steps, instant on any device.</p></div>
+          </div>
+          <pre><code class="language-javascript">const prev = new Int32Array(V).fill(-1)
+const q = [entry]; seen[entry] = 1
+for (let qi = 0; qi &lt; q.length; qi++) {
+  const c = q[qi]
+  if (c === exit) break
+  for (const n of neighbours(c)) if (!seen[n]) { seen[n] = 1; prev[n] = c; q.push(n) }
+}
+for (let c = exit; c !== -1; c = prev[c]) path.push(c)  // read back, then reverse</code></pre>
+          <p class="leading-relaxed text-gray-300">
+            In a perfect maze the path is unique, because a tree has exactly one route between two vertices. With loops,
+            there can be several routes. BFS gives the shortest one.
+          </p>
+        </section>
+
+        <!-- 07 -->
+        <section id="m7" class="space-y-6">
+          <div>
+            <p class="step-label">Step 07</p>
+            <h2 class="mt-2 text-3xl font-semibold">Entrance and exit</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              The entrance and exit are chosen from the perimeter cells. Most perimeter cells have one outer side (corners have two),
+              so the entrance is a cell with a gap in its outer wall. The gap is drawn only at the chosen cell, and the rest of
+              the frame stays closed. The two picks are drawn distinct: the code rejects a second pick that lands on the
+              same cell.
+            </p>
+          </div>
+        </section>
+
+        <!-- 08 -->
+        <section id="m8" class="space-y-6">
+          <div>
+            <p class="step-label">Step 08</p>
+            <h2 class="mt-2 text-3xl font-semibold">Where these algorithms are used for real</h2>
+            <p class="mt-3 leading-relaxed text-gray-300">
+              Minimum spanning trees, union-find and breadth-first search are among the most used algorithms in computing.
+              The maze uses them on a grid, but the same code solves much bigger problems.
+            </p>
+          </div>
+          <ul class="grid gap-3 md:grid-cols-2">
+            <li class="card"><span class="card-title">Network and cable design</span><span class="card-text">A minimum spanning tree connects every town, office or sensor with the least total cable. Kruskal (1956) and Prim (1957) are the two classic methods. Utilities and telecom planners use them to lay out networks before adding redundancy.</span></li>
+            <li class="card"><span class="card-title">Clustering and image segmentation</span><span class="card-text">Single-linkage clustering is Kruskal stopped early: cut the k − 1 heaviest edges of the tree to get k clusters. Felzenszwalb and Huttenlocher (2004) used the same graph idea to split images into regions for computer vision.</span></li>
+            <li class="card"><span class="card-title">Connected components in images and chips</span><span class="card-text">Union-find labels connected regions in a binary image in one pass. It runs in every camera pipeline that finds blobs, and in chip design tools that check whether two nets are electrically connected.</span></li>
+            <li class="card"><span class="card-title">Routing on the internet and maps</span><span class="card-text">BFS is the unweighted case of shortest-path routing. Real routers and navigation systems use Dijkstra or A* on weighted graphs, where each road or link has a cost. The step count here becomes travel time or latency.</span></li>
+          </ul>
         </section>
 
       </article>
