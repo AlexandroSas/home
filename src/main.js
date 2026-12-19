@@ -3187,7 +3187,7 @@ projActions.append(docsLink, playBtn)
 const projStats = document.createElement('div')
 projStats.id = 'proj-stats'
 projStats.className = 'proj-stats-slot'
-infoBodyEl.append(projActions, projStats)
+infoBodyEl.append(projStats, projActions)
 playBtn.addEventListener('click', () => fxToggle && fxToggle.click())
 
 // Settings groups, one per project that had none. Each group is a carousel card set (max 3 per card).

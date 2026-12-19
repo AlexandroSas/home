@@ -1059,6 +1059,8 @@ html::-webkit-scrollbar { display: none; }
 @media (prefers-reduced-motion: reduce) { .roll { animation: none; } }
 .proj-stats-slot { margin-top: 1rem; }
 .proj-stats-slot.is-empty { display: none; }
+/* Reserve the tallest stats state so the sheet never resizes between phases (maze solving, nonogram). */
+.proj-stats-slot:not(.is-empty) { min-height: 8.5rem; }
 /* The corner toggle is replaced by the project's own Play button (still clicks #fx-toggle). */
 #fx-toggle { display: none !important; }
 @media (max-width: 767px) {
