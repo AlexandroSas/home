@@ -1,6 +1,6 @@
 // Offline cache for the installed app. Network first, cache as fallback.
 // Bump CACHE when the shell changes; old caches are dropped on activate.
-const CACHE = 'coolstuff-v1'
+const CACHE = 'coolstuff-v2'
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png']
 
 self.addEventListener('install', (e) => {
@@ -19,7 +19,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return
   e.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         if (res.ok) {
           const copy = res.clone()

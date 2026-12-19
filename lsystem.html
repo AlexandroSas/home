@@ -18,7 +18,11 @@
           navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()))
           caches.keys().then((ks) => ks.forEach((k) => caches.delete(k)))
         } else {
-          window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'))
+          window.addEventListener('load', () => {
+            // New worker takes over -> reload once, so the page never runs stale code from the old cache.
+            navigator.serviceWorker.addEventListener('controllerchange', () => location.reload())
+            navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((r) => r.update())
+          })
         }
       }
     </script>
