@@ -673,7 +673,7 @@ html::-webkit-scrollbar { display: none; }
     display: flex;
     width: 100%;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     margin-top: 0.6rem;
     padding: 0.55rem 0.9rem;
     border-radius: 9999px;
