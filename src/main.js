@@ -2637,9 +2637,12 @@ const tick = () => {
   mazeCells.scale.setScalar(mzFit)
   // Nonogram: grid plus row clues, centred and fitted to the visible width on narrow screens (desktop stays 1).
   const visW = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect
+  // Farthest (rightmost) clue sits 8px from the right edge; the grid's left edge then lands 8px from the left.
   const ngSpanL = -ngHalf, ngSpanR = ngClueRight + 0.05
-  const ngFit = Math.min(1, (visW * (window.innerWidth - 16) / window.innerWidth) / (ngSpanR - ngSpanL))
-  for (const o of [nonoPoints, nonoLines, nonoClues, nonoActive]) { o.scale.setScalar(ngFit); o.position.x = ngFit < 1 ? -((ngSpanL + ngSpanR) / 2) * ngFit : 0 }
+  const ngPx = visW / window.innerWidth                 // world units per screen px
+  const ngFit = Math.min(1, (visW - 16 * ngPx) / (ngSpanR - ngSpanL))
+  const ngOff = visW / 2 - 8 * ngPx - ngFit * ngSpanR
+  for (const o of [nonoPoints, nonoLines, nonoClues, nonoActive]) { o.scale.setScalar(ngFit); o.position.x = ngFit < 1 ? ngOff : 0 }
   nonoPoints.visible = wN > 0.001
   nonoLines.visible = wN > 0.001
   nonoClues.visible = wN > 0.001
