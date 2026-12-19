@@ -1135,6 +1135,14 @@ mzCellGeo.setAttribute("aSize", new THREE.BufferAttribute(mzCellSize, 1).setUsag
 const mazeCells = new THREE.Points(mzCellGeo, pointMat)
 field.add(mazeCells)
 
+// Project panel stats: status line, labelled tiles, optional progress bar. Used by maze, nonogram, three-body, Rubik.
+const renderHud = (el, status, tiles = [], frac = null) => {
+  if (!el) return
+  el.className = 'proj-hud'
+  el.innerHTML = '<span class="proj-status">' + status + '</span>'
+    + '<div class="proj-tiles">' + tiles.map(([k, v]) => '<div class="proj-tile"><span class="proj-k">' + k + '</span><span class="proj-v">' + v + '</span></div>').join('') + '</div>'
+    + (frac === null ? '' : '<div class="proj-bar"><i style="width:' + (Math.min(1, Math.max(0, frac)) * 100).toFixed(1) + '%"></i></div>')
+}
 const mzHud = document.getElementById('maze-hud')
 let mzPhase = 'build'
 let mzNext = 0                       // next Kruskal edge to consider
@@ -1279,9 +1287,8 @@ const updateMaze = (dt) => {
     let dead = 0, junc = 0
     for (let i = 0; i < MZ_V; i++) { if (mzDeg[i] === 1) dead++; else if (mzDeg[i] >= 3) junc++ }
     const cycles = Math.max(0, e - (MZ_V - 1))
-    mzHud.textContent = mzPhase === 'build'
-      ? `V ${MZ_V} · E ${e}/${mzEdges.length} · cycles ${cycles} · building`
-      : `V ${MZ_V} · E ${e} · cycles ${cycles} · dead ends ${dead} · junctions ${junc} · path ${mzPath.length}`
+    if (mzPhase === 'build') renderHud(mzHud, 'building', [['Vertices', MZ_V], ['Edges', e + '/' + mzEdges.length], ['Cycles', cycles]], e / mzEdges.length)
+    else renderHud(mzHud, 'solving', [['Vertices', MZ_V], ['Edges', e], ['Cycles', cycles], ['Dead ends', dead], ['Junctions', junc], ['Path', mzPath.length]])
   }
 }
 
@@ -1656,11 +1663,10 @@ const updateNono = (dt) => {
   if (ngHud && ngHudT > 0.25) {
     ngHudT = 0
     const linesLeft = Math.max(0, 2 * NG_N - (ngCursor % (2 * NG_N)))
-    const txt = ngPhase === "image" ? "image · " + ngShape
-      : ngPhase === "clues" ? "computing clues · " + ngShape
-      : ngPhase === "solve" ? "solving · lines " + linesLeft + " to go · solved " + determined + "/" + NG_V
-      : "solved · " + ngShape + " · next picture soon"
-    ngHud.textContent = txt
+    if (ngPhase === "solve") renderHud(ngHud, "solving · " + ngShape, [["Lines left", linesLeft], ["Solved", determined + "/" + NG_V]], determined / NG_V)
+    else if (ngPhase === "image") renderHud(ngHud, "image · " + ngShape)
+    else if (ngPhase === "clues") renderHud(ngHud, "computing clues · " + ngShape)
+    else renderHud(ngHud, "solved · " + ngShape, [["Solved", NG_V + "/" + NG_V]], 1)
   }
 }
 
@@ -2048,8 +2054,7 @@ const updateTB = (dt) => {
     if (tbSizeOut) tbSizeOut.textContent = tbCfg.size.toFixed(1) + '×'
     if (tbSpeedOut) tbSpeedOut.textContent = tbCfg.speed.toFixed(2) + '×'
     const drift = Math.abs((tbEnergy(tbS) - tbE0) / tbE0)
-    tbHud.textContent = (tbIsFig ? "figure-eight" : "random start") + " · t " + tbT.toFixed(1)
-      + (tbCfg.paused ? " · paused" : "") + " · energy drift " + drift.toExponential(1)
+    renderHud(tbHud, (tbIsFig ? "figure-eight" : "random start") + (tbCfg.paused ? " · paused" : ""), [["Time t", tbT.toFixed(1)], ["Energy drift", drift.toExponential(1)]])
   }
 }
 
@@ -2254,9 +2259,9 @@ const updateKube = (dt) => {
   kbHudT += dt
   if (kbHudT > 0.25) {
     kbHudT = 0
-    const txt = (isSolved(kbCube) ? "solved" : "scrambled") + " · moves " + kbHistory.length + (kbAnim || kbQueue.length ? " · turning" : "")
-    if (kbStatusEl) kbStatusEl.textContent = txt
-    if (kbHudEl) kbHudEl.textContent = txt
+    const turning = kbAnim || kbQueue.length
+    renderHud(kbHudEl, isSolved(kbCube) ? "solved" : "scrambled", [["Moves", kbHistory.length], ["Turning", turning ? "yes" : "no"]])
+    if (kbStatusEl) kbStatusEl.textContent = ""
   }
 }
 
