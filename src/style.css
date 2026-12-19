@@ -802,3 +802,6 @@ html::-webkit-scrollbar { display: none; }
     color: var(--accent2);
   }
 }
+
+/* Phone: the footer Archive link is in the menu drawer, so it is hidden here. */
+@media (max-width: 767px) { .footer-archive { display: none; } }
