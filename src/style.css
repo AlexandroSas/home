@@ -721,3 +721,84 @@ html::-webkit-scrollbar { display: none; }
   #dots { right: 0.6rem; gap: 0.9rem; }
   #dots .dot span { display: none; }
 }
+
+/* ---------- Home: phone menu (left button, side drawer) ---------- */
+.menu-toggle, .menu-drawer, .menu-backdrop { display: none; }
+@media (max-width: 767px) {
+  .menu-toggle {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--accent2);
+    font-size: 0.85rem;
+  }
+  main > header nav[aria-label="Social"] a { width: 1.75rem; height: 1.75rem; }
+  main > header nav[aria-label="Social"] svg { width: 14px; height: 14px; }
+  main > header { gap: 0.4rem; }
+  .menu-backdrop.is-open { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, 0.5); }
+  .menu-drawer {
+    display: block;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 60;
+    width: min(18rem, 84vw);
+    padding: 1.25rem 1.25rem 2rem;
+    overflow-y: auto;
+    background: rgba(8, 8, 14, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+    transform: translateX(-104%);
+    transition: transform 0.3s ease;
+    pointer-events: auto;
+  }
+  .menu-drawer.is-open { transform: none; }
+  .menu-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; }
+  .menu-close {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: transparent;
+    color: #e5e7eb;
+    font-size: 1.4rem;
+    line-height: 1;
+  }
+  .menu-sec {
+    margin: 1.5rem 0 0.6rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .menu-selects .header-selects { flex-direction: column; align-items: stretch; width: 100%; gap: 0.6rem; }
+  .menu-selects select { width: 100%; }
+  .menu-projects { list-style: none; margin: 0; padding: 0; }
+  .menu-projects button {
+    width: 100%;
+    padding: 0.7rem 0.25rem;
+    text-align: left;
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #d1d5db;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .menu-projects button:hover { color: #fff; }
+  .menu-link {
+    display: block;
+    margin-top: 1.5rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+}

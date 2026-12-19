@@ -30,6 +30,7 @@
     <!-- STAGE: fixed over the canvas. Scroll switches project. -->
     <main class="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-6 md:p-10">
       <header class="flex items-start justify-between">
+        <button id="menu-toggle" type="button" class="menu-toggle pointer-events-auto" aria-expanded="false" aria-controls="menu-drawer" data-i18n-aria="menu.open"><span aria-hidden="true">☰</span></button>
         <div class="pointer-events-auto flex items-center gap-4">
           <p class="brand-word text-xs tracking-[0.3em] uppercase text-gray-400">Portfolio</p>
           <nav aria-label="Social" class="flex items-center gap-2">
@@ -176,6 +177,20 @@
         <a href="archive.html" data-i18n="nav.archive" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">Archive</a>
       </footer>
     </main>
+
+    <!-- Phone menu: theme, colour vision, projects and archive. Opened by #menu-toggle. -->
+    <div id="menu-backdrop" class="menu-backdrop" hidden></div>
+    <aside id="menu-drawer" class="menu-drawer" aria-label="Menu">
+      <div class="menu-head">
+        <p class="text-xs tracking-[0.3em] uppercase text-gray-400">Cool Stuff</p>
+        <button id="menu-close" type="button" class="menu-close" data-i18n-aria="menu.close" aria-label="Close menu">×</button>
+      </div>
+      <p class="menu-sec" data-i18n="menu.look">Look</p>
+      <div class="menu-selects"></div>
+      <p class="menu-sec" data-i18n="menu.projects">Projects</p>
+      <ul class="menu-projects"></ul>
+      <a href="archive.html" class="menu-link" data-i18n="nav.archive">Archive</a>
+    </aside>
 
     <a id="solo-back" href="archive.html" data-i18n="solo.back" class="fixed left-6 top-6 z-30 text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Archive</a>
     <p id="hud" class="fixed left-6 top-16 z-30 text-sm text-gray-400 font-mono">Gen 0</p>

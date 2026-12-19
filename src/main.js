@@ -2846,3 +2846,46 @@ i18n.apply()
     infoBtn.setAttribute('aria-expanded', String(open))
   })
 }
+
+// Phone menu: left button opens a drawer with theme, colour vision, projects and archive.
+// On phone the theme/colour selects move into the drawer; on desktop they go back to the header.
+{
+  const drawer = document.getElementById('menu-drawer')
+  const backdrop = document.getElementById('menu-backdrop')
+  const openBtn = document.getElementById('menu-toggle')
+  const closeBtn = document.getElementById('menu-close')
+  const sels = document.querySelector('.header-selects')
+  const slot = document.querySelector('.menu-selects')
+  const headerRight = document.querySelector('main > header > div:last-child')
+  const lang = document.getElementById('lang-toggle')
+  const mq = window.matchMedia('(max-width: 767px)')
+  const placeSelects = () => {
+    if (mq.matches) slot.append(sels)
+    else headerRight.insertBefore(sels, lang)
+  }
+  placeSelects()
+  mq.addEventListener('change', placeSelects)
+
+  const setOpen = (open) => {
+    drawer.classList.toggle('is-open', open)
+    backdrop.classList.toggle('is-open', open)
+    openBtn.setAttribute('aria-expanded', String(open))
+  }
+  openBtn.addEventListener('click', () => setOpen(true))
+  closeBtn.addEventListener('click', () => setOpen(false))
+  backdrop.addEventListener('click', () => setOpen(false))
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false) })
+
+  // Project list reuses the side dots: clicking an entry clicks its dot, then closes the menu.
+  const list = drawer.querySelector('.menu-projects')
+  document.querySelectorAll('#dots button').forEach((dot) => {
+    const li = document.createElement('li')
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.innerHTML = dot.querySelector('span').outerHTML
+    b.addEventListener('click', () => { dot.click(); setOpen(false) })
+    li.append(b)
+    list.append(li)
+  })
+  i18n.apply()
+}
