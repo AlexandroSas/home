@@ -844,7 +844,7 @@ html::-webkit-scrollbar { display: none; }
 /* Phone: bottom sheet tighter; in effects mode the same sheet shows the Effects controls. */
 @media (max-width: 767px) {
   .info-panel { bottom: 0; padding: 1.5rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom)); }
-  .info-body > div.relative { min-height: 7.5rem; }
+  .info-body > div.relative { min-height: 8.5rem; }
   .info-panel.fx-mode { max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; }
   .info-panel.fx-mode .info-body,
   .info-panel.fx-mode .info-toggle,
@@ -1018,7 +1018,34 @@ html::-webkit-scrollbar { display: none; }
   .info-panel.is-open { bottom: 0; }
 }
 
-/* Phone: copy blocks that carry a stats panel (maze, nonogram, three-body, Rubik) reserve room for it. */
+
+/* Project panel: one shared action row and one stats slot for every project.
+   Source stat panels stay hidden; the slot mirrors the active project's stats. */
+#maze-hud, #nono-hud, #tb-hud, #kb-hud { display: none; }
+.proj-actions { display: flex; align-items: center; gap: 1.25rem; margin-top: 1rem; flex-wrap: wrap; }
+.proj-link {
+  font-size: 0.75rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--accent2);
+}
+.proj-link:hover { color: #fff; }
+.proj-play {
+  border-radius: 9999px;
+  border: 1px solid rgb(var(--accent2-rgb) / 0.55);
+  background: rgba(0, 0, 0, 0.3);
+  padding: 0.4rem 0.9rem;
+  font-size: 0.66rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent2);
+  cursor: pointer;
+}
+.proj-play:hover { background: rgb(var(--accent2-rgb) / 0.14); color: #fff; }
+.proj-stats-slot { margin-top: 1rem; }
+.proj-stats-slot.is-empty { display: none; }
+/* The corner toggle is replaced by the project's own Play button (still clicks #fx-toggle). */
+#fx-toggle { display: none !important; }
 @media (max-width: 767px) {
-  .info-body > div.relative:has(.proj-hud) { min-height: 12rem; }
+  .info-panel.fx-mode #proj-actions, .info-panel.fx-mode #proj-stats { display: none; }
 }

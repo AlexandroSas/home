@@ -602,12 +602,14 @@ const dotIdx = (m) => Math.round(m)
 const PROJ_KEYS = ['proj.sphere', 'proj.torus', 'proj.life', 'proj.flock', 'proj.reaction', 'proj.maze', 'proj.nonogram', 'proj.fourier', 'proj.threebody', 'proj.rubik']
 const titleEl = document.querySelector('#proj-title')
 let titleIdx = -1
+let projUI = null                       // project panel sync, set at the end of this file
 const setTitle = (idx) => {
   if (!titleEl || idx === titleIdx) return
   titleIdx = idx
   window.dispatchEvent(new Event('project-change'))
   titleEl.dataset.i18n = PROJ_KEYS[idx]
   titleEl.textContent = i18n.t(PROJ_KEYS[idx])
+  if (projUI) projUI.number()
 }
 
 // Copy and dots follow the three weights, so text crossfades with the points.
@@ -853,6 +855,8 @@ const flockMesh = new THREE.Mesh(flockGeo, new THREE.MeshBasicMaterial({ vertexC
 field.add(flockMesh)
 
 let flockKick = false
+let flockSpeed = 1                      // play settings: time scale
+let flockBaseL = 0.14, flockBaseW = 0.053
 window.addEventListener('pointerdown', (e) => {
   if (e.target.closest && e.target.closest('#fx, #dots, #cells, #win, #tb-ui, #kb-ui, a, button, select, input')) return
   flockKick = true
@@ -932,10 +936,10 @@ const flockStep = (dt) => {
 }
 
 // Triangles: tip ahead, base behind, oriented by heading.
-const FLOCK_L = 0.14
-const FLOCK_W = 0.053
+let FLOCK_L = 0.14
+let FLOCK_W = 0.053
 const updateFlock = (dt) => {
-  if (wF > 0.001) flockStep(dt)
+  if (wF > 0.001) flockStep(dt * flockSpeed)
   for (let i = 0; i < FLOCK_N; i++) {
     const x = flockX[i]
     const y = flockY[i]
@@ -964,8 +968,8 @@ const RD_EXT = 5.4
 const RD_CELL = (2 * RD_EXT) / RD_N
 const RD_DU = 0.16                     // diffusion of U
 const RD_DV = 0.08                     // diffusion of V
-const RD_K = 0.06                      // kill rate
-const RD_STEPS = 4                     // simulation steps per frame
+let RD_K = 0.06                      // kill rate
+let RD_STEPS = 4                     // simulation steps per frame
 let rdU = new Float32Array(RD_N * RD_N)
 let rdV = new Float32Array(RD_N * RD_N)
 let rdU2 = new Float32Array(RD_N * RD_N)
@@ -1079,9 +1083,9 @@ const updateRD = (dt) => {
 // a few loops are kept, BFS solves it. Cells are nodes, open passages are edges. ----------
 const MZ_N = 26
 const MZ_CELL = 0.25                 // smaller maze, leaves vertical padding
-const MZ_LOOP_P = 0.03               // chance that a rejected edge is kept as a loop (a cycle)
+let MZ_LOOP_P = 0.03               // chance that a rejected edge is kept as a loop (a cycle)
 const MZ_EDGES_PER_FRAME = 5         // Kruskal steps per frame while building
-const MZ_PATH_SPEED = 22             // cells per second while solving
+let MZ_PATH_SPEED = 22             // cells per second while solving
 const MZ_V = MZ_N * MZ_N
 const mzCx = (i) => i % MZ_N
 const mzCy = (i) => (i / MZ_N) | 0
@@ -1297,7 +1301,7 @@ const NG_N = 17
 const NG_SP = 0.27                     // spacing between cell centres
 const NG_OX = 0                        // grid centred; row clues sit to its right
 const NG_SHAPE_S = 0.82                // shapes use 82% of the grid: a margin around the image
-const NG_LINE_TIME = 0.4               // seconds per solver line, so the steps can be followed
+let NG_LINE_TIME = 0.4               // seconds per solver line, so the steps can be followed
 const NG_V = NG_N * NG_N
 const NG_T_IMAGE = 3.0                 // seconds showing the picture
 const NG_T_CLUES = 1.6                 // seconds the picture turns into clues
@@ -1744,6 +1748,8 @@ const foTrace = new THREE.Points(foTraceGeo, pointMat)
 field.add(foTrace)
 
 let foT = 0                            // time along the loop
+let foSpeed = 0.5                      // play settings
+let foRingAlpha = 0.18
 let foI = 0                            // trace write index
 
 // Epicycles: each circle starts where the previous one ends. The last tip is the path.
@@ -1764,7 +1770,7 @@ const foStep = (v) => (v >= 0 ? '' : '\u2212') + Math.abs(v).toFixed(2)
 
 const updateFourier = (dt) => {
   if (wG <= 0.001) { foFormulaEl.style.opacity = '0'; return }
-  foT += dt * 0.5
+  foT += dt * foSpeed
   const hue = hueOf(0.6)
   let x = 0, y = 0
   foJointPos[0] = 0; foJointPos[1] = 0; foJointPos[2] = 0.02
@@ -1795,7 +1801,7 @@ const updateFourier = (dt) => {
   foLineGeo.attributes.position.needsUpdate = true
   foRingGeo.attributes.position.needsUpdate = true
   foRingGeo.setDrawRange(0, FO_M * FO_SEG * 2)
-  foRings.material.opacity = 0.18 * wG
+  foRings.material.opacity = foRingAlpha * wG
   tmp.setHSL(hue, palette.sat, 0.7)
   for (let j = 0; j <= FO_M; j++) {
     const k = j === 0 || j === FO_M ? 1.0 : 0.55       // origin and tip brighter
@@ -2304,6 +2310,7 @@ const syncFxPanel = (mode) => {
     if (el.id === "tb-ui") el.hidden = mode !== "tb"
     else if (el.id === "kb-ui") el.hidden = mode !== "kb"
     else if (el.classList.contains("fx-head")) el.hidden = false
+    else if (el.id.startsWith("ps-")) el.hidden = el.id !== "ps-" + mode
     else el.hidden = mode !== "fx"
   }
 }
@@ -2394,11 +2401,11 @@ const updateCells = (t) => {
   cellsEl.style.visibility = wC < 0.02 ? "hidden" : "visible"
   cellsEl.style.pointerEvents = wC > 0.5 ? "auto" : "none"
   // Bottom-right panel: visible on projects 01-03 (Effects) and 10 (three-body settings).
-  const fxW = Math.max(wS, wT, wC, wB, wK)
+  const fxW = Math.max(wS, wT, wL, wF, wR, wM, wN, wG, wB, wK)
   fxEl.style.opacity = String(fxW)
   fxEl.style.visibility = fxW < 0.02 ? "hidden" : "visible"
   fxEl.style.pointerEvents = fxW > 0.5 ? "auto" : "none"
-  syncFxPanel(wB > 0.5 ? "tb" : wK > 0.5 ? "kb" : "fx")
+  syncFxPanel(fxModeNow())
   cellsBody.hidden = !cellsOpen
   cellsToggle.setAttribute("aria-expanded", String(cellsOpen))
   cellsGen.textContent = String(census(world).gen)
@@ -2658,6 +2665,7 @@ const tick = () => {
   updateMaze(dt)
   updateNono(dt)
   updateFourier(dt)
+  if (projUI) projUI.sync(performance.now())
   updateTB(dt)
   updateKube(dt)
   // Hidden projects must not draw: a zero point size can still rasterise as a 1 px dot on some GPUs.
@@ -2942,7 +2950,7 @@ const CARD = 3
 let fxCar = null
 const buildCarousel = () => {
   if (fxCar) return
-  const active = fxPanelMode === 'kb' ? document.getElementById('kb-ui') : fxPanelMode === 'tb' ? document.getElementById('tb-ui') : panel
+  const active = fxPanelMode === 'kb' ? document.getElementById('kb-ui') : fxPanelMode === 'tb' ? document.getElementById('tb-ui') : fxPanelMode !== 'fx' ? document.getElementById('ps-' + fxPanelMode) : panel
   const items = [...active.children].filter((el) => !el.classList.contains('fx-head') && el.id !== 'kb-ui' && el.id !== 'tb-ui' && !el.hidden)
   if (!items.length) return
   const wrap = document.createElement('div')
@@ -2997,8 +3005,11 @@ const teardownCarousel = () => {
   wrap.remove()
   fxCar = null
 }
+// Which controls belong to the project on screen.
+function fxModeNow() { return wB > 0.5 ? 'tb' : wK > 0.5 ? 'kb' : wF > 0.5 ? 'flock' : wR > 0.5 ? 'rd' : wM > 0.5 ? 'mz' : wN > 0.5 ? 'ng' : wG > 0.5 ? 'fo' : 'fx' }
 const syncSheet = () => {
   const fxOpen = !panel.hidden && phoneMq.matches
+  if (fxOpen) { syncFxPanel(fxModeNow()); teardownCarousel() }
   sheetEl.classList.toggle('fx-mode', fxOpen)
   if (fxOpen) sheetEl.classList.add('is-open')
   else sheetEl.classList.remove('is-open')
@@ -3092,3 +3103,117 @@ i18n.apply()
   })
   i18n.apply()
 }
+
+// ---------- Project panel: numbering, shared actions, stats, play settings ----------
+// Numbers come from one place: the order of the dots, which is the order of the projects.
+const pad2 = (n) => String(n).padStart(2, '0')
+const stripNum = (s) => s.replace(/^\s*\d{1,2}\s*[·.]?\s*/, '')
+const DOCS_PAGE = ['docs.html', 'docs-torus.html', 'docs-life.html', 'docs-flock.html', 'docs-rd.html', 'docs-maze.html', 'docs-nono.html', 'docs-fourier.html', 'docs-threebody.html', 'docs-rubik.html']
+let projUIReady = false
+const numberAll = () => {
+  if (!projUIReady) return
+  dots.forEach((b, i) => {
+    const sp = b.querySelector('span')
+    if (!sp) return
+    sp.textContent = pad2(i + 1) + ' ' + stripNum(sp.textContent)
+    b.setAttribute('aria-label', sp.textContent)
+  })
+  copies.forEach((c, i) => {
+    const k = c && c.querySelector('.copy-kicker')
+    if (k) k.textContent = pad2(i + 1) + ' · ' + stripNum(k.textContent)
+  })
+  if (titleEl && titleIdx >= 0) titleEl.textContent = pad2(titleIdx + 1) + ' · ' + stripNum(titleEl.textContent)
+}
+// Every i18n.apply re-writes the labels, so renumber right after.
+const i18nApply = i18n.apply.bind(i18n)
+i18n.apply = () => { i18nApply(); numberAll() }
+
+// Shared actions and stats, one copy for every project.
+const infoBodyEl = document.getElementById('info-body')
+document.querySelectorAll('#info-body [id^="copy-"] a').forEach((a) => a.remove())
+const projActions = document.createElement('div')
+projActions.id = 'proj-actions'
+projActions.className = 'proj-actions'
+const docsLink = document.createElement('a')
+docsLink.id = 'proj-docs'
+docsLink.className = 'proj-link'
+docsLink.href = 'docs.html'
+docsLink.dataset.i18n = 'hero.link'
+docsLink.textContent = "How it's built ↓"
+const playBtn = document.createElement('button')
+playBtn.id = 'proj-play'
+playBtn.type = 'button'
+playBtn.className = 'proj-play'
+playBtn.dataset.i18n = 'play.btn'
+playBtn.textContent = 'Play with settings'
+projActions.append(docsLink, playBtn)
+const projStats = document.createElement('div')
+projStats.id = 'proj-stats'
+projStats.className = 'proj-stats-slot'
+infoBodyEl.append(projActions, projStats)
+playBtn.addEventListener('click', () => fxToggle && fxToggle.click())
+
+// Settings groups, one per project that had none. Each group is a carousel card set (max 3 per card).
+const psGroups = {
+  flock: [
+    ['ps.speed', 0.2, 3, 0.05, 1, (v) => { flockSpeed = v }],
+    ['ps.size', 0.5, 2, 0.05, 1, (v) => { FLOCK_L = flockBaseL * v; FLOCK_W = flockBaseW * v }],
+  ],
+  rd: [
+    ['ps.steps', 1, 8, 1, 4, (v) => { RD_STEPS = v }],
+    ['ps.kill', 0.04, 0.07, 0.001, 0.06, (v) => { RD_K = v }],
+  ],
+  mz: [
+    ['ps.solve', 4, 60, 1, 22, (v) => { MZ_PATH_SPEED = v }],
+    ['ps.loop', 0, 0.2, 0.01, 0.03, (v) => { MZ_LOOP_P = v }],
+  ],
+  ng: [
+    ['ps.line', 0.1, 1, 0.05, 0.4, (v) => { NG_LINE_TIME = v }],
+  ],
+  fo: [
+    ['ps.speed', 0.1, 2, 0.05, 0.5, (v) => { foSpeed = v }],
+    ['ps.circles', 0, 0.5, 0.01, 0.18, (v) => { foRingAlpha = v }],
+  ],
+}
+for (const [key, rows] of Object.entries(psGroups)) {
+  const g = document.createElement('div')
+  g.id = 'ps-' + key
+  g.hidden = true
+  for (const [labelKey, min, max, step, val, set] of rows) {
+    const row = document.createElement('label')
+    row.className = 'fx-row'
+    const name = document.createElement('span')
+    name.dataset.i18n = labelKey
+    const out = document.createElement('output')
+    const input = document.createElement('input')
+    input.type = 'range'
+    input.min = min; input.max = max; input.step = step; input.value = val
+    const show = () => { out.textContent = Number(input.value).toFixed(step < 0.01 ? 3 : step < 1 ? 2 : 0) }
+    input.addEventListener('input', () => { set(parseFloat(input.value)); show() })
+    set(val); show()
+    row.append(name, out, input)
+    g.append(row)
+  }
+  fxBodyEl.append(g)
+}
+
+// Phone: stats of the current project are mirrored into the shared slot (the source panels stay hidden).
+const statSource = [null, null, null, null, null, mzHud, ngHud, null, tbHud, kbHudEl]
+let projShownKey = null
+let projLastT = 0
+const syncProjUI = (now) => {
+  if (!projUIReady || titleIdx < 0) return
+  if (now - projLastT < 200) return
+  projLastT = now
+  docsLink.href = DOCS_PAGE[titleIdx] || 'docs.html'
+  const src = statSource[titleIdx]
+  const html = src ? src.innerHTML : ''
+  const key = titleIdx + '|' + html
+  if (key === projShownKey) return
+  projShownKey = key
+  projStats.innerHTML = html
+  projStats.className = html ? 'proj-stats-slot' : 'proj-stats-slot is-empty'
+}
+projUI = { sync: syncProjUI, number: numberAll }
+projUIReady = true
+numberAll()
