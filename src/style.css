@@ -655,6 +655,13 @@ html::-webkit-scrollbar { display: none; }
 /* Thin project label under the title, follows the scroll. */
 /* The thin label above already names the project, so the per-project kicker is hidden. */
 .copy-kicker { display: none; }
+/* Phone: the "Portfolio" word in the header is hidden to leave room for the icons. */
+@media (max-width: 767px) {
+  .brand-word { display: none; }
+  /* Header: icons on the left, theme and colour selects wrap to a second row on the right. */
+  main > header { flex-wrap: wrap; gap: 0.6rem; }
+  main > header > div:last-child { flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+}
 .info-label {
   margin-top: 0.6rem;
   font-size: 0.75rem;
