@@ -843,8 +843,8 @@ html::-webkit-scrollbar { display: none; }
 
 /* Phone: bottom sheet tighter; in effects mode the same sheet shows the Effects controls. */
 @media (max-width: 767px) {
-  .info-panel { bottom: 0; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
-  .info-body > div.relative { min-height: 10rem; }
+  .info-panel { bottom: 0; padding: 1.5rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom)); }
+  .info-body > div.relative { min-height: 7.5rem; }
   .info-panel.fx-mode { max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; }
   .info-panel.fx-mode .info-body,
   .info-panel.fx-mode .info-toggle,
@@ -934,7 +934,7 @@ html::-webkit-scrollbar { display: none; }
 @media (max-width: 767px) {
   .info-body #fx-toggle {
     display: inline-block;
-    margin-top: 1.5rem;
+    margin-top: 1rem;
     padding: 0;
     border: 0;
     border-radius: 0;
