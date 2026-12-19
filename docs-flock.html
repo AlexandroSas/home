@@ -7,12 +7,12 @@
     <meta name="description" content="How the flock on the Cool Stuff homepage is built: Reynolds' three rules as force equations, the field of view, soft walls, the pointer ray, and the real-world systems that use flocking maths." />
     <title>How the flock is built · Cool Stuff</title>
   </head>
-  <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
+  <body class="doc-page bg-[var(--bg)] text-gray-100 font-sans antialiased">
 
-    <div class="mx-auto grid max-w-6xl gap-10 px-6 py-10 md:grid-cols-[200px_1fr] md:px-10">
+    <div class="doc-wrap mx-auto grid max-w-6xl gap-10 px-6 py-10 md:px-10">
 
       <!-- SIDEBAR -->
-      <aside class="md:sticky md:top-10 md:self-start">
+      <aside>
         <div class="flex items-center justify-between gap-4">
           <a href="index.html" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
           <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
@@ -34,8 +34,8 @@
                 <option value="achromatopsia">Greyscale</option>
               </select>
         </div>
-        <p class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
-        <nav class="mt-3 flex flex-col gap-1 text-sm">
+        <p class="doc-contents mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <nav class="doc-nav mt-3 flex flex-col gap-1 text-sm">
           <a href="#f1" class="navlink">01 Boids</a>
           <a href="#f2" class="navlink">02 Neighbours</a>
           <a href="#f3" class="navlink">03 Three rules</a>
@@ -47,7 +47,7 @@
       </aside>
 
       <!-- CONTENT -->
-      <article class="min-w-0 space-y-28">
+      <article class="min-w-0 space-y-16 md:space-y-28">
 
         <header class="space-y-4">
           <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 04</p>
@@ -63,7 +63,7 @@
         <section id="f1" class="space-y-6">
           <div>
             <p class="step-label">Step 01</p>
-            <h2 class="mt-2 text-3xl font-semibold">Boids: a model of collective motion</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Boids: a model of collective motion</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Craig Reynolds introduced "boids" in 1987 to animate flocks of birds without scripting each path.
               Each agent (boid) has a position <code>x</code> and a velocity <code>v</code>. At every step it adds
@@ -83,7 +83,7 @@
         <section id="f2" class="space-y-6">
           <div>
             <p class="step-label">Step 02</p>
-            <h2 class="mt-2 text-3xl font-semibold">Neighbours and the field of view</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Neighbours and the field of view</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Boid <code>i</code> does not see the whole flock. A boid <code>j</code> is a neighbour when it is within
               the neighbour radius and inside the field of view. The field of view is a cone around the heading of
@@ -115,7 +115,7 @@
         <section id="f3" class="space-y-6">
           <div>
             <p class="step-label">Step 03</p>
-            <h2 class="mt-2 text-3xl font-semibold">Three rules as forces</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Three rules as forces</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Each rule becomes a steering force added to the velocity. The total force is the sum of the three.
               The constants are tuned so separation wins at close range, alignment and cohesion win at medium range.
@@ -142,7 +142,7 @@ if (n > 0) {
         <section id="f4" class="space-y-6">
           <div>
             <p class="step-label">Step 04</p>
-            <h2 class="mt-2 text-3xl font-semibold">Soft walls and the pointer</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Soft walls and the pointer</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Hard walls make boids bounce in an unnatural way. Instead, a soft wall starts at 80% of the box. Beyond
               that point a force grows linearly with the overshoot and pushes the boid back inside. The pointer is a
@@ -163,7 +163,7 @@ if (n > 0) {
         <section id="f5" class="space-y-6">
           <div>
             <p class="step-label">Step 05</p>
-            <h2 class="mt-2 text-3xl font-semibold">Integration: from forces to motion</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Integration: from forces to motion</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Newton's second law gives acceleration from force. The simulation uses explicit Euler: the velocity
               changes by force times time step, then the position changes by velocity times time step. After that
@@ -185,7 +185,7 @@ if (n > 0) {
         <section id="f6" class="space-y-6">
           <div>
             <p class="step-label">Step 06</p>
-            <h2 class="mt-2 text-3xl font-semibold">Colour from heading</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Colour from heading</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Each boid's heading is an angle, and the angle is turned into a hue. The mapping wraps once around
               the colour wheel, so a boid that turns through a full circle returns to its colour, and boids flying
@@ -201,7 +201,7 @@ if (n > 0) {
         <section id="f7" class="space-y-6">
           <div>
             <p class="step-label">Step 07</p>
-            <h2 class="mt-2 text-3xl font-semibold">Where this maths is used for real</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Where this maths is used for real</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Local rules that produce global order appear across physics, biology and engineering.
             </p>

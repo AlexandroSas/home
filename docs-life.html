@@ -7,12 +7,12 @@
     <meta name="description" content="How the game of life on the Cool Stuff homepage is built: Conway's rules as a neighbour count, the torus boundary, the seeding and reseeding, and the real-world systems that use the same maths." />
     <title>How the game of life is built · Cool Stuff</title>
   </head>
-  <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
+  <body class="doc-page bg-[var(--bg)] text-gray-100 font-sans antialiased">
 
-    <div class="mx-auto grid max-w-6xl gap-10 px-6 py-10 md:grid-cols-[200px_1fr] md:px-10">
+    <div class="doc-wrap mx-auto grid max-w-6xl gap-10 px-6 py-10 md:px-10">
 
       <!-- SIDEBAR -->
-      <aside class="md:sticky md:top-10 md:self-start">
+      <aside>
         <div class="flex items-center justify-between gap-4">
           <a href="index.html" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
           <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
@@ -34,8 +34,8 @@
                 <option value="achromatopsia">Greyscale</option>
               </select>
         </div>
-        <p class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
-        <nav class="mt-3 flex flex-col gap-1 text-sm">
+        <p class="doc-contents mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <nav class="doc-nav mt-3 flex flex-col gap-1 text-sm">
           <a href="#l1" class="navlink">01 Cellular automata</a>
           <a href="#l2" class="navlink">02 State and grid</a>
           <a href="#l3" class="navlink">03 Rules as maths</a>
@@ -47,7 +47,7 @@
       </aside>
 
       <!-- CONTENT -->
-      <article class="min-w-0 space-y-28">
+      <article class="min-w-0 space-y-16 md:space-y-28">
 
         <header class="space-y-4">
           <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 03</p>
@@ -64,7 +64,7 @@
         <section id="l1" class="space-y-6">
           <div>
             <p class="step-label">Step 01</p>
-            <h2 class="mt-2 text-3xl font-semibold">Cellular automata: simple rules, complex behaviour</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Cellular automata: simple rules, complex behaviour</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               A cellular automaton is defined by three things: a lattice of cells, a finite set of states per cell,
               and a rule that gives the next state of each cell from its own state and its neighbours. Time is discrete.
@@ -80,7 +80,7 @@
         <section id="l2" class="space-y-6">
           <div>
             <p class="step-label">Step 02</p>
-            <h2 class="mt-2 text-3xl font-semibold">State and grid</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">State and grid</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               The state is one bit per cell, stored in a flat array of 100 × 100 = 10 000 entries. Cell <code>(x, y)</code>
               lives at index <code>y · N + x</code>. A second array, the age, counts how many generations a cell has
@@ -99,7 +99,7 @@
         <section id="l3" class="space-y-6">
           <div>
             <p class="step-label">Step 03</p>
-            <h2 class="mt-2 text-3xl font-semibold">The rule as maths</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">The rule as maths</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Conway's rule depends only on how many of the eight neighbours are alive. Call that count <code>n</code>.
               Then a cell is alive in the next generation when it has exactly three live neighbours, or when it is alive now
@@ -125,7 +125,7 @@ lifeAge[i] = next ? (alive ? Math.min(65535, lifeAge[i] + 1) : 0) : 0</code></pr
         <section id="l4" class="space-y-6">
           <div>
             <p class="step-label">Step 04</p>
-            <h2 class="mt-2 text-3xl font-semibold">Boundary: the grid is a torus</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Boundary: the grid is a torus</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               A finite grid has edges, and cells on an edge have fewer neighbours. The homepage removes that
               problem with periodic boundary conditions: the left edge is glued to the right, the top to the bottom.
@@ -146,7 +146,7 @@ lifeAge[i] = next ? (alive ? Math.min(65535, lifeAge[i] + 1) : 0) : 0</code></pr
         <section id="l5" class="space-y-6">
           <div>
             <p class="step-label">Step 05</p>
-            <h2 class="mt-2 text-3xl font-semibold">Seeding, and when the world restarts</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Seeding, and when the world restarts</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               At the start each cell is alive with probability 0.3, chosen by eye: dense enough to keep activity
               going, sparse enough to avoid a single long-lived blob. The simulation can settle into two dead ends:
@@ -165,7 +165,7 @@ lifeAge[i] = next ? (alive ? Math.min(65535, lifeAge[i] + 1) : 0) : 0</code></pr
         <section id="l6" class="space-y-6">
           <div>
             <p class="step-label">Step 06</p>
-            <h2 class="mt-2 text-3xl font-semibold">Drawing: cells as points, fading at the edge</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Drawing: cells as points, fading at the edge</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Each cell is one point at its grid centre, so the position is a plain linear map from index to world
               coordinates. The colour comes from the age, and the size is scaled by a mask so the field fades out
@@ -187,7 +187,7 @@ lifeAge[i] = next ? (alive ? Math.min(65535, lifeAge[i] + 1) : 0) : 0</code></pr
         <section id="l7" class="space-y-6">
           <div>
             <p class="step-label">Step 07</p>
-            <h2 class="mt-2 text-3xl font-semibold">Where this maths is used for real</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Where this maths is used for real</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Local rules on a lattice are one of the most useful models in science. These are real systems built on the same idea.
             </p>

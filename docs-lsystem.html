@@ -7,12 +7,12 @@
     <meta name="description" content="The L-system plant on Cool Stuff explained: rewriting rules, how the string grows, the turtle that draws it, branch scaling, fractal dimension, and the real-world uses of grammars and branching maths." />
     <title>The L-system plant, explained · Cool Stuff</title>
   </head>
-  <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
+  <body class="doc-page bg-[var(--bg)] text-gray-100 font-sans antialiased">
 
-    <div class="mx-auto grid max-w-6xl gap-10 px-6 py-10 md:grid-cols-[200px_1fr] md:px-10">
+    <div class="doc-wrap mx-auto grid max-w-6xl gap-10 px-6 py-10 md:px-10">
 
       <!-- SIDEBAR -->
-      <aside class="md:sticky md:top-10 md:self-start">
+      <aside>
         <div class="flex items-center justify-between gap-4">
           <a href="archive.html" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Archive</a>
           <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
@@ -34,8 +34,8 @@
                 <option value="achromatopsia">Greyscale</option>
               </select>
         </div>
-        <p class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
-        <nav class="mt-3 flex flex-col gap-1 text-sm">
+        <p class="doc-contents mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <nav class="doc-nav mt-3 flex flex-col gap-1 text-sm">
           <a href="#l1" class="navlink">01 Rewriting</a>
           <a href="#l2" class="navlink">02 Growth</a>
           <a href="#l3" class="navlink">03 Turtle</a>
@@ -47,7 +47,7 @@
       </aside>
 
       <!-- CONTENT -->
-      <article class="min-w-0 space-y-28">
+      <article class="min-w-0 space-y-16 md:space-y-28">
 
         <header class="space-y-4">
           <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · archived · L-system</p>
@@ -64,7 +64,7 @@
         <section id="l1" class="space-y-6">
           <div>
             <p class="step-label">Step 01</p>
-            <h2 class="mt-2 text-3xl font-semibold">Rewriting: a grammar for shapes</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Rewriting: a grammar for shapes</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               An L-system is a formal grammar with three parts: an alphabet of symbols, an axiom (the start string),
               and production rules that replace each symbol by a string. The rules are applied to every symbol at once
@@ -83,7 +83,7 @@
         <section id="l2" class="space-y-6">
           <div>
             <p class="step-label">Step 02</p>
-            <h2 class="mt-2 text-3xl font-semibold">Growth: how the string explodes</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Growth: how the string explodes</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               The rule contains five F symbols and six bracket or turn symbols. Each iteration replaces every F with
               those eleven symbols, so the number of F symbols, which is the number of drawn segments, grows by five each
@@ -105,7 +105,7 @@
         <section id="l3" class="space-y-6">
           <div>
             <p class="step-label">Step 03</p>
-            <h2 class="mt-2 text-3xl font-semibold">The turtle: reading the string</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">The turtle: reading the string</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               The turtle has a position <code>(x, y)</code>, a heading <code>a</code> (an angle) and a step length
               <code>len</code>. Each symbol changes the state. F moves the turtle forward and draws a segment. + and −
@@ -138,7 +138,7 @@ raw.sort((p, q) => p[4] - q[4])              // trunk first, then branches by de
         <section id="l4" class="space-y-6">
           <div>
             <p class="step-label">Step 04</p>
-            <h2 class="mt-2 text-3xl font-semibold">Branch scaling: why the trees taper</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Branch scaling: why the trees taper</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               In real trees, branches are thinner and shorter than their parents. The turtle copies this with the 0.8
               factor. Murray's law (1926) gives a physical rule for vessel radii in the same spirit: the cube of the parent
@@ -156,7 +156,7 @@ raw.sort((p, q) => p[4] - q[4])              // trunk first, then branches by de
         <section id="l5" class="space-y-6">
           <div>
             <p class="step-label">Step 05</p>
-            <h2 class="mt-2 text-3xl font-semibold">Fractal dimension: how detailed the plant is</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Fractal dimension: how detailed the plant is</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               A self-similar shape is one where each part is a scaled copy of the whole. If a rule makes <code>N</code> copies
               of a piece, each scaled by a factor <code>s</code>, the similarity dimension is <code>D = log N / log(1/s)</code>.
@@ -177,7 +177,7 @@ raw.sort((p, q) => p[4] - q[4])              // trunk first, then branches by de
         <section id="l6" class="space-y-6">
           <div>
             <p class="step-label">Step 06</p>
-            <h2 class="mt-2 text-3xl font-semibold">Growth in time</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Growth in time</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               The plant grows over 14 seconds: segments appear in the sorted order, so the trunk comes first. The plant then
               holds for 5 seconds and a new plant starts from a new random angle. The growth is linear in the segment index,
@@ -193,7 +193,7 @@ raw.sort((p, q) => p[4] - q[4])              // trunk first, then branches by de
         <section id="l7" class="space-y-6">
           <div>
             <p class="step-label">Step 07</p>
-            <h2 class="mt-2 text-3xl font-semibold">Where L-systems and this maths are used for real</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Where L-systems and this maths are used for real</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Rewriting grammars and branching geometry appear in biology, computer graphics and medicine.
             </p>

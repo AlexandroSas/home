@@ -7,12 +7,12 @@
     <meta name="description" content="How the golden sphere on the Cool Stuff homepage is built: the golden angle and phyllotaxis, Fibonacci numbers, equal-area sphere sampling, glow, springs, cursor rays and ripples, with the real-world maths behind each." />
     <title>How it's built · Cool Stuff</title>
   </head>
-  <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
+  <body class="doc-page bg-[var(--bg)] text-gray-100 font-sans antialiased">
 
-    <div class="mx-auto grid max-w-6xl gap-10 px-6 py-10 md:grid-cols-[200px_1fr] md:px-10">
+    <div class="doc-wrap mx-auto grid max-w-6xl gap-10 px-6 py-10 md:px-10">
 
       <!-- SIDEBAR -->
-      <aside class="md:sticky md:top-10 md:self-start">
+      <aside>
         <div class="flex items-center justify-between gap-4">
           <a href="index.html" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
           <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
@@ -34,8 +34,8 @@
                 <option value="achromatopsia">Greyscale</option>
               </select>
         </div>
-        <p class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
-        <nav class="mt-3 flex flex-col gap-1 text-sm">
+        <p class="doc-contents mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <nav class="doc-nav mt-3 flex flex-col gap-1 text-sm">
           <a href="#s1" class="navlink">01 Idea</a>
           <a href="#s2" class="navlink">02 Golden angle</a>
           <a href="#s3" class="navlink">03 Fibonacci numbers</a>
@@ -49,7 +49,7 @@
       </aside>
 
       <!-- CONTENT -->
-      <article class="min-w-0 space-y-28">
+      <article class="min-w-0 space-y-16 md:space-y-28">
 
         <header class="space-y-4">
           <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 01</p>
@@ -65,7 +65,7 @@
         <section id="s1" class="space-y-6">
           <div>
             <p class="step-label">Step 01</p>
-            <h2 class="mt-2 text-3xl font-semibold">The idea: a sphere made of points</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">The idea: a sphere made of points</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               The project is one set of <code>N</code> points, one simple pipeline: choose target positions, let each point
               spring toward its target, add cursor and click effects, and draw each point as a soft sprite. The first target
@@ -84,7 +84,7 @@
         <section id="s2" class="space-y-6">
           <div>
             <p class="step-label">Step 02</p>
-            <h2 class="mt-2 text-3xl font-semibold">The golden angle</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">The golden angle</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               The golden angle is the smaller of the two angles made when a full turn is split in the golden ratio. Put
               point <code>i</code> at angle <code>i × 137.5°</code> around an axis and it never lines up with an earlier point
@@ -105,7 +105,7 @@ const GOLDEN_CONJ = 1 / PHI                         // ≈ 0.618</code></pre>
         <section id="s3" class="space-y-6">
           <div>
             <p class="step-label">Step 03</p>
-            <h2 class="mt-2 text-3xl font-semibold">Fibonacci numbers and the ratio φ</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Fibonacci numbers and the ratio φ</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               The Fibonacci sequence starts 1, 1, 2, 3, 5, 8, … and each term is the sum of the two before it. Divide any term
               by the previous one and the ratio settles on φ. Binet's formula gives every term directly, and shows why the
@@ -130,7 +130,7 @@ const GOLDEN_CONJ = 1 / PHI                         // ≈ 0.618</code></pre>
         <section id="s4" class="space-y-6">
           <div>
             <p class="step-label">Step 04</p>
-            <h2 class="mt-2 text-3xl font-semibold">Phyllotaxis: why sunflowers use the golden angle</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Phyllotaxis: why sunflowers use the golden angle</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Plants place new seeds or leaves at a fixed angle from the last one, and the angle is almost always near
               137.5°. Helmut Vogel (1979) gave a simple model. Seed <code>n</code> sits at angle <code>n · GA</code> and
@@ -163,7 +163,7 @@ const GOLDEN_CONJ = 1 / PHI                         // ≈ 0.618</code></pre>
         <section id="s5" class="space-y-6">
           <div>
             <p class="step-label">Step 05</p>
-            <h2 class="mt-2 text-3xl font-semibold">Sphere sampling: equal area with one formula</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Sphere sampling: equal area with one formula</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Pick the height first. Archimedes showed that on a sphere, slices of equal height have equal area (the hat-box
               theorem). So if the heights are evenly spaced, the points are evenly spread by area. The golden angle then
@@ -209,7 +209,7 @@ const GOLDEN_CONJ = 1 / PHI                         // ≈ 0.618</code></pre>
         <section id="s6" class="space-y-6">
           <div>
             <p class="step-label">Step 06</p>
-            <h2 class="mt-2 text-3xl font-semibold">Look: glow, falloff and perspective</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Look: glow, falloff and perspective</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Each point is drawn as a soft disc, not a hard dot. The disc is a sprite whose alpha falls off with distance from
               its centre, so overlapping sprites add up and form bright cores. Points near the camera are drawn larger, using a
@@ -237,7 +237,7 @@ gl_FragColor = vec4(vColor * (0.6 + a), a * a); // colour lifted at the core, al
         <section id="s7" class="space-y-6">
           <div>
             <p class="step-label">Step 07</p>
-            <h2 class="mt-2 text-3xl font-semibold">Springs: each point returns home</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Springs: each point returns home</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Every point is attached to its home position by a spring. A spring pulls back with force proportional to how far
               it has moved (Hooke's law). Damping removes energy each step so the motion settles. The homepage applies a spring
@@ -268,7 +268,7 @@ gl_FragColor = vec4(vColor * (0.6 + a), a * a); // colour lifted at the core, al
         <section id="s8" class="space-y-6">
           <div>
             <p class="step-label">Step 08</p>
-            <h2 class="mt-2 text-3xl font-semibold">Cursor and ripples</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Cursor and ripples</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               The cursor is a point on the screen. The homepage turns it into a point on the plane z = 0 by ray casting: the ray
               from the camera through the pointer is followed until it reaches the plane. Points within a reach radius feel a
@@ -300,7 +300,7 @@ gl_FragColor = vec4(vColor * (0.6 + a), a * a); // colour lifted at the core, al
         <section id="s9" class="space-y-6">
           <div>
             <p class="step-label">Step 09</p>
-            <h2 class="mt-2 text-3xl font-semibold">Where this maths is used for real</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Where this maths is used for real</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               The golden angle, equal-area sampling, springs and waves are general tools, and each has serious applications.
             </p>

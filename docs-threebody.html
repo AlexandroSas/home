@@ -7,12 +7,12 @@
     <meta name="description" content="The three-body problem on Cool Stuff explained: Newton's gravitation with softening, the equations of motion, the RK4 integrator, energy conservation, the figure-eight orbit, and the real uses of N-body simulation." />
     <title>The three-body problem, explained · Cool Stuff</title>
   </head>
-  <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
+  <body class="doc-page bg-[var(--bg)] text-gray-100 font-sans antialiased">
 
-    <div class="mx-auto grid max-w-6xl gap-10 px-6 py-10 md:grid-cols-[200px_1fr] md:px-10">
+    <div class="doc-wrap mx-auto grid max-w-6xl gap-10 px-6 py-10 md:px-10">
 
       <!-- SIDEBAR -->
-      <aside class="md:sticky md:top-10 md:self-start">
+      <aside>
         <div class="flex items-center justify-between gap-4">
           <a href="index.html" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
           <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
@@ -34,8 +34,8 @@
                 <option value="achromatopsia">Greyscale</option>
               </select>
         </div>
-        <p class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
-        <nav class="mt-3 flex flex-col gap-1 text-sm">
+        <p class="doc-contents mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <nav class="doc-nav mt-3 flex flex-col gap-1 text-sm">
           <a href="#t1" class="navlink">01 Problem</a>
           <a href="#t2" class="navlink">02 Gravity</a>
           <a href="#t3" class="navlink">03 Equations of motion</a>
@@ -49,7 +49,7 @@
       </aside>
 
       <!-- CONTENT -->
-      <article class="min-w-0 space-y-28">
+      <article class="min-w-0 space-y-16 md:space-y-28">
 
         <header class="space-y-4">
           <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 09</p>
@@ -66,7 +66,7 @@
         <section id="t1" class="space-y-6">
           <div>
             <p class="step-label">Step 01</p>
-            <h2 class="mt-2 text-3xl font-semibold">The problem</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">The problem</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Three point masses attract each other by Newton's law of gravitation. Given their starting positions and
               velocities, where do they go? For two bodies the answer is known in closed form (Kepler's laws). For three or
@@ -85,7 +85,7 @@
         <section id="t2" class="space-y-6">
           <div>
             <p class="step-label">Step 02</p>
-            <h2 class="mt-2 text-3xl font-semibold">Newton's gravitation</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Newton's gravitation</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               The force between two masses points along the line joining them, grows with both masses, and falls off as the
               inverse square of the distance. The acceleration of body <code>i</code> is the sum of the pulls from the other
@@ -102,7 +102,7 @@
         <section id="t3" class="space-y-6">
           <div>
             <p class="step-label">Step 03</p>
-            <h2 class="mt-2 text-3xl font-semibold">Equations of motion in first-order form</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Equations of motion in first-order form</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Numerical integrators work on first-order systems. Stack all positions and velocities into one state
               vector <code>y = (r₁, r₂, r₃, v₁, v₂, v₃)</code>, which has 12 numbers in the plane. Then
@@ -124,7 +124,7 @@
         <section id="t4" class="space-y-6">
           <div>
             <p class="step-label">Step 04</p>
-            <h2 class="mt-2 text-3xl font-semibold">Integrator: classic Runge–Kutta 4</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Integrator: classic Runge–Kutta 4</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               A step of size <code>h</code> is computed from four slopes evaluated inside the step. The slopes are weighted
               1, 2, 2, 1, the same weights as Simpson's rule. The method has local error of order h⁵, so the global error
@@ -158,7 +158,7 @@
         <section id="t5" class="space-y-6">
           <div>
             <p class="step-label">Step 05</p>
-            <h2 class="mt-2 text-3xl font-semibold">Conserved quantities as a check</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Conserved quantities as a check</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Gravity has no friction, so certain quantities stay constant exactly in the continuous problem. The
               simulation computes the total energy as a check: if it drifts, the integrator or the step size is wrong.
@@ -179,7 +179,7 @@
         <section id="t6" class="space-y-6">
           <div>
             <p class="step-label">Step 06</p>
-            <h2 class="mt-2 text-3xl font-semibold">Softening: keeping the force finite</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Softening: keeping the force finite</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               If two bodies pass very close, 1/r² becomes huge and the step size cannot follow it. Softening replaces
               <code>r²</code> with <code>r² + ε²</code>. The force then stays finite at zero distance. This changes the
@@ -195,7 +195,7 @@
         <section id="t7" class="space-y-6">
           <div>
             <p class="step-label">Step 07</p>
-            <h2 class="mt-2 text-3xl font-semibold">The figure-eight orbit</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">The figure-eight orbit</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               In 1993 Moore found numerically a periodic orbit for three equal masses: all three chase each other along one
               figure-eight curve. Chenciner and Montgomery (2000) proved it exists. The simulation starts from their initial
@@ -217,7 +217,7 @@
         <section id="t8" class="space-y-6">
           <div>
             <p class="step-label">Step 08</p>
-            <h2 class="mt-2 text-3xl font-semibold">Chaos: why random starts diverge</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Chaos: why random starts diverge</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               For a random start the bodies usually fly apart or collide. The sensitivity is measured by the Lyapunov exponent:
               two starts a distance δ₀ apart separate roughly as δ₀ e^{λt}. A positive λ means the orbit is chaotic.
@@ -234,7 +234,7 @@
         <section id="t9" class="space-y-6">
           <div>
             <p class="step-label">Step 09</p>
-            <h2 class="mt-2 text-3xl font-semibold">Where N-body maths is used for real</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Where N-body maths is used for real</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               The same equations, with more bodies and more care, are the basis of several fields of science and engineering.
             </p>

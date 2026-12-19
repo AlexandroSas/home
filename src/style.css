@@ -609,3 +609,42 @@ html::-webkit-scrollbar { display: none; }
 .win-head { display: flex; justify-content: space-between; align-items: center; cursor: move; font-weight: 600; user-select: none; }
 .win-body canvas { width: 100%; height: auto; display: block; margin-top: 0.4rem; }
 .win .dead { color: var(--accent2); font-weight: 600; }
+
+/* ---------- Doc pages: responsive layout (phone first, desktop at md) ---------- */
+.doc-wrap { grid-template-columns: minmax(0, 1fr); }
+.doc-wrap > * { min-width: 0; }
+.doc-page aside { position: static; }
+.doc-page .doc-nav {
+  flex-direction: row;
+  gap: 0.25rem 0.5rem;
+  overflow-x: auto;
+  white-space: nowrap;
+  padding-bottom: 0.5rem;
+  scrollbar-width: none;
+}
+.doc-page .doc-nav::-webkit-scrollbar { display: none; }
+.doc-page .doc-contents { display: none; }
+.doc-page aside > div + div { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.doc-page aside > div + div > select { min-width: 0; }
+.doc-page .demo-head { flex-wrap: wrap; gap: 0.25rem 1rem; }
+.doc-page .demo-controls { gap: 0.6rem 1rem; }
+.doc-page .ctl input[type="range"] { width: min(100%, 11rem); }
+.doc-page .demo-canvas { height: 12rem; }
+.doc-page .demo-tall { height: 15rem; }
+.doc-page .demo-xtall { height: 20rem; }
+.doc-page .tex .katex { font-size: 1.05em; }
+.doc-page pre { max-width: 100%; overflow-x: auto; }
+.doc-page .tex-key { font-size: 0.8rem; }
+.doc-page .btn, .doc-page .lang-btn { min-height: 2.25rem; }
+.doc-page .card { min-width: 0; }
+@media (min-width: 768px) {
+  .doc-wrap { grid-template-columns: 200px minmax(0, 1fr); }
+  .doc-page aside { position: sticky; top: 2.5rem; align-self: start; }
+  .doc-page .doc-nav { flex-direction: column; overflow: visible; white-space: normal; padding-bottom: 0; gap: 0.25rem; }
+  .doc-page .doc-contents { display: block; }
+  .doc-page aside > div + div { display: block; }
+  .doc-page .demo-canvas { height: 14rem; }
+  .doc-page .demo-tall { height: 20rem; }
+  .doc-page .demo-xtall { height: 32rem; }
+  .doc-page .tex .katex { font-size: 1.3em; }
+}

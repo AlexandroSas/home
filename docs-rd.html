@@ -7,12 +7,12 @@
     <meta name="description" content="How the reaction-diffusion field on the Cool Stuff homepage is built: the Gray-Scott equations, the discrete Laplacian, the feed and kill rates, stability, and the real-world maths of Turing patterns." />
     <title>How the reaction is built · Cool Stuff</title>
   </head>
-  <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
+  <body class="doc-page bg-[var(--bg)] text-gray-100 font-sans antialiased">
 
-    <div class="mx-auto grid max-w-6xl gap-10 px-6 py-10 md:grid-cols-[200px_1fr] md:px-10">
+    <div class="doc-wrap mx-auto grid max-w-6xl gap-10 px-6 py-10 md:px-10">
 
       <!-- SIDEBAR -->
-      <aside class="md:sticky md:top-10 md:self-start">
+      <aside>
         <div class="flex items-center justify-between gap-4">
           <a href="index.html" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
           <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
@@ -34,8 +34,8 @@
                 <option value="achromatopsia">Greyscale</option>
               </select>
         </div>
-        <p class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
-        <nav class="mt-3 flex flex-col gap-1 text-sm">
+        <p class="doc-contents mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <nav class="doc-nav mt-3 flex flex-col gap-1 text-sm">
           <a href="#r1" class="navlink">01 Two chemicals</a>
           <a href="#r2" class="navlink">02 Diffusion</a>
           <a href="#r3" class="navlink">03 Reaction</a>
@@ -47,7 +47,7 @@
       </aside>
 
       <!-- CONTENT -->
-      <article class="min-w-0 space-y-28">
+      <article class="min-w-0 space-y-16 md:space-y-28">
 
         <header class="space-y-4">
           <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · project 05</p>
@@ -64,7 +64,7 @@
         <section id="r1" class="space-y-6">
           <div>
             <p class="step-label">Step 01</p>
-            <h2 class="mt-2 text-3xl font-semibold">Two chemicals: feed and food</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Two chemicals: feed and food</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Chemical U is the "food" that is continuously fed into the system. Chemical V is produced by a reaction
               that uses U, and V is removed at a constant rate. Both spread out over space. The interplay of reaction
@@ -79,7 +79,7 @@
         <section id="r2" class="space-y-6">
           <div>
             <p class="step-label">Step 02</p>
-            <h2 class="mt-2 text-3xl font-semibold">Diffusion: the Laplacian</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Diffusion: the Laplacian</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Diffusion moves material from high concentration to low concentration. In the continuum that is
               the Laplacian <code>∇²</code>, the sum of second derivatives. Where a cell is higher than its neighbours,
@@ -103,7 +103,7 @@
         <section id="r3" class="space-y-6">
           <div>
             <p class="step-label">Step 03</p>
-            <h2 class="mt-2 text-3xl font-semibold">Reaction: the autocatalytic term</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Reaction: the autocatalytic term</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               The reaction <code>U + 2V → 3V</code> means one V eats one U and makes another V: V catalyses its own
               production. This feedback is what allows a small blob of V to grow. The rate of that reaction is proportional
@@ -123,7 +123,7 @@
         <section id="r4" class="space-y-6">
           <div>
             <p class="step-label">Step 04</p>
-            <h2 class="mt-2 text-3xl font-semibold">Feed rate F and kill rate k</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Feed rate F and kill rate k</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Two numbers control which pattern appears. The feed rate <code>F</code> sets how fast fresh U arrives. The
               kill rate <code>k</code> sets how fast V is removed. Small changes move the system from empty, to spots, to
@@ -158,7 +158,7 @@
         <section id="r5" class="space-y-6">
           <div>
             <p class="step-label">Step 05</p>
-            <h2 class="mt-2 text-3xl font-semibold">Numerics and stability</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Numerics and stability</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               The equations are solved with explicit (forward) Euler in time, with a time step of one unit per update. Each
               frame runs several updates. An explicit scheme can blow up if the diffusion is too strong for the step,
@@ -181,7 +181,7 @@
         <section id="r6" class="space-y-6">
           <div>
             <p class="step-label">Step 06</p>
-            <h2 class="mt-2 text-3xl font-semibold">Drift and paint</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Drift and paint</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               The homepage lets the feed rate drift slowly, so the pattern keeps changing kind over time.
               Painting adds V to a disc under the pointer, which seeds a new pattern. When V dies out everywhere
@@ -197,7 +197,7 @@
         <section id="r7" class="space-y-6">
           <div>
             <p class="step-label">Step 07</p>
-            <h2 class="mt-2 text-3xl font-semibold">Where this maths is used for real</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Where this maths is used for real</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Reaction-diffusion equations are one of the few models that explain how a uniform tissue
               or material develops a pattern. The same equations appear in these places.

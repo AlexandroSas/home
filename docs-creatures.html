@@ -7,12 +7,12 @@
     <meta name="description" content="How the creature colony on Cool Stuff is built: body stats from the point spread, a small tanh neural network as brain, food and health, reproduction with crossover and Gaussian mutation, and the real-world neuroevolution behind it." />
     <title>How the colony is built · Cool Stuff</title>
   </head>
-  <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
+  <body class="doc-page bg-[var(--bg)] text-gray-100 font-sans antialiased">
 
-    <div class="mx-auto grid max-w-6xl gap-10 px-6 py-10 md:grid-cols-[200px_1fr] md:px-10">
+    <div class="doc-wrap mx-auto grid max-w-6xl gap-10 px-6 py-10 md:px-10">
 
       <!-- SIDEBAR -->
-      <aside class="md:sticky md:top-10 md:self-start">
+      <aside>
         <div class="flex items-center justify-between gap-4">
           <a href="index.html" class="text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">← Home</a>
           <button id="lang-toggle" type="button" class="lang-btn">ITA</button>
@@ -34,8 +34,8 @@
                 <option value="achromatopsia">Greyscale</option>
               </select>
         </div>
-        <p class="mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
-        <nav class="mt-3 flex flex-col gap-1 text-sm">
+        <p class="doc-contents mt-8 text-xs tracking-[0.3em] uppercase text-gray-500">Contents</p>
+        <nav class="doc-nav mt-3 flex flex-col gap-1 text-sm">
           <a href="#c1" class="navlink">01 Colony</a>
           <a href="#c2" class="navlink">02 Body</a>
           <a href="#c3" class="navlink">03 Brain</a>
@@ -47,7 +47,7 @@
       </aside>
 
       <!-- CONTENT -->
-      <article class="min-w-0 space-y-28">
+      <article class="min-w-0 space-y-16 md:space-y-28">
 
         <header class="space-y-4">
           <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]">Build log · archived · colony</p>
@@ -64,7 +64,7 @@
         <section id="c1" class="space-y-6">
           <div>
             <p class="step-label">Step 01</p>
-            <h2 class="mt-2 text-3xl font-semibold">The colony: a small ecosystem</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">The colony: a small ecosystem</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Each creature has four parts: a body (its points), stats derived from the body, a brain (a neural network),
               and a life state (position, velocity, health, age, colour, and whether it is a carnivore). The world holds
@@ -83,7 +83,7 @@
         <section id="c2" class="space-y-6">
           <div>
             <p class="step-label">Step 02</p>
-            <h2 class="mt-2 text-3xl font-semibold">Body: stats from the shape</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Body: stats from the shape</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               A body is a template of <code>G</code> points on a unit sphere, scaled by a <code>spread</code> value and posed
               by bend, breath and reshape. The spread is inherited, so bigger bodies are a genetic trait. Size, speed,
@@ -107,7 +107,7 @@
         <section id="c3" class="space-y-6">
           <div>
             <p class="step-label">Step 03</p>
-            <h2 class="mt-2 text-3xl font-semibold">Brain: a small neural network</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Brain: a small neural network</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               The brain is a multilayer perceptron with three weight layers: 6 inputs, two hidden layers of 4 neurons each,
               and 9 outputs. Every neuron applies a tanh, which keeps its value in (−1, 1). The whole net is one flat array of
@@ -135,7 +135,7 @@
         <section id="c4" class="space-y-6">
           <div>
             <p class="step-label">Step 04</p>
-            <h2 class="mt-2 text-3xl font-semibold">Life: food, health and feeding</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Life: food, health and feeding</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Health falls over time and with movement, and a creature dies when it reaches zero. Food restores health.
               The drain rises with speed and running, and grows with the square root of size, so fast running creatures burn
@@ -156,7 +156,7 @@ W.hp[k] = Math.min(st.hpMax, W.hp[k] + hit * 0.7)       // feed on the bitten pr
         <section id="c5" class="space-y-6">
           <div>
             <p class="step-label">Step 05</p>
-            <h2 class="mt-2 text-3xl font-semibold">Reproduction: crossover, mutation and a rare new trait</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Reproduction: crossover, mutation and a rare new trait</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Two creatures can have a child when both are healthy enough, close together and similar in colour. Each parent
               pays a share of its maximum health, and the child starts with the same amount. The child's brain is built gene
@@ -181,7 +181,7 @@ W.hp[k] = Math.min(st.hpMax, W.hp[k] + hit * 0.7)       // feed on the bitten pr
         <section id="c6" class="space-y-6">
           <div>
             <p class="step-label">Step 06</p>
-            <h2 class="mt-2 text-3xl font-semibold">Selection: learning without a teacher</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Selection: learning without a teacher</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Selection is what turns random brains into useful ones. The demo below is the same mechanism on a single
               task: 20 networks learn to fit <code>sin(2x)</code>. Each step picks two at random, keeps the fitter one as a
@@ -206,7 +206,7 @@ if (fitness(child) &gt; popF[worst]) replace(worst, child)   // population stays
         <section id="c7" class="space-y-6">
           <div>
             <p class="step-label">Step 07</p>
-            <h2 class="mt-2 text-3xl font-semibold">Where this maths is used for real</h2>
+            <h2 class="mt-2 text-2xl md:text-3xl font-semibold">Where this maths is used for real</h2>
             <p class="mt-3 leading-relaxed text-gray-300">
               Evolving neural networks with selection and mutation is an active research field, and the same mathematics
               appears in other areas.
