@@ -1688,6 +1688,25 @@ const foOrder = []
   foOrder.sort((p, q) => Math.hypot(foCoef.get(q).re, foCoef.get(q).im) - Math.hypot(foCoef.get(p).re, foCoef.get(p).im))
 }
 
+// Horizontal reach of the drawing over one full cycle: joint x plus circle radius, worst case over time.
+// Phone fits the drawing to the screen with this bound.
+let foReach = 0
+for (let k = 0; k < 360; k++) {
+  const t = (2 * Math.PI * k) / 360
+  let x = 0
+  for (let j = 0; j < FO_M; j++) {
+    const n = foOrder[j]
+    const c = foCoef.get(n)
+    const a = n * t
+    const cs = Math.cos(a), sn = Math.sin(a)
+    const vr = c.re * cs - c.im * sn
+    const vi = c.re * sn + c.im * cs
+    foReach = Math.max(foReach, Math.abs(x) + Math.hypot(vr, vi) * FO_SCALE)
+    x += vr * FO_SCALE
+  }
+  foReach = Math.max(foReach, Math.abs(x))
+}
+
 const foLinePos = new Float32Array(FO_M * 6)
 const foLineGeo = new THREE.BufferGeometry()
 foLineGeo.setAttribute("position", new THREE.BufferAttribute(foLinePos, 3).setUsage(THREE.DynamicDrawUsage))
@@ -2653,6 +2672,9 @@ const tick = () => {
   // Phone: leftmost clue 8px from the left edge. Desktop: rightmost clue 8px from the right edge.
   const ngOff = ngRowLeft ? -visW / 2 + 8 * ngPx - ngFit * ngSpanL : visW / 2 - 8 * ngPx - ngFit * ngSpanR
   for (const o of [nonoPoints, nonoLines, nonoClues, nonoActive]) { o.scale.setScalar(ngFit); o.position.x = ngFit < 1 ? ngOff : 0 }
+  // Fourier: drawing fitted so its widest point stays 8px inside each side on narrow screens (desktop stays 1).
+  const foFit = Math.min(1, (visW / 2 - 8 * visW / window.innerWidth) / foReach)
+  for (const o of [foLines, foRings, foJoints, foTrace]) o.scale.setScalar(foFit)
   nonoPoints.visible = wN > 0.001
   nonoLines.visible = wN > 0.001
   nonoClues.visible = wN > 0.001
