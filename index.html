@@ -45,8 +45,10 @@
         </div>
       </header>
 
-      <section class="max-w-md">
+      <section class="info-panel max-w-md">
         <h1 class="text-4xl md:text-6xl font-bold tracking-tight">Cool Stuff</h1>
+        <button id="info-toggle" type="button" class="info-toggle" aria-expanded="false" aria-controls="info-body"><span data-i18n="info.toggle">About this project</span><span class="info-chev" aria-hidden="true">▴</span></button>
+        <div id="info-body" class="info-body">
         <div class="relative mt-4 min-h-[17rem] md:min-h-[16rem]">
           <div id="copy-1" class="absolute inset-x-0 top-0 will-change-transform">
             <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="p1.kicker">01 · Fibonacci sphere</p>
@@ -132,6 +134,7 @@
             </a>
             <p id="kb-hud" class="mt-2 text-sm text-gray-400 font-mono"></p>
           </div>
+        </div>
         </div>
       </section>
 

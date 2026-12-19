@@ -2824,3 +2824,13 @@ fxToggle.addEventListener('click', () => {
 
 enhanceSelects(panel)
 i18n.apply()
+
+// Mobile: project info sits in a bottom sheet, opened and closed by this button.
+{
+  const sheet = document.querySelector('.info-panel')
+  const infoBtn = document.getElementById('info-toggle')
+  infoBtn?.addEventListener('click', () => {
+    const open = sheet.classList.toggle('is-open')
+    infoBtn.setAttribute('aria-expanded', String(open))
+  })
+}

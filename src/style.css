@@ -648,3 +648,55 @@ html::-webkit-scrollbar { display: none; }
   .doc-page .demo-xtall { height: 32rem; }
   .doc-page .tex .katex { font-size: 1.3em; }
 }
+
+/* ---------- Home: mobile info sheet ---------- */
+/* Desktop: toggle hidden, copy always visible. */
+.info-toggle { display: none; }
+@media (max-width: 767px) {
+  /* Stage keeps the full screen for the canvas. Copy collapses to a bottom sheet. */
+  .info-panel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 3.5rem;
+    max-width: none;
+    padding: 0.9rem 1.25rem 0.75rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 1rem 1rem 0 0;
+    background: rgba(8, 8, 14, 0.78);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    pointer-events: auto;
+  }
+  .info-panel h1 { font-size: 1.75rem; line-height: 1.1; }
+  .info-toggle {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 0.6rem;
+    padding: 0.55rem 0.9rem;
+    border-radius: 9999px;
+    border: 1px solid rgb(var(--accent2-rgb) / 0.45);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--accent2);
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+  }
+  .info-chev { transition: transform 0.3s ease; }
+  .info-panel.is-open .info-chev { transform: rotate(180deg); }
+  .info-body { display: none; }
+  .info-panel.is-open .info-body {
+    display: block;
+    max-height: 52vh;
+    overflow-y: auto;
+    margin-top: 0.75rem;
+    padding-right: 0.25rem;
+    overscroll-behavior: contain;
+  }
+  .info-body p { font-size: 0.95rem; }
+  /* Dot labels cover the sphere on a phone; keep the short line markers only. */
+  #dots { right: 0.6rem; gap: 0.9rem; }
+  #dots .dot span { display: none; }
+}
