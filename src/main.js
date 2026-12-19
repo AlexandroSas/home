@@ -2711,16 +2711,16 @@ const tick = () => {
   mazeWalls.visible = wM > 0.001
   mazeCells.visible = wM > 0.001
   // Maze is fixed in world units; on narrow screens fit it to the visible width, leaving 8px per side.
-  // Phone with the project sheet open: content fits the strip above the sheet (maze and nonogram).
+  // Stays centred under the open sheet, like the other projects.
   const visH = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
   const sheetEl2 = document.querySelector('.info-panel')
   const sheetOpen = window.innerWidth < 768 && sheetEl2.classList.contains('is-open')
   const sheetW = sheetOpen ? sheetEl2.getBoundingClientRect().height * (visH / window.innerHeight) : 0
   const availHalf = (visH - sheetW) / 2 - 8 * (visH / window.innerHeight)
-  const yOff = sheetW / 2                                // centre of the strip above the sheet
-  const mzFit = Math.min(1, (2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect) * ((window.innerWidth - 16) / window.innerWidth) / (MZ_N * MZ_CELL), (2 * availHalf) / (MZ_N * MZ_CELL))
-  mazeWalls.scale.setScalar(mzFit); mazeWalls.position.y = sheetOpen ? yOff : 0
-  mazeCells.scale.setScalar(mzFit); mazeCells.position.y = sheetOpen ? yOff : 0
+  const yOff = 0
+  const mzFit = Math.min(1, (2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect) * ((window.innerWidth - 16) / window.innerWidth) / (MZ_N * MZ_CELL))
+  mazeWalls.scale.setScalar(mzFit); mazeWalls.position.y = yOff
+  mazeCells.scale.setScalar(mzFit); mazeCells.position.y = yOff
   // Nonogram: grid plus row clues, centred and fitted to the visible width on narrow screens (desktop stays 1).
   const visW = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect
   // Farthest clue sits 8px from its screen edge (left on phone, right on desktop).
