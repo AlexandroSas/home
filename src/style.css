@@ -652,6 +652,16 @@ html::-webkit-scrollbar { display: none; }
 /* ---------- Home: mobile info sheet ---------- */
 /* Desktop: toggle hidden, copy always visible. */
 .info-toggle { display: none; }
+/* Thin project label under the title, follows the scroll. */
+/* The thin label above already names the project, so the per-project kicker is hidden. */
+.copy-kicker { display: none; }
+.info-label {
+  margin-top: 0.6rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
 @media (max-width: 767px) {
   /* Stage keeps the full screen for the canvas. Copy collapses to a bottom sheet. */
   .info-panel {
@@ -668,21 +678,19 @@ html::-webkit-scrollbar { display: none; }
     -webkit-backdrop-filter: blur(10px);
     pointer-events: auto;
   }
-  .info-panel h1, .info-panel h2 { font-size: 1.75rem; line-height: 1.1; }
+  .info-panel h1 { font-size: 1.75rem; line-height: 1.1; }
+  .info-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
   .info-toggle {
     display: flex;
-    width: 100%;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    margin-top: 0.6rem;
-    padding: 0.55rem 0.9rem;
+    width: 2.25rem;
+    height: 2.25rem;
     border-radius: 9999px;
     border: 1px solid rgb(var(--accent2-rgb) / 0.45);
     background: rgba(255, 255, 255, 0.04);
     color: var(--accent2);
-    font-size: 0.7rem;
-    letter-spacing: 0.25em;
-    text-transform: uppercase;
   }
   .info-chev { transition: transform 0.3s ease; }
   .info-panel.is-open .info-chev { transform: rotate(180deg); }

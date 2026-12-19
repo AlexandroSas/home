@@ -62,13 +62,15 @@
       </header>
 
       <section class="info-panel max-w-md">
-        <h1 class="text-4xl md:text-6xl font-bold tracking-tight">Cool Stuff</h1>
-        <h2 id="proj-title" class="text-4xl md:text-6xl font-bold tracking-tight" data-i18n="proj.sphere">01 · Fibonacci sphere</h2>
-        <button id="info-toggle" type="button" class="info-toggle" aria-expanded="false" aria-controls="info-body" data-i18n-aria="info.toggle"><span class="info-chev" aria-hidden="true">▴</span></button>
+        <div class="info-head">
+          <h1 class="text-4xl md:text-6xl font-bold tracking-tight">Cool Stuff</h1>
+          <button id="info-toggle" type="button" class="info-toggle" aria-expanded="false" aria-controls="info-body" data-i18n-aria="info.toggle"><span class="info-chev" aria-hidden="true">▴</span></button>
+        </div>
+        <p id="proj-title" class="info-label" data-i18n="proj.sphere">01 · Fibonacci sphere</p>
         <div id="info-body" class="info-body">
         <div class="relative mt-4 min-h-[17rem] md:min-h-[16rem]">
           <div id="copy-1" class="absolute inset-x-0 top-0 will-change-transform">
-            <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="p1.kicker">01 · Fibonacci sphere</p>
+            <p class="copy-kicker text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="p1.kicker">01 · Fibonacci sphere</p>
             <p class="mt-3 text-base md:text-lg text-gray-300" data-i18n="hero.tagline">Creative work, built in 3D.</p>
             <p class="mt-1 text-sm text-gray-500" data-i18n="hero.hint">Move to steer the field. Click to send a ripple.</p>
             <a href="docs.html" class="pointer-events-auto mt-6 inline-block text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">
@@ -76,7 +78,7 @@
             </a>
           </div>
           <div id="copy-2" class="absolute inset-x-0 top-0 will-change-transform" style="opacity:0;visibility:hidden">
-            <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="p2.kicker">02 · Golden torus</p>
+            <p class="copy-kicker text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="p2.kicker">02 · Golden torus</p>
             <p class="mt-3 text-base md:text-lg text-gray-300" data-i18n="p2.tagline">Points flow around a torus, spaced by the golden ratio.</p>
             <p class="mt-1 text-sm text-gray-500" data-i18n="p2.hint">The flow speeds up on the inner tube. The cursor pushes instead of pulling.</p>
             <a href="docs-torus.html" class="pointer-events-auto mt-6 inline-block text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">
@@ -84,7 +86,7 @@
             </a>
           </div>
           <div id="copy-4" class="absolute inset-x-0 top-0 will-change-transform" style="opacity:0;visibility:hidden">
-            <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="p4.kicker">04 · Game of life</p>
+            <p class="copy-kicker text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="p4.kicker">04 · Game of life</p>
             <p class="mt-3 text-base md:text-lg text-gray-300" data-i18n="p4.tagline">Conway's rules on a torus: a cell lives with two or three neighbours.</p>
             <p class="mt-1 text-sm text-gray-500" data-i18n="p4.hint">Click or drag to draw. A grid that goes still is reseeded.</p>
             <a href="docs-life.html" class="pointer-events-auto mt-5 inline-block text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">
@@ -92,7 +94,7 @@
             </a>
           </div>
           <div id="copy-5" class="absolute inset-x-0 top-0 will-change-transform" style="opacity:0;visibility:hidden">
-            <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="p5.kicker">05 · Flocking</p>
+            <p class="copy-kicker text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="p5.kicker">05 · Flocking</p>
             <p class="mt-3 text-base md:text-lg text-gray-300" data-i18n="p5.tagline">Boids follow three rules: separation, alignment and cohesion. Flocks emerge.</p>
             <p class="mt-1 text-sm text-gray-500" data-i18n="p5.hint">Move to steer the flock. Click to scatter it.</p>
             <a href="docs-flock.html" class="pointer-events-auto mt-5 inline-block text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">
@@ -100,7 +102,7 @@
             </a>
           </div>
           <div id="copy-6" class="absolute inset-x-0 top-0 will-change-transform" style="opacity:0;visibility:hidden">
-            <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="p6.kicker">06 · Reaction-diffusion</p>
+            <p class="copy-kicker text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="p6.kicker">06 · Reaction-diffusion</p>
             <p class="mt-3 text-base md:text-lg text-gray-300" data-i18n="p6.tagline">Two chemicals react and diffuse. Spots, stripes and cells grow from one equation.</p>
             <p class="mt-1 text-sm text-gray-500" data-i18n="p6.hint">Drag to seed new patterns. The feed rate drifts, so the pattern keeps changing.</p>
             <a href="docs-rd.html" class="pointer-events-auto mt-5 inline-block text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">
@@ -108,7 +110,7 @@
             </a>
           </div>
           <div id="copy-7" class="absolute inset-x-0 top-0 will-change-transform" style="opacity:0;visibility:hidden">
-            <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="p7.kicker">07 · Maze</p>
+            <p class="copy-kicker text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="p7.kicker">07 · Maze</p>
             <p class="mt-3 text-base md:text-lg text-gray-300" data-i18n="p7.tagline">Kruskal grows a spanning tree one wall at a time. Then BFS finds the way out.</p>
             <p class="mt-1 text-sm text-gray-500" data-i18n="p7.hint">Graph theory: cells are nodes, open passages are edges. Loops, dead ends and junctions are counted live.</p>
             <p id="maze-hud" class="mt-2 text-sm text-gray-400 font-mono"></p>
@@ -117,7 +119,7 @@
             </a>
           </div>
           <div id="copy-8" class="absolute inset-x-0 top-0 will-change-transform" style="opacity:0;visibility:hidden">
-            <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="p8.kicker">08 · Nonogram</p>
+            <p class="copy-kicker text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="p8.kicker">08 · Nonogram</p>
             <p class="mt-3 text-base md:text-lg text-gray-300" data-i18n="p8.tagline">A picture hidden in row and column clues. Line by line, logic reveals it.</p>
             <p class="mt-1 text-sm text-gray-500" data-i18n="p8.hint">Each line is solved by enumerating every arrangement that fits its clue.</p>
             <p id="nono-hud" class="mt-2 text-sm text-gray-400 font-mono"></p>
@@ -126,7 +128,7 @@
             </a>
           </div>
           <div id="copy-9" class="absolute inset-x-0 top-0 will-change-transform" style="opacity:0;visibility:hidden">
-            <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="fo.p9.kicker">09 · Fourier</p>
+            <p class="copy-kicker text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="fo.p9.kicker">09 · Fourier</p>
             <p class="mt-3 text-base md:text-lg text-gray-300" data-i18n="fo.p9.tagline">Any closed path is a sum of rotating circles. Watch the heart drawn by them.</p>
             <p class="mt-1 text-sm text-gray-500" data-i18n="fo.p9.hint">Each circle is one harmonic. The trace is their sum: more circles, more detail.</p>
             <a href="docs-fourier.html" class="pointer-events-auto mt-5 inline-block text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">
@@ -134,7 +136,7 @@
             </a>
           </div>
           <div id="copy-10" class="absolute inset-x-0 top-0 will-change-transform" style="opacity:0;visibility:hidden">
-            <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="tb.p10.kicker">10 · Three-body</p>
+            <p class="copy-kicker text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="tb.p10.kicker">10 · Three-body</p>
             <p class="mt-3 text-base md:text-lg text-gray-300" data-i18n="tb.p10.tagline">Three bodies pull on each other. The figure-eight repeats; most other starts never do.</p>
             <p class="mt-1 text-sm text-gray-500" data-i18n="tb.p10.hint">Gravity integrated with RK4. Trails show the paths; the HUD tracks energy drift.</p>
             <p id="tb-hud" class="mt-2 text-sm text-gray-400 font-mono"></p>
@@ -143,7 +145,7 @@
             </a>
           </div>
           <div id="copy-11" class="absolute inset-x-0 top-0 will-change-transform" style="opacity:0;visibility:hidden">
-            <p class="text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="p11.kicker">10 · Rubik's cube</p>
+            <p class="copy-kicker text-xs tracking-[0.3em] uppercase text-[var(--accent)]" data-i18n="p11.kicker">10 · Rubik's cube</p>
             <p class="mt-3 text-base md:text-lg text-gray-300" data-i18n="p11.tagline">Twenty-seven cubies, six faces. Turn a face, then solve it back.</p>
             <p class="mt-1 text-sm text-gray-500" data-i18n="p11.hint">Solve replays your moves in reverse. It is not a general solver yet.</p>
             <a href="docs-rubik.html" class="pointer-events-auto mt-5 inline-block text-xs tracking-[0.25em] uppercase text-[var(--accent2)] hover:text-white">
