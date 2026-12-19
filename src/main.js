@@ -1177,9 +1177,14 @@ field.add(mazeCells)
 const renderHud = (el, status, tiles = [], frac = null) => {
   if (!el) return
   el.className = 'proj-hud'
+  // Tiles run in cards of three, swiped sideways with dots underneath (same idea as the controls carousel).
+  const cards = []
+  for (let i = 0; i < tiles.length; i += 3) cards.push(tiles.slice(i, i + 3))
+  const tileHtml = (t) => '<div class="proj-tile"><span class="proj-k">' + t[0] + '</span><span class="proj-v">' + t[1] + '</span></div>'
   el.innerHTML = '<div class="proj-head"><span class="proj-status">' + status + '</span>'
     + (frac === null ? '' : '<div class="proj-bar"><i style="width:' + (Math.min(1, Math.max(0, frac)) * 100).toFixed(1) + '%"></i></div>') + '</div>'
-    + '<div class="proj-tiles">' + tiles.map(([k, v]) => '<div class="proj-tile"><span class="proj-k">' + k + '</span><span class="proj-v">' + v + '</span></div>').join('') + '</div>'
+    + (cards.length ? '<div class="proj-track">' + cards.map((c) => '<div class="proj-card">' + c.map(tileHtml).join('') + '</div>').join('') + '</div>' : '')
+    + (cards.length > 1 ? '<div class="proj-dots">' + cards.map((_, i) => '<i' + (i === 0 ? ' class="on"' : '') + '></i>').join('') + '</div>' : '')
 }
 const mzHud = document.getElementById('maze-hud')
 let mzPhase = 'build'
@@ -1325,8 +1330,11 @@ const updateMaze = (dt) => {
     let dead = 0, junc = 0
     for (let i = 0; i < MZ_V; i++) { if (mzDeg[i] === 1) dead++; else if (mzDeg[i] >= 3) junc++ }
     const cycles = Math.max(0, e - (MZ_V - 1))
-    if (mzPhase === 'build') renderHud(mzHud, 'building', [['Vertices', MZ_V], ['Edges', e + '/' + mzEdges.length], ['Cycles', cycles]], e / mzEdges.length)
-    else renderHud(mzHud, 'solving', [['Vertices', MZ_V], ['Edges', e], ['Cycles', cycles], ['Dead ends', dead], ['Junctions', junc], ['Path', mzPath.length]], mzPath.length ? Math.min(1, mzHead / mzPath.length) : 0)
+    // Card 1 = building stats, card 2 = solving stats (always both, building first, solving last).
+    const build = [['Vertices', MZ_V], ['Edges', e + '/' + mzEdges.length], ['Cycles', cycles]]
+    const solve = [['Dead ends', mzPhase === 'build' ? '—' : dead], ['Junctions', mzPhase === 'build' ? '—' : junc], ['Path', mzPhase === 'build' ? '—' : mzPath.length]]
+    if (mzPhase === 'build') renderHud(mzHud, 'building', [...build, ...solve], e / mzEdges.length)
+    else renderHud(mzHud, 'solving', [...build, ...solve], mzPath.length ? Math.min(1, mzHead / mzPath.length) : 0)
   }
 }
 
@@ -3248,9 +3256,27 @@ const syncProjUI = (now) => {
   const key = titleIdx + '|' + html
   if (key === projShownKey) return
   projShownKey = key
+  const oldTrack = projStats.querySelector('.proj-track')
+  const sl = oldTrack ? oldTrack.scrollLeft : 0          // keep the card the user is on while values update
   projStats.innerHTML = html
+  const nt = projStats.querySelector('.proj-track')
+  if (nt && sl) nt.scrollLeft = sl
   projStats.className = html ? 'proj-stats-slot' : 'proj-stats-slot is-empty'
 }
 projUI = { sync: syncProjUI, number: numberAll }
+// Stats carousel: dots jump to a card, scrolling moves the dot.
+projStats.addEventListener('click', (e) => {
+  const d = e.target.closest && e.target.closest('.proj-dots i')
+  if (!d) return
+  const t = projStats.querySelector('.proj-track')
+  if (t) t.scrollTo({ left: [...d.parentNode.children].indexOf(d) * t.clientWidth, behavior: 'smooth' })
+})
+projStats.addEventListener('scroll', (e) => {
+  const t = e.target
+  if (!t.classList || !t.classList.contains('proj-track')) return
+  const dots = projStats.querySelectorAll('.proj-dots i')
+  const c = Math.round(t.scrollLeft / Math.max(1, t.clientWidth))
+  dots.forEach((d, i) => d.classList.toggle('on', i === c))
+}, true)
 projUIReady = true
 numberAll()
