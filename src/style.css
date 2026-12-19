@@ -659,8 +659,14 @@ html::-webkit-scrollbar { display: none; }
 @media (max-width: 767px) {
   .brand-word { display: none; }
   /* Header: icons on the left, theme and colour selects wrap to a second row on the right. */
-  main > header { flex-wrap: wrap; gap: 0.6rem; }
-  main > header > div:last-child { flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+  /* Row 1: social icons, then phi and ITA. Row 2: theme and colour-vision selects, right-aligned. */
+  main > header { flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+  main > header > div:last-child { display: contents; }
+  main > header > div:last-child > p { order: 1; font-size: 10px; letter-spacing: 0.12em; }
+  main > header nav[aria-label="Social"] { gap: 0.25rem; }
+  main > header nav[aria-label="Social"] a { width: 2rem; height: 2rem; }
+  main > header > div:last-child > #lang-toggle { order: 2; }
+  main > header > div:last-child > .header-selects { order: 3; width: 100%; justify-content: flex-end; flex-wrap: wrap; gap: 0.5rem; }
 }
 .info-label {
   margin-top: 0.6rem;
