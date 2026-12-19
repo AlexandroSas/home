@@ -2923,12 +2923,12 @@ window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hid
 enhanceSelects(panel)
 i18n.apply()
 
-// Effects button: on phone it moves beside the project label; on desktop it returns to its fixed corner.
+// Controls button: on phone it sits in the open project sheet (under the copy); on desktop it returns to its fixed corner.
 {
   const fx = document.getElementById('fx')
   const fxHome = fx.parentNode
   const fxNext = fx.nextSibling
-  const fxSlot = document.querySelector('.info-label-row')
+  const fxSlot = document.getElementById('info-body')
   const fxMq = window.matchMedia('(max-width: 767px)')
   const placeFx = () => {
     if (fxMq.matches) fxSlot.append(fx)

@@ -829,8 +829,8 @@ html::-webkit-scrollbar { display: none; }
 .info-label-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .info-label-row .info-label { margin-top: 0.6rem; min-width: 0; }
 @media (max-width: 767px) {
-  .info-label-row .fx { position: relative; width: auto; bottom: auto; right: auto; flex-shrink: 0; }
-  .info-label-row .fx-body {
+  .info-body .fx { position: relative; width: auto; bottom: auto; right: auto; flex-shrink: 0; }
+  .info-body .fx-body {
     position: absolute;
     right: 0;
     bottom: 100%;
@@ -850,8 +850,8 @@ html::-webkit-scrollbar { display: none; }
   .info-panel.fx-mode .info-toggle,
   .info-panel.fx-mode #fx-toggle { display: none; }
   .info-panel.fx-mode .info-label-row { flex-wrap: wrap; }
-  .info-panel.fx-mode .info-label-row .fx { flex: 1 1 100%; order: 2; position: static; width: auto; }
-  .info-panel.fx-mode .info-label-row .fx-body {
+  .info-panel.fx-mode .info-body .fx { flex: 1 1 100%; order: 2; position: static; width: auto; }
+  .info-panel.fx-mode .info-body .fx-body {
     position: static;
     width: auto;
     max-height: none;
@@ -913,9 +913,19 @@ html::-webkit-scrollbar { display: none; }
   .fx-dots button.is-on { background: var(--accent2); }
 }
 @media (max-width: 767px) {
-  .info-panel.fx-mode .info-label-row .fx,
-  .info-panel.fx-mode .info-label-row .fx-body,
+  .info-panel.fx-mode .info-body .fx,
+  .info-panel.fx-mode .info-body .fx-body,
   .fx-carousel,
   .fx-track,
   .fx-card { min-width: 0; width: 100%; max-width: 100%; }
+}
+
+/* Phone: Controls button lives in the open project sheet, under "How it's built". Hidden with the sheet closed. */
+@media (max-width: 767px) {
+  .info-panel.is-open .info-body { max-height: none; overflow: visible; }
+  .info-body .fx { position: static; width: auto; margin-top: 0.75rem; }
+  .info-body .fx-body { position: static; }
+  .info-panel.fx-mode .info-body { display: block; overflow: visible; margin-top: 0; }
+  .info-panel.fx-mode .info-body > div.relative { display: none; }
+  .info-panel.fx-mode .info-body .fx { margin-top: 0; }
 }
