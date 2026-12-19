@@ -968,3 +968,8 @@ html::-webkit-scrollbar { display: none; }
 @media (max-width: 767px) {
   .fo-formula { left: 0.75rem; top: 4.25rem; font-size: 0.56rem; max-width: 92vw; }
 }
+
+/* Phone: in controls mode the sheet is opaque enough that the scene behind does not show through the text and cards (Rubik, Three-body). */
+@media (max-width: 767px) {
+  .info-panel.fx-mode { background: rgba(8, 8, 14, 0.95); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}

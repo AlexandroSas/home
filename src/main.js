@@ -1428,11 +1428,15 @@ const ngRunsOf = (idx) => {
 const ngMq = window.matchMedia('(max-width: 767px)')
 let ngRowLeft = ngMq.matches
 let ngClueXMin = -ngHalf, ngClueXMax = ngHalf   // extent of all clues, for the fit
+let ngClueYMin = -ngHalf, ngClueYMax = ngHalf
 ngMq.addEventListener('change', () => { ngRowLeft = ngMq.matches; layoutClues() })
 const layoutClues = () => {
   let q = 0
   ngClueXMin = -ngHalf; ngClueXMax = ngHalf
+  ngClueYMin = -ngHalf; ngClueYMax = ngHalf
   const put = (x, y, hue, line, cell) => {
+    if (y < ngClueYMin) ngClueYMin = y
+    if (y > ngClueYMax) ngClueYMax = y
     if (x < ngClueXMin) ngClueXMin = x
     if (x > ngClueXMax) ngClueXMax = x
     ngClueArr[q * 3] = x; ngClueArr[q * 3 + 1] = y; ngClueArr[q * 3 + 2] = 0
@@ -2660,18 +2664,27 @@ const tick = () => {
   mazeWalls.visible = wM > 0.001
   mazeCells.visible = wM > 0.001
   // Maze is fixed in world units; on narrow screens fit it to the visible width, leaving 8px per side.
-  const mzFit = Math.min(1, (2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect) * ((window.innerWidth - 16) / window.innerWidth) / (MZ_N * MZ_CELL))
-  mazeWalls.scale.setScalar(mzFit)
-  mazeCells.scale.setScalar(mzFit)
+  // Phone with the project sheet open: content fits the strip above the sheet (maze and nonogram).
+  const visH = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+  const sheetEl2 = document.querySelector('.info-panel')
+  const sheetOpen = window.innerWidth < 768 && sheetEl2.classList.contains('is-open')
+  const sheetW = sheetOpen ? sheetEl2.getBoundingClientRect().height * (visH / window.innerHeight) : 0
+  const availHalf = (visH - sheetW) / 2 - 8 * (visH / window.innerHeight)
+  const yOff = sheetW / 2                                // centre of the strip above the sheet
+  const mzFit = Math.min(1, (2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect) * ((window.innerWidth - 16) / window.innerWidth) / (MZ_N * MZ_CELL), (2 * availHalf) / (MZ_N * MZ_CELL))
+  mazeWalls.scale.setScalar(mzFit); mazeWalls.position.y = sheetOpen ? yOff : 0
+  mazeCells.scale.setScalar(mzFit); mazeCells.position.y = sheetOpen ? yOff : 0
   // Nonogram: grid plus row clues, centred and fitted to the visible width on narrow screens (desktop stays 1).
   const visW = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect
   // Farthest clue sits 8px from its screen edge (left on phone, right on desktop).
   const ngSpanL = ngClueXMin - 0.05, ngSpanR = ngClueXMax + 0.05
   const ngPx = visW / window.innerWidth                 // world units per screen px
-  const ngFit = Math.min(1, (visW - 16 * ngPx) / (ngSpanR - ngSpanL))
+  const ngSpanB = ngClueYMin - 0.05, ngSpanT = ngClueYMax + 0.05
+  const ngFit = Math.min(1, (visW - 16 * ngPx) / (ngSpanR - ngSpanL), (2 * availHalf) / (ngSpanT - ngSpanB))
+  const ngYOff = sheetOpen ? yOff - ((ngSpanB + ngSpanT) / 2) * ngFit : 0
   // Phone: leftmost clue 8px from the left edge. Desktop: rightmost clue 8px from the right edge.
   const ngOff = ngRowLeft ? -visW / 2 + 8 * ngPx - ngFit * ngSpanL : visW / 2 - 8 * ngPx - ngFit * ngSpanR
-  for (const o of [nonoPoints, nonoLines, nonoClues, nonoActive]) { o.scale.setScalar(ngFit); o.position.x = ngFit < 1 ? ngOff : 0 }
+  for (const o of [nonoPoints, nonoLines, nonoClues, nonoActive]) { o.scale.setScalar(ngFit); o.position.x = ngFit < 1 ? ngOff : 0; o.position.y = ngYOff }
   // Fourier: drawing fitted so its widest point stays 8px inside each side on narrow screens (desktop stays 1).
   const foFit = Math.min(1, (visW / 2 - 8 * visW / window.innerWidth) / foReach)
   for (const o of [foLines, foRings, foJoints, foTrace]) o.scale.setScalar(foFit)
