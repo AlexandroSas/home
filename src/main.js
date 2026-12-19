@@ -2591,8 +2591,8 @@ const tick = () => {
   rdPoints.visible = wR > 0.001
   mazeWalls.visible = wM > 0.001
   mazeCells.visible = wM > 0.001
-  // Maze is fixed in world units; on narrow screens shrink it to 65% of the visible width.
-  const mzFit = Math.min(1, (1.3 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect) / (MZ_N * MZ_CELL))
+  // Maze is fixed in world units; on narrow screens shrink it to 75% of the visible width.
+  const mzFit = Math.min(1, (1.5 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect) / (MZ_N * MZ_CELL))
   mazeWalls.scale.setScalar(mzFit)
   mazeCells.scale.setScalar(mzFit)
   nonoPoints.visible = wN > 0.001
