@@ -863,3 +863,59 @@ html::-webkit-scrollbar { display: none; }
     overflow: visible;
   }
 }
+
+/* Phone effects carousel: cards of up to 3 controls, swipe or arrows, dots. Project copy hidden. */
+@media (max-width: 767px) {
+  .info-panel.fx-mode { max-height: min(46vh, 26rem); }
+  .info-panel.fx-mode .info-label { display: none; }
+  .fx-carousel { display: flex; flex-direction: column; gap: 0.5rem; }
+  .fx-track {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .fx-track::-webkit-scrollbar { display: none; }
+  .fx-card {
+    flex: 0 0 100%;
+    box-sizing: border-box;
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.7rem 0.8rem;
+    border-radius: 0.75rem;
+    border: 1px solid rgb(var(--accent-rgb) / 0.25);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .fx-nav { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  .fx-arrow {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 9999px;
+    border: 1px solid rgb(var(--accent2-rgb) / 0.4);
+    background: transparent;
+    color: var(--accent2);
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+  .fx-arrow:disabled { opacity: 0.3; }
+  .fx-dots { display: flex; gap: 0.45rem; }
+  .fx-dots button {
+    width: 0.5rem;
+    height: 0.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.25);
+  }
+  .fx-dots button.is-on { background: var(--accent2); }
+}
+@media (max-width: 767px) {
+  .info-panel.fx-mode .info-label-row .fx,
+  .info-panel.fx-mode .info-label-row .fx-body,
+  .fx-carousel,
+  .fx-track,
+  .fx-card { min-width: 0; width: 100%; max-width: 100%; }
+}

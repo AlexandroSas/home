@@ -605,6 +605,7 @@ let titleIdx = -1
 const setTitle = (idx) => {
   if (!titleEl || idx === titleIdx) return
   titleIdx = idx
+  window.dispatchEvent(new Event('project-change'))
   titleEl.dataset.i18n = PROJ_KEYS[idx]
   titleEl.textContent = i18n.t(PROJ_KEYS[idx])
 }
@@ -2225,6 +2226,7 @@ const syncFxPanel = (mode) => {
   for (const el of fxBodyEl.children) {
     if (el.id === "tb-ui") el.hidden = mode !== "tb"
     else if (el.id === "kb-ui") el.hidden = mode !== "kb"
+    else if (el.classList.contains("fx-head")) el.hidden = false
     else el.hidden = mode !== "fx"
   }
 }
@@ -2833,13 +2835,77 @@ const fxToggle = document.querySelector('#fx-toggle')
 const sheetEl = document.querySelector('.info-panel')
 const infoBtnEl = document.getElementById('info-toggle')
 const phoneMq = window.matchMedia('(max-width: 767px)')
+// Phone effects carousel: the open controls are grouped into cards of up to CARD controls, with prev/next and dots.
+const CARD = 3
+let fxCar = null
+const buildCarousel = () => {
+  if (fxCar) return
+  const active = fxPanelMode === 'kb' ? document.getElementById('kb-ui') : fxPanelMode === 'tb' ? document.getElementById('tb-ui') : panel
+  const items = [...active.children].filter((el) => !el.classList.contains('fx-head') && el.id !== 'kb-ui' && el.id !== 'tb-ui' && !el.hidden)
+  if (!items.length) return
+  const wrap = document.createElement('div')
+  wrap.className = 'fx-carousel'
+  active.insertBefore(wrap, items[0])
+  const track = document.createElement('div')
+  track.className = 'fx-track'
+  const nav = document.createElement('div')
+  nav.className = 'fx-nav'
+  const prev = document.createElement('button')
+  const next = document.createElement('button')
+  const dots = document.createElement('div')
+  dots.className = 'fx-dots'
+  for (const [b, key, glyph] of [[prev, 'fx.prev', '‹'], [next, 'fx.next', '›']]) {
+    b.type = 'button'
+    b.className = 'fx-arrow'
+    b.dataset.i18nAria = key
+    b.textContent = glyph
+  }
+  const cardCount = Math.ceil(items.length / CARD)
+  for (let i = 0; i < items.length; i += CARD) {
+    const card = document.createElement('div')
+    card.className = 'fx-card'
+    items.slice(i, i + CARD).forEach((el) => card.append(el))
+    track.append(card)
+    const dot = document.createElement('button')
+    dot.type = 'button'
+    dot.addEventListener('click', () => track.scrollTo({ left: (dots.children.length ? [...dots.children].indexOf(dot) : 0) * track.clientWidth, behavior: 'smooth' }))
+    dots.append(dot)
+  }
+  const current = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth))
+  const go = (i) => track.scrollTo({ left: Math.max(0, Math.min(cardCount - 1, i)) * track.clientWidth, behavior: 'smooth' })
+  const syncDots = () => {
+    const c = current()
+    ;[...dots.children].forEach((d, i) => d.classList.toggle('is-on', i === c))
+    prev.disabled = c <= 0
+    next.disabled = c >= cardCount - 1
+  }
+  prev.addEventListener('click', () => go(current() - 1))
+  next.addEventListener('click', () => go(current() + 1))
+  track.addEventListener('scroll', syncDots, { passive: true })
+  nav.append(prev, dots, next)
+  wrap.append(track, nav)
+  i18n.apply()
+  syncDots()
+  fxCar = { active, items, wrap }
+}
+const teardownCarousel = () => {
+  if (!fxCar) return
+  const { active, items, wrap } = fxCar
+  for (const el of items) active.insertBefore(el, wrap)
+  wrap.remove()
+  fxCar = null
+}
 const syncSheet = () => {
   const fxOpen = !panel.hidden && phoneMq.matches
   sheetEl.classList.toggle('fx-mode', fxOpen)
   if (fxOpen) sheetEl.classList.add('is-open')
   else sheetEl.classList.remove('is-open')
   infoBtnEl.setAttribute('aria-expanded', String(sheetEl.classList.contains('is-open')))
+  if (fxOpen) buildCarousel()
+  else teardownCarousel()
 }
+// Effects belong to their project: moving to another project closes them.
+window.addEventListener('project-change', () => { if (!panel.hidden) fxClose() })
 fxToggle.addEventListener('click', () => {
   panel.hidden = !panel.hidden
   fxToggle.setAttribute('aria-expanded', String(!panel.hidden))
