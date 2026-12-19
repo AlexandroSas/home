@@ -2829,14 +2829,28 @@ panel.append(resetBtn)
 
 // Panel toggle.
 const fxToggle = document.querySelector('#fx-toggle')
+// Phone: Effects opens the bottom project sheet in effects mode (same sheet, effects instead of project info).
+const sheetEl = document.querySelector('.info-panel')
+const infoBtnEl = document.getElementById('info-toggle')
+const phoneMq = window.matchMedia('(max-width: 767px)')
+const syncSheet = () => {
+  const fxOpen = !panel.hidden && phoneMq.matches
+  sheetEl.classList.toggle('fx-mode', fxOpen)
+  if (fxOpen) sheetEl.classList.add('is-open')
+  else sheetEl.classList.remove('is-open')
+  infoBtnEl.setAttribute('aria-expanded', String(sheetEl.classList.contains('is-open')))
+}
 fxToggle.addEventListener('click', () => {
   panel.hidden = !panel.hidden
   fxToggle.setAttribute('aria-expanded', String(!panel.hidden))
+  syncSheet()
 })
 const fxClose = () => {
   panel.hidden = true
   fxToggle.setAttribute('aria-expanded', 'false')
+  syncSheet()
 }
+phoneMq.addEventListener('change', syncSheet)
 document.querySelector('#fx-close').addEventListener('click', fxClose)
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) fxClose() })
 

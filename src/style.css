@@ -840,3 +840,26 @@ html::-webkit-scrollbar { display: none; }
     margin-bottom: 0.5rem;
   }
 }
+
+/* Phone: bottom sheet tighter; in effects mode the same sheet shows the Effects controls. */
+@media (max-width: 767px) {
+  .info-panel { bottom: 0; padding-bottom: 0.5rem; }
+  .info-body > div.relative { min-height: 10rem; }
+  .info-panel.fx-mode { max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; }
+  .info-panel.fx-mode .info-body,
+  .info-panel.fx-mode .info-toggle,
+  .info-panel.fx-mode #fx-toggle { display: none; }
+  .info-panel.fx-mode .info-label-row { flex-wrap: wrap; }
+  .info-panel.fx-mode .info-label-row .fx { flex: 1 1 100%; order: 2; position: static; width: auto; }
+  .info-panel.fx-mode .info-label-row .fx-body {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin: 0.5rem 0 0;
+    padding: 0.4rem 0 0;
+    border: 0;
+    background: transparent;
+    backdrop-filter: none;
+    overflow: visible;
+  }
+}
