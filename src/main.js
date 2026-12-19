@@ -610,18 +610,52 @@ const setTitle = (idx) => {
   titleEl.dataset.i18n = PROJ_KEYS[idx]
   titleEl.textContent = i18n.t(PROJ_KEYS[idx])
   if (projUI) projUI.number()
+  if (sheetIsOpen()) rollText(titleEl)
 }
 
+// Phone with the project sheet open: text does not fade. The new project's text rolls in letter by letter.
+const sheetIsOpen = () => window.innerWidth < 768 && document.querySelector('.info-panel').classList.contains('is-open')
+function rollText(root) {
+  if (!root) return
+  const els = root.matches('.copy-kicker, p, #proj-title') ? [root] : [...root.querySelectorAll('.copy-kicker, p')]
+  const total = els.reduce((n, el) => n + (el.children.length ? 0 : el.textContent.length), 0)
+  const step = Math.min(14, 700 / Math.max(1, total))
+  let k = 0
+  for (const el of els) {
+    if (el.children.length) continue
+    const text = el.textContent
+    el.textContent = ''
+    for (const part of text.split(/( )/)) {
+      if (part === ' ') { el.append(' '); continue }
+      if (!part) continue
+      const word = document.createElement('span')
+      word.className = 'roll-w'
+      for (const ch of part) {
+        const c = document.createElement('span')
+        c.className = 'roll'
+        c.textContent = ch
+        c.style.animationDelay = (k++ * step).toFixed(0) + 'ms'
+        word.append(c)
+      }
+      el.append(word)
+    }
+  }
+}
+let rollIdx = -1
 // Copy and dots follow the three weights, so text crossfades with the points.
 const applyCopy = (m) => {
-  const w = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => Math.max(0, 1 - Math.abs(m - i)))
-  setTitle(dotIdx(m))
+  const act = dotIdx(m)
+  setTitle(act)
+  const snap = sheetIsOpen()
+  const w = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (snap ? (i === act ? 1 : 0) : Math.max(0, 1 - Math.abs(m - i))))
   copies.forEach((el, idx) => {
     el.style.opacity = String(w[idx])
-    el.style.transform = `translateY(${((1 - w[idx]) * 18).toFixed(1)}px)`
+    el.style.transform = snap ? 'none' : `translateY(${((1 - w[idx]) * 18).toFixed(1)}px)`
     el.style.visibility = w[idx] < 0.02 ? 'hidden' : 'visible'
   })
-  dots.forEach((d, idx) => d.classList.toggle('is-on', idx === dotIdx(m)))
+  if (snap && act !== rollIdx) { rollIdx = act; rollText(copies[act]) }
+  if (!snap) rollIdx = -1
+  dots.forEach((d, idx) => d.classList.toggle('is-on', idx === act))
   return w
 }
 
@@ -2701,6 +2735,9 @@ const tick = () => {
   // Fourier: drawing fitted so its widest point stays 8px inside each side on narrow screens (desktop stays 1).
   const foFit = Math.min(1, (visW / 2 - 8 * visW / window.innerWidth) / foReach)
   for (const o of [foLines, foRings, foJoints, foTrace]) o.scale.setScalar(foFit)
+  // Rubik: smaller on phone so the cube and its stats fit the sheet layout.
+  const kbFit = window.innerWidth < 768 ? 0.8 : 1
+  for (const o of [kbPoints, kbLines, kbFill]) o.scale.setScalar(kbFit)
   nonoPoints.visible = wN > 0.001
   nonoLines.visible = wN > 0.001
   nonoClues.visible = wN > 0.001
