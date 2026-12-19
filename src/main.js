@@ -598,9 +598,21 @@ const mapScroll = (p) => {
 }
 const dotIdx = (m) => Math.round(m)
 
+// Big heading shows the current project name (translated through i18n keys).
+const PROJ_KEYS = ['proj.sphere', 'proj.torus', 'proj.life', 'proj.flock', 'proj.reaction', 'proj.maze', 'proj.nonogram', 'proj.fourier', 'proj.threebody', 'proj.rubik']
+const titleEl = document.querySelector('#proj-title')
+let titleIdx = -1
+const setTitle = (idx) => {
+  if (!titleEl || idx === titleIdx) return
+  titleIdx = idx
+  titleEl.dataset.i18n = PROJ_KEYS[idx]
+  titleEl.textContent = i18n.t(PROJ_KEYS[idx])
+}
+
 // Copy and dots follow the three weights, so text crossfades with the points.
 const applyCopy = (m) => {
   const w = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => Math.max(0, 1 - Math.abs(m - i)))
+  setTitle(dotIdx(m))
   copies.forEach((el, idx) => {
     el.style.opacity = String(w[idx])
     el.style.transform = `translateY(${((1 - w[idx]) * 18).toFixed(1)}px)`
