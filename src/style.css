@@ -1009,7 +1009,9 @@ html::-webkit-scrollbar { display: none; }
   font-variant-numeric: tabular-nums;
   color: #f3f4f6;
 }
-.proj-bar { margin-top: 0.5rem; height: 3px; border-radius: 9999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.proj-head { display: flex; align-items: center; gap: 0.75rem; min-height: 1rem; margin-bottom: 0.5rem; }
+.proj-head .proj-status { flex: none; }
+.proj-bar { flex: 1; min-width: 4rem; margin: 0; height: 3px; border-radius: 9999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .proj-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); transition: width 0.25s linear; }
 
 /* Phone: the open project sheet sizes to its content, so stats and bottom padding are not cut off. */

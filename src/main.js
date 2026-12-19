@@ -1177,9 +1177,9 @@ field.add(mazeCells)
 const renderHud = (el, status, tiles = [], frac = null) => {
   if (!el) return
   el.className = 'proj-hud'
-  el.innerHTML = '<span class="proj-status">' + status + '</span>'
+  el.innerHTML = '<div class="proj-head"><span class="proj-status">' + status + '</span>'
+    + (frac === null ? '' : '<div class="proj-bar"><i style="width:' + (Math.min(1, Math.max(0, frac)) * 100).toFixed(1) + '%"></i></div>') + '</div>'
     + '<div class="proj-tiles">' + tiles.map(([k, v]) => '<div class="proj-tile"><span class="proj-k">' + k + '</span><span class="proj-v">' + v + '</span></div>').join('') + '</div>'
-    + (frac === null ? '' : '<div class="proj-bar"><i style="width:' + (Math.min(1, Math.max(0, frac)) * 100).toFixed(1) + '%"></i></div>')
 }
 const mzHud = document.getElementById('maze-hud')
 let mzPhase = 'build'
@@ -1326,7 +1326,7 @@ const updateMaze = (dt) => {
     for (let i = 0; i < MZ_V; i++) { if (mzDeg[i] === 1) dead++; else if (mzDeg[i] >= 3) junc++ }
     const cycles = Math.max(0, e - (MZ_V - 1))
     if (mzPhase === 'build') renderHud(mzHud, 'building', [['Vertices', MZ_V], ['Edges', e + '/' + mzEdges.length], ['Cycles', cycles]], e / mzEdges.length)
-    else renderHud(mzHud, 'solving', [['Vertices', MZ_V], ['Edges', e], ['Cycles', cycles], ['Dead ends', dead], ['Junctions', junc], ['Path', mzPath.length]])
+    else renderHud(mzHud, 'solving', [['Vertices', MZ_V], ['Edges', e], ['Cycles', cycles], ['Dead ends', dead], ['Junctions', junc], ['Path', mzPath.length]], mzPath.length ? Math.min(1, mzHead / mzPath.length) : 0)
   }
 }
 
