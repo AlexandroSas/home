@@ -13,9 +13,14 @@
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <script>
-      // Service worker only on the deployed site; dev server (localhost) stays uncached.
-      if ('serviceWorker' in navigator && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
-        window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'))
+      // Service worker only on the deployed site. On localhost, remove any worker and cache left from before.
+      if ('serviceWorker' in navigator) {
+        if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+          navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()))
+          caches.keys().then((ks) => ks.forEach((k) => caches.delete(k)))
+        } else {
+          window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'))
+        }
       }
     </script>
   </head>
@@ -57,7 +62,8 @@
       </header>
 
       <section class="info-panel max-w-md">
-        <h1 id="proj-title" class="text-4xl md:text-6xl font-bold tracking-tight" data-i18n="proj.sphere">Fibonacci sphere</h1>
+        <h1 class="text-4xl md:text-6xl font-bold tracking-tight">Cool Stuff</h1>
+        <p id="proj-title" class="mt-1 text-xl md:text-2xl font-semibold text-[var(--accent)]" data-i18n="proj.sphere">Fibonacci sphere</p>
         <button id="info-toggle" type="button" class="info-toggle" aria-expanded="false" aria-controls="info-body"><span data-i18n="info.toggle">About this project</span><span class="info-chev" aria-hidden="true">▴</span></button>
         <div id="info-body" class="info-body">
         <div class="relative mt-4 min-h-[17rem] md:min-h-[16rem]">

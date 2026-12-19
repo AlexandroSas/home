@@ -12,9 +12,14 @@
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <script>
-      // Service worker only on the deployed site; dev server (localhost) stays uncached.
-      if ('serviceWorker' in navigator && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
-        window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'))
+      // Service worker only on the deployed site. On localhost, remove any worker and cache left from before.
+      if ('serviceWorker' in navigator) {
+        if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+          navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister()))
+          caches.keys().then((ks) => ks.forEach((k) => caches.delete(k)))
+        } else {
+          window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'))
+        }
       }
     </script>
   </head>
