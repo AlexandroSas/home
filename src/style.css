@@ -929,3 +929,20 @@ html::-webkit-scrollbar { display: none; }
   .info-panel.fx-mode .info-body > div.relative { display: none; }
   .info-panel.fx-mode .info-body .fx { margin-top: 0; }
 }
+
+/* Phone: Controls button in the project sheet matches the "How it's built" link (text-xs, tracked, uppercase, accent2, mt-6). */
+@media (max-width: 767px) {
+  .info-body #fx-toggle {
+    display: inline-block;
+    margin-top: 1.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    font-size: 0.75rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+  .info-body #fx-toggle:hover { background: none; color: #fff; }
+}
