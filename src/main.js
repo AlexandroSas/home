@@ -3182,7 +3182,7 @@ playBtn.id = 'proj-play'
 playBtn.type = 'button'
 playBtn.className = 'proj-play'
 playBtn.dataset.i18n = 'play.btn'
-playBtn.textContent = 'Play with settings'
+playBtn.textContent = 'Playground'
 projActions.append(docsLink, playBtn)
 const projStats = document.createElement('div')
 projStats.id = 'proj-stats'
