@@ -707,6 +707,8 @@ html::-webkit-scrollbar { display: none; }
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     pointer-events: auto;
+    /* Above the side dots (z-20), so the Effects panel covers them. */
+    z-index: 30;
   }
   .info-panel h1 { font-size: 1.75rem; line-height: 1.1; }
   .info-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
