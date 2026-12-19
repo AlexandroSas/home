@@ -843,7 +843,7 @@ html::-webkit-scrollbar { display: none; }
 
 /* Phone: bottom sheet tighter; in effects mode the same sheet shows the Effects controls. */
 @media (max-width: 767px) {
-  .info-panel { bottom: 0; padding-bottom: 0.5rem; }
+  .info-panel { bottom: 0; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
   .info-body > div.relative { min-height: 10rem; }
   .info-panel.fx-mode { max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; }
   .info-panel.fx-mode .info-body,
