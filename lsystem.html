@@ -6,6 +6,17 @@
     <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
     <meta name="description" content="Archived project 09: an L-system plant. One rule rewrites a letter into a tree, and a turtle draws it as it grows." />
     <title>L-system · Archive · Cool Stuff</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="theme-color" content="#0a0a12" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <script>
+      // Service worker only on the deployed site; dev server (localhost) stays uncached.
+      if ('serviceWorker' in navigator && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+        window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'))
+      }
+    </script>
   </head>
   <body class="bg-[var(--bg)] text-gray-100 font-sans antialiased">
 

@@ -6,6 +6,17 @@
     <script>try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
     <meta name="description" content="How the reaction-diffusion field on the Cool Stuff homepage is built: the Gray-Scott equations, the discrete Laplacian, the feed and kill rates, stability, and the real-world maths of Turing patterns." />
     <title>How the reaction is built · Cool Stuff</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="theme-color" content="#0a0a12" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <script>
+      // Service worker only on the deployed site; dev server (localhost) stays uncached.
+      if ('serviceWorker' in navigator && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+        window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'))
+      }
+    </script>
   </head>
   <body class="doc-page bg-[var(--bg)] text-gray-100 font-sans antialiased">
 
