@@ -1424,9 +1424,12 @@ const ngRunsOf = (idx) => {
   return out
 }
 
+let ngClueRight = ngHalf                    // rightmost x of any row clue, for the phone fit
 const layoutClues = () => {
   let q = 0
+  ngClueRight = ngHalf
   const put = (x, y, hue, line, cell) => {
+    if (x > ngClueRight) ngClueRight = x
     ngClueArr[q * 3] = x; ngClueArr[q * 3 + 1] = y; ngClueArr[q * 3 + 2] = 0
     ngClueHue[q] = hue; ngClueLine[q] = line; ngClueCell[q] = cell; q++
   }
@@ -1706,12 +1709,28 @@ let foT = 0                            // time along the loop
 let foI = 0                            // trace write index
 
 // Epicycles: each circle starts where the previous one ends. The last tip is the path.
+// Each circle is drawn as a faint outline centred on its start point, radius = its step length.
+const FO_SEG = 40
+const FO_COS = Array.from({ length: FO_SEG + 1 }, (_, s) => Math.cos((2 * Math.PI * s) / FO_SEG))
+const FO_SIN = Array.from({ length: FO_SEG + 1 }, (_, s) => Math.sin((2 * Math.PI * s) / FO_SEG))
+const foRingPos = new Float32Array(FO_M * FO_SEG * 2 * 3)
+const foRingGeo = new THREE.BufferGeometry()
+foRingGeo.setAttribute("position", new THREE.BufferAttribute(foRingPos, 3).setUsage(THREE.DynamicDrawUsage))
+const foRings = new THREE.LineSegments(foRingGeo, new THREE.LineBasicMaterial({ transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending }))
+field.add(foRings)
+
+// Live formula panel (DOM): the sum, the time, and the first steps of the sum.
+const foFormulaEl = document.getElementById('fo-formula')
+const foFmt = (v) => (v >= 0 ? '+' : '\u2212') + Math.abs(v).toFixed(3)
+const foStep = (v) => (v >= 0 ? '' : '\u2212') + Math.abs(v).toFixed(2)
+
 const updateFourier = (dt) => {
-  if (wG <= 0.001) return
+  if (wG <= 0.001) { foFormulaEl.style.opacity = '0'; return }
   foT += dt * 0.5
   const hue = hueOf(0.6)
   let x = 0, y = 0
   foJointPos[0] = 0; foJointPos[1] = 0; foJointPos[2] = 0.02
+  const lines = []
   for (let j = 0; j < FO_M; j++) {
     const n = foOrder[j]
     const c = foCoef.get(n)
@@ -1719,8 +1738,16 @@ const updateFourier = (dt) => {
     const cs = Math.cos(a), sn = Math.sin(a)
     const vr = c.re * cs - c.im * sn
     const vi = c.re * sn + c.im * cs
+    // outline of circle j, centred at (x, y)
+    const r = Math.hypot(vr, vi) * FO_SCALE
+    for (let s = 0; s < FO_SEG; s++) {
+      const q = (j * FO_SEG + s) * 6
+      foRingPos[q] = x + r * FO_COS[s]; foRingPos[q + 1] = y + r * FO_SIN[s]; foRingPos[q + 2] = 0
+      foRingPos[q + 3] = x + r * FO_COS[s + 1]; foRingPos[q + 4] = y + r * FO_SIN[s + 1]; foRingPos[q + 5] = 0
+    }
     const nx = x + vr * FO_SCALE
     const ny = y + vi * FO_SCALE
+    if (j < 3) lines.push(`n = ${String(n).padStart(3)}  c\u2099 = ${c.re.toFixed(3)} ${foFmt(c.im)}i  step = (${foStep(vr * FO_SCALE)}, ${foStep(vi * FO_SCALE)})`)
     foLinePos[j * 6] = x; foLinePos[j * 6 + 1] = y; foLinePos[j * 6 + 2] = 0
     foLinePos[j * 6 + 3] = nx; foLinePos[j * 6 + 4] = ny; foLinePos[j * 6 + 5] = 0
     foJointPos[(j + 1) * 3] = nx; foJointPos[(j + 1) * 3 + 1] = ny; foJointPos[(j + 1) * 3 + 2] = 0.02
@@ -1728,6 +1755,9 @@ const updateFourier = (dt) => {
     y = ny
   }
   foLineGeo.attributes.position.needsUpdate = true
+  foRingGeo.attributes.position.needsUpdate = true
+  foRingGeo.setDrawRange(0, FO_M * FO_SEG * 2)
+  foRings.material.opacity = 0.18 * wG
   tmp.setHSL(hue, palette.sat, 0.7)
   for (let j = 0; j <= FO_M; j++) {
     const k = j === 0 || j === FO_M ? 1.0 : 0.55       // origin and tip brighter
@@ -1740,6 +1770,16 @@ const updateFourier = (dt) => {
   foJointGeo.attributes.aColor.needsUpdate = true
   foJointGeo.attributes.aSize.needsUpdate = true
   foLineGeo.setDrawRange(0, FO_M * 2)
+
+  // Formula: sum of the terms, with the live step of the largest circles.
+  const tMod = foT % (2 * Math.PI)
+  foFormulaEl.style.opacity = String(wG)
+  foFormulaEl.textContent =
+    'x(t) + i\u00b7y(t) = \u03a3\u2099 c\u2099 \u00b7 e^(i\u00b7n\u00b7t)\n' +
+    `t = ${tMod.toFixed(2)} rad\n` +
+    lines.join('\n') + '\n' +
+    `\u2026 ${FO_M - 3} more terms\n` +
+    `tip = \u03a3 steps = (${foStep(x)}, ${foStep(y)})`
 
   // Trace: the tip, one point per frame. Older points fade.
   foTracePos[foI * 3] = x; foTracePos[foI * 3 + 1] = y; foTracePos[foI * 3 + 2] = 0
@@ -2595,6 +2635,11 @@ const tick = () => {
   const mzFit = Math.min(1, (2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect) * ((window.innerWidth - 16) / window.innerWidth) / (MZ_N * MZ_CELL))
   mazeWalls.scale.setScalar(mzFit)
   mazeCells.scale.setScalar(mzFit)
+  // Nonogram: grid plus row clues, centred and fitted to the visible width on narrow screens (desktop stays 1).
+  const visW = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect
+  const ngSpanL = -ngHalf, ngSpanR = ngClueRight + 0.05
+  const ngFit = Math.min(1, (visW * (window.innerWidth - 16) / window.innerWidth) / (ngSpanR - ngSpanL))
+  for (const o of [nonoPoints, nonoLines, nonoClues, nonoActive]) { o.scale.setScalar(ngFit); o.position.x = ngFit < 1 ? -((ngSpanL + ngSpanR) / 2) * ngFit : 0 }
   nonoPoints.visible = wN > 0.001
   nonoLines.visible = wN > 0.001
   nonoClues.visible = wN > 0.001
