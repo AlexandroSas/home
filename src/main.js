@@ -1424,19 +1424,28 @@ const ngRunsOf = (idx) => {
   return out
 }
 
-let ngClueRight = ngHalf                    // rightmost x of any row clue, for the phone fit
+// Phone: row clues sit to the left of the grid, right-aligned to it. Desktop: to the right.
+const ngMq = window.matchMedia('(max-width: 767px)')
+let ngRowLeft = ngMq.matches
+let ngClueXMin = -ngHalf, ngClueXMax = ngHalf   // extent of all clues, for the fit
+ngMq.addEventListener('change', () => { ngRowLeft = ngMq.matches; layoutClues() })
 const layoutClues = () => {
   let q = 0
-  ngClueRight = ngHalf
+  ngClueXMin = -ngHalf; ngClueXMax = ngHalf
   const put = (x, y, hue, line, cell) => {
-    if (x > ngClueRight) ngClueRight = x
+    if (x < ngClueXMin) ngClueXMin = x
+    if (x > ngClueXMax) ngClueXMax = x
     ngClueArr[q * 3] = x; ngClueArr[q * 3 + 1] = y; ngClueArr[q * 3 + 2] = 0
     ngClueHue[q] = hue; ngClueLine[q] = line; ngClueCell[q] = cell; q++
   }
   for (let r = 0; r < NG_N; r++) {
     const y = ngY(r * NG_N)
-    let cursor = ngHalf + NG_OX + 0.2           // row clues to the right, read left to right
-    for (const run of ngRuns.rows[r]) {
+    const runs = ngRuns.rows[r]
+    // Runs keep left-to-right order. Right side: start next to the grid. Left side: start far left so the last run touches the grid.
+    let cursor = ngRowLeft
+      ? -ngHalf - NG_OX - 0.2 - runs.reduce((w, run) => w + run.len * 0.1 + 0.12, 0)
+      : ngHalf + NG_OX + 0.2
+    for (const run of runs) {
       for (let k = 0; k < run.len; k++) { put(cursor, y, run.hue, r, r * NG_N + run.start + k); cursor += 0.1 }
       cursor += 0.12
     }
@@ -2637,11 +2646,12 @@ const tick = () => {
   mazeCells.scale.setScalar(mzFit)
   // Nonogram: grid plus row clues, centred and fitted to the visible width on narrow screens (desktop stays 1).
   const visW = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect
-  // Farthest (rightmost) clue sits 8px from the right edge; the grid's left edge then lands 8px from the left.
-  const ngSpanL = -ngHalf, ngSpanR = ngClueRight + 0.05
+  // Farthest clue sits 8px from its screen edge (left on phone, right on desktop).
+  const ngSpanL = ngClueXMin - 0.05, ngSpanR = ngClueXMax + 0.05
   const ngPx = visW / window.innerWidth                 // world units per screen px
   const ngFit = Math.min(1, (visW - 16 * ngPx) / (ngSpanR - ngSpanL))
-  const ngOff = visW / 2 - 8 * ngPx - ngFit * ngSpanR
+  // Phone: leftmost clue 8px from the left edge. Desktop: rightmost clue 8px from the right edge.
+  const ngOff = ngRowLeft ? -visW / 2 + 8 * ngPx - ngFit * ngSpanL : visW / 2 - 8 * ngPx - ngFit * ngSpanR
   for (const o of [nonoPoints, nonoLines, nonoClues, nonoActive]) { o.scale.setScalar(ngFit); o.position.x = ngFit < 1 ? ngOff : 0 }
   nonoPoints.visible = wN > 0.001
   nonoLines.visible = wN > 0.001
