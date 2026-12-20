@@ -29,8 +29,8 @@ const LINK_MAX = 1.5               // links longer than this are hidden
 
 // Project 2: golden torus. Same point count, different maths.
 const TORUS_R = 2.3                // major radius
-const TORUS_r = 0.85               // tube radius
-const TORUS_FLOW = 0.25            // base flow speed, rad/s, sped up on the inner tube
+let TORUS_r = 0.85               // tube radius
+let TORUS_FLOW = 0.25            // base flow speed, rad/s, sped up on the inner tube
 
 // User-tunable effects. Every value is read live by the animation loop.
 const DEFAULTS = {
@@ -727,7 +727,8 @@ const updateFood = () => {
 // ---------- Game of life: Conway's rules on a torus, drawn as points in the xy plane ----------
 const LIFE_N = 100
 const LIFE_EXTENT = 4.6
-const LIFE_STEP = 0.15                 // real seconds per generation
+let LIFE_STEP = 0.15                 // real seconds per generation
+let LIFE_DENS = 0.3                  // share of live cells when a new run starts
 const LIFE_CELL = (2 * LIFE_EXTENT) / LIFE_N
 let life = new Uint8Array(LIFE_N * LIFE_N)
 let lifeNext = new Uint8Array(LIFE_N * LIFE_N)
@@ -791,7 +792,7 @@ field.add(lifeLines)
 let lifeT = 0
 let lifeStill = 0
 const lifeSeed = () => {
-  for (let i = 0; i < life.length; i++) { life[i] = Math.random() < 0.3 ? 1 : 0; lifeAge[i] = 0 }
+  for (let i = 0; i < life.length; i++) { life[i] = Math.random() < LIFE_DENS ? 1 : 0; lifeAge[i] = 0 }
   lifeStill = 0
 }
 lifeSeed()
@@ -940,7 +941,7 @@ const flockStep = (dt) => {
     let fx = sx * 1.6
     let fy = sy * 1.6
     if (n > 0) {
-      fx += (ax / n - flockVX[i]) * 1.2 + (cx / n - x) * 0.6   // alignment + cohesion
+      fx += (ax / n - flockVX[i]) * FLOCK_ALIGN + (cx / n - x) * FLOCK_COH   // alignment + cohesion
       fy += (ay / n - flockVY[i]) * 1.2 + (cy / n - y) * 0.6
     }
     // Soft walls: steer back inside before the edge.
@@ -977,6 +978,7 @@ const flockStep = (dt) => {
 
 // Triangles: tip ahead, base behind, oriented by heading.
 let FLOCK_L = 0.14
+let FLOCK_ALIGN = 1.2, FLOCK_COH = 0.6
 let FLOCK_W = 0.053
 const updateFlock = (dt) => {
   if (wF > 0.001) flockStep(dt * flockSpeed)
@@ -1006,9 +1008,10 @@ const updateFlock = (dt) => {
 const RD_N = 120
 const RD_EXT = 5.4
 const RD_CELL = (2 * RD_EXT) / RD_N
-const RD_DU = 0.16                     // diffusion of U
-const RD_DV = 0.08                     // diffusion of V
+let RD_DU = 0.16                     // diffusion of U
+let RD_DV = 0.08                     // diffusion of V
 let RD_K = 0.06                      // kill rate
+let RD_FEED = 0.037                  // feed rate: base of the slowly drifting feed
 let RD_STEPS = 4                     // simulation steps per frame
 let rdU = new Float32Array(RD_N * RD_N)
 let rdV = new Float32Array(RD_N * RD_N)
@@ -1059,7 +1062,7 @@ rdSeed()
 const rdStep = () => {
   const N = RD_N
   // Feed drifts slowly: the pattern changes kind (spots, stripes, moving cells) over time.
-  const F = 0.037 + 0.012 * Math.sin(rdT * 0.07)
+  const F = RD_FEED + 0.012 * Math.sin(rdT * 0.07)
   for (let y = 0; y < N; y++) {
     const ym = ((y - 1 + N) % N) * N
     const yp = ((y + 1) % N) * N
@@ -1124,7 +1127,7 @@ const updateRD = (dt) => {
 const MZ_N = 26
 const MZ_CELL = 0.25                 // smaller maze, leaves vertical padding
 let MZ_LOOP_P = 0.03               // chance that a rejected edge is kept as a loop (a cycle)
-const MZ_EDGES_PER_FRAME = 5         // Kruskal steps per frame while building
+let MZ_EDGES_PER_FRAME = 5         // Kruskal steps per frame while building
 let MZ_PATH_SPEED = 22             // cells per second while solving
 const MZ_V = MZ_N * MZ_N
 const mzCx = (i) => i % MZ_N
@@ -1897,7 +1900,7 @@ const TB_H = 0.002                     // RK4 step, in sim time
 const TB_RATE = 0.5                    // sim time per real second at speed 1
 const TB_TRAIL = 260                   // trail buffer per body (the slider sets how much of it shows)
 const TB_SCALE = 1.9                   // sim units to world units
-const TB_LIFE = 30                     // sim time per episode
+let TB_LIFE = 30                     // sim time per episode
 const TB_M = [1, 1, 1]
 const tbCfg = { trail: TB_TRAIL, size: 1, speed: 1, mode: "auto", paused: false, showTrail: true }
 const tbS = new Float64Array(12)       // x1 y1 x2 y2 x3 y3, then vx1 vy1 vx2 vy2 vx3 vy3
@@ -2026,6 +2029,10 @@ const tbEl = (id) => document.getElementById(id)
 const tbTrailEl = tbEl("tb-trail")
 const tbSizeEl = tbEl("tb-size")
 const tbSpeedEl = tbEl("tb-speed")
+{
+  const el = document.getElementById("tb-life"), out = document.getElementById("tb-life-out")
+  el?.addEventListener("input", () => { TB_LIFE = parseFloat(el.value); out.textContent = TB_LIFE + " s" })
+}
 const tbModeEl = tbEl("tb-mode")
 const tbPauseEl = tbEl("tb-pause")
 const tbTrailsEl = tbEl("tb-trails")
@@ -2329,7 +2336,12 @@ const matVecK = (M, v) => [
 document.querySelectorAll("[data-kb-face]").forEach((b) => {
   b.addEventListener("click", () => kbEnqueue([[b.dataset.kbFace, 1]]))
 })
-document.getElementById("kb-scramble")?.addEventListener("click", () => kbEnqueue(randomMoves(20)))
+let kbScrambleN = 20
+{
+  const sc = document.getElementById('kb-scr'), scOut = document.getElementById('kb-scr-out')
+  sc?.addEventListener('input', () => { kbScrambleN = parseInt(sc.value, 10); scOut.textContent = String(kbScrambleN) })
+}
+document.getElementById("kb-scramble")?.addEventListener("click", () => kbEnqueue(randomMoves(kbScrambleN)))
 document.getElementById("kb-solve")?.addEventListener("click", () => {
   const undo = inverseMoves(kbHistory)
   kbHistory = []
@@ -2359,7 +2371,8 @@ const syncFxPanel = (mode) => {
     else if (el.id === "kb-ui") el.hidden = mode !== "kb"
     else if (el.classList.contains("fx-head")) el.hidden = false
     else if (el.id.startsWith("ps-")) el.hidden = el.id !== "ps-" + mode
-    else el.hidden = mode !== "fx"
+    else if (el.dataset.only) el.hidden = el.dataset.only !== mode
+    else el.hidden = mode !== "fx" && mode !== "torus"   // sphere and torus share the base controls
   }
 }
 const cellsList = document.querySelector("#cells-list")
@@ -3002,7 +3015,7 @@ const CARD = 3
 let fxCar = null
 const buildCarousel = () => {
   if (fxCar) return
-  const active = fxPanelMode === 'kb' ? document.getElementById('kb-ui') : fxPanelMode === 'tb' ? document.getElementById('tb-ui') : fxPanelMode !== 'fx' ? document.getElementById('ps-' + fxPanelMode) : panel
+  const active = fxPanelMode === 'kb' ? document.getElementById('kb-ui') : fxPanelMode === 'tb' ? document.getElementById('tb-ui') : (fxPanelMode === 'fx' || fxPanelMode === 'torus') ? panel : document.getElementById('ps-' + fxPanelMode)
   const items = [...active.children].filter((el) => !el.classList.contains('fx-head') && el.id !== 'kb-ui' && el.id !== 'tb-ui' && !el.hidden)
   if (!items.length) return
   const wrap = document.createElement('div')
@@ -3058,7 +3071,7 @@ const teardownCarousel = () => {
   fxCar = null
 }
 // Which controls belong to the project on screen.
-function fxModeNow() { return wB > 0.5 ? 'tb' : wK > 0.5 ? 'kb' : wF > 0.5 ? 'flock' : wR > 0.5 ? 'rd' : wM > 0.5 ? 'mz' : wN > 0.5 ? 'ng' : wG > 0.5 ? 'fo' : 'fx' }
+function fxModeNow() { return wB > 0.5 ? 'tb' : wK > 0.5 ? 'kb' : wF > 0.5 ? 'flock' : wR > 0.5 ? 'rd' : wM > 0.5 ? 'mz' : wN > 0.5 ? 'ng' : wG > 0.5 ? 'fo' : wL > 0.5 ? 'life' : wT > 0.5 ? 'torus' : 'fx' }
 const syncSheet = () => {
   const fxOpen = !panel.hidden && phoneMq.matches
   if (fxOpen) { syncFxPanel(fxModeNow()); teardownCarousel() }
@@ -3213,17 +3226,31 @@ placePlay()
 
 // Settings groups, one per project that had none. Each group is a carousel card set (max 3 per card).
 const psGroups = {
+  life: [
+    ['ps.gen', 0.05, 0.6, 0.01, 0.15, (v) => { LIFE_STEP = v }],
+    ['ps.dens', 0.05, 0.6, 0.01, 0.3, (v) => { LIFE_DENS = v }],
+  ],
   flock: [
     ['ps.speed', 0.2, 3, 0.05, 1, (v) => { flockSpeed = v }],
     ['ps.size', 0.5, 2, 0.05, 1, (v) => { FLOCK_L = flockBaseL * v; FLOCK_W = flockBaseW * v }],
+    ['ps.align', 0, 2.5, 0.05, 1.2, (v) => { FLOCK_ALIGN = v }],
+    ['ps.coh', 0, 1.5, 0.05, 0.6, (v) => { FLOCK_COH = v }],
   ],
   rd: [
     ['ps.steps', 1, 8, 1, 4, (v) => { RD_STEPS = v }],
     ['ps.kill', 0.04, 0.07, 0.001, 0.06, (v) => { RD_K = v }],
+    ['ps.feed', 0.02, 0.06, 0.001, 0.037, (v) => { RD_FEED = v }],
+    ['ps.du', 0.05, 0.3, 0.005, 0.16, (v) => { RD_DU = v }],
+    ['ps.dv', 0.02, 0.2, 0.005, 0.08, (v) => { RD_DV = v }],
   ],
   mz: [
+    ['ps.build', 1, 30, 1, 5, (v) => { MZ_EDGES_PER_FRAME = v }],
     ['ps.solve', 4, 60, 1, 22, (v) => { MZ_PATH_SPEED = v }],
     ['ps.loop', 0, 0.2, 0.01, 0.03, (v) => { MZ_LOOP_P = v }],
+  ],
+  torus: [
+    ['ps.flow', 0, 1, 0.01, 0.25, (v) => { TORUS_FLOW = v }],
+    ['ps.tube', 0.4, 1.2, 0.01, 0.85, (v) => { TORUS_r = v }],
   ],
   ng: [
     ['ps.line', 0.1, 1, 0.05, 0.4, (v) => { NG_LINE_TIME = v }],
@@ -3233,25 +3260,29 @@ const psGroups = {
     ['ps.circles', 0, 0.5, 0.01, 0.18, (v) => { foRingAlpha = v }],
   ],
 }
+const makeRange = ([labelKey, min, max, step, val, set]) => {
+  const row = document.createElement('label')
+  row.className = 'fx-row'
+  const name = document.createElement('span')
+  name.dataset.i18n = labelKey
+  const out = document.createElement('output')
+  const input = document.createElement('input')
+  input.type = 'range'
+  input.min = min; input.max = max; input.step = step; input.value = val
+  const show = () => { out.textContent = Number(input.value).toFixed(step < 0.01 ? 3 : step < 1 ? 2 : 0) }
+  input.addEventListener('input', () => { set(parseFloat(input.value)); show() })
+  set(val); show()
+  row.append(name, out, input)
+  return row
+}
+// Torus shares the base panel with the sphere: its own rows are tagged and shown only for the torus.
+for (const r of psGroups.torus) { const row = makeRange(r); row.dataset.only = 'torus'; fxBodyEl.append(row) }
+delete psGroups.torus
 for (const [key, rows] of Object.entries(psGroups)) {
   const g = document.createElement('div')
   g.id = 'ps-' + key
   g.hidden = true
-  for (const [labelKey, min, max, step, val, set] of rows) {
-    const row = document.createElement('label')
-    row.className = 'fx-row'
-    const name = document.createElement('span')
-    name.dataset.i18n = labelKey
-    const out = document.createElement('output')
-    const input = document.createElement('input')
-    input.type = 'range'
-    input.min = min; input.max = max; input.step = step; input.value = val
-    const show = () => { out.textContent = Number(input.value).toFixed(step < 0.01 ? 3 : step < 1 ? 2 : 0) }
-    input.addEventListener('input', () => { set(parseFloat(input.value)); show() })
-    set(val); show()
-    row.append(name, out, input)
-    g.append(row)
-  }
+  for (const r of rows) g.append(makeRange(r))
   if (key === 'fo') {
     // Fourier: the step count is fixed by the drawing, shown as a plain readout.
     const row = document.createElement('div')
