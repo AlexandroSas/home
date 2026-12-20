@@ -189,18 +189,53 @@ const shot = () => {
   src.connect(lp); lp.connect(g); g.connect(sfxBus)
   tone(160, 0.25, 'sine', 0.5, 0.3)
 }
+// Each Rubik face has its own pitch, so a turn sounds like the face it moves.
+const FACE_SEMI = { U: 0, D: -7, L: -3, R: 2, F: 4, B: -5 }
 const SFX = {
   click: () => tone(1400, 0.03, 'square', 0.03),
+  tile: () => tone(1800, 0.04, 'triangle', 0.05),
+  scramble: () => {
+    const t = ctx.currentTime, src = noiseSrc(t, 0.3)
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 1.2
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.3)
+    src.connect(bp); bp.connect(g); g.connect(sfxBus)
+  },
+  solve: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.12, 'triangle', 0.09, 0, i * 0.07)),
+  card: () => tone(660, 0.12, 'triangle', 0.08),
+  drawer: () => {
+    const t = ctx.currentTime, src = noiseSrc(t, 0.22)
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(200, t + 0.2)
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.22)
+    src.connect(lp); lp.connect(g); g.connect(sfxBus)
+  },
+  panel: () => { tone(900, 0.06, 'sine', 0.07); tone(1350, 0.08, 'sine', 0.05, 0, 0.04) },
+  page: () => tone(1200, 0.025, 'sine', 0.04),
+  select: () => tone(1000, 0.05, 'square', 0.03),
   swish,
   shot,
-  turn: () => tone(190, 0.12, 'sine', 0.22, 1.4),
+  turn: (face) => tone(220 * Math.pow(2, (FACE_SEMI[face] || 0) / 12), 0.12, 'sine', 0.22, 1.4),
   stamp: () => { tone(520, 0.09, 'sine', 0.2); tone(780, 0.12, 'sine', 0.14, 1, 0.07) },
   // Life generation: a pluck from the current key, so the creatures are heard as they move.
   life: () => { if (throttle('life', 120)) pluckAt(scaleNote(), ctx.currentTime, true, 0.07) },
   paint: () => { if (throttle('paint', 90)) pluckAt(scaleNote(), ctx.currentTime, false, 0.05) },
 }
-export const sfx = (name) => {
-  if (ctx && ctx.state === 'running' && SFX[name]) SFX[name]()
+export const sfx = (name, arg) => {
+  if (ctx && ctx.state === 'running' && SFX[name]) SFX[name](arg)
+}
+// Which sound a click makes, from what the button does.
+const clickKind = (el) => {
+  if (el.closest('[data-kb-face]')) return null                 // the turn sound comes from the move itself
+  if (el.closest('[data-kb-view]')) return 'tile'
+  if (el.closest('#kb-scramble')) return 'scramble'
+  if (el.closest('#kb-solve')) return 'solve'
+  if (el.closest('.life-card')) return 'card'
+  if (el.closest('#menu-toggle, #menu-close, #menu-backdrop')) return 'drawer'
+  if (el.closest('#fx-toggle, #fx-close, .sound-open, .sound-close')) return 'panel'
+  if (el.closest('.fx-arrow, .fx-dots button, #dots button')) return 'page'
+  if (el.closest('.menu-projects button')) return 'select'
+  return 'click'
 }
 
 // Called when the project changes: the new key starts on the next bar.
@@ -281,7 +316,12 @@ export const initSound = () => {
   window.addEventListener('pointerdown', unlock, { capture: true })
   window.addEventListener('keydown', unlock, { capture: true })
   // Button clicks get a soft tick.
-  document.addEventListener('pointerdown', (e) => { if (e.target.closest?.('button, .btn')) sfx('click') }, true)
+  document.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest?.('button, .btn')
+    if (!b) return
+    const k = clickKind(b)
+    if (k) sfx(k)
+  }, true)
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return
     if (document.hidden) ctx.suspend(); else ctx.resume()

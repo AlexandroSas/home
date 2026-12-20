@@ -2360,7 +2360,7 @@ const kbRot = (v, a, th) => {
 }
 const kbEnqueue = (moves) => { for (const mv of moves) { kbQueue.push(mv); kbHistory.push(mv) } }
 const kbStart = ([face, dir]) => {
-  sfx('turn')
+  sfx('turn', face)
   const { a, l, s } = FACE[face]
   const set = new Set()
   kbCube.forEach((c, i) => { if (c.p[a] === l) set.add(i) })
