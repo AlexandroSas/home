@@ -1778,59 +1778,172 @@ const updateNono = (dt) => {
 // ---------- Project 09: Fourier. A closed path as a sum of rotating circles (epicycles) ----------
 const FO_N = 256                       // samples of the path
 const FO_K = 60                        // harmonics computed: n from -60 to 60
-const FO_M = 36                        // circles drawn: the largest |c_n|
+const FO_MAX = 2 * FO_K + 1            // most circles the sum can draw
+let foM = 36                           // circles drawn (play setting): the largest |c_n| first
 const FO_TRACE = 420                   // trace points kept
 const FO_SCALE = 2.0                   // path units to world units
-const foSample = (t) => [Math.sin(t) ** 3, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16]
 
-// DFT of the heart: c_n = (1/N) sum z_k e^(-i n t_k), z = x + i y. Keep the largest circles first.
-const foCoef = new Map()
-const foOrder = []
-{
-  const pts = Array.from({ length: FO_N }, (_, k) => foSample((2 * Math.PI * k) / FO_N))
+// Target shapes: parameter t in [0, 2pi). Each is normalised to a unit box before use.
+const FO_SHAPES = {
+  heart: (t) => [Math.sin(t) ** 3, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16],
+  rose: (t) => { const r = Math.cos(3 * t); return [r * Math.cos(t), r * Math.sin(t)] },
+  infinity: (t) => { const d = 1 + Math.sin(t) ** 2; return [Math.cos(t) / d, (Math.sin(t) * Math.cos(t)) / d] },
+  astroid: (t) => [Math.cos(t) ** 3, Math.sin(t) ** 3],
+}
+let foImgAlpha = 0.25                  // opacity of the target outline (play setting)
+
+// Centre the loop on the origin and scale its larger half-extent to 1.
+const foNormalise = (pts) => {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
+  for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2
+  const sc = 1 / Math.max((x1 - x0) / 2, (y1 - y0) / 2, 1e-9)
+  return pts.map(([x, y]) => [(x - cx) * sc, (y - cy) * sc])
+}
+const foSampleShape = (fn) => foNormalise(Array.from({ length: FO_N }, (_, k) => fn((2 * Math.PI * k) / FO_N)))
+
+// DFT of the loop: c_n = (1/N) sum z_k e^(-i n t_k), z = x + i y. Largest circles first.
+let foCoef = new Map()
+let foOrder = []
+let foReach = 1
+// Horizontal reach of the drawing over one cycle, for the phone fit. Uses the circles drawn now.
+const foComputeReach = () => {
+  let reach = 0
+  for (let k = 0; k < 360; k++) {
+    const t = (2 * Math.PI * k) / 360
+    let x = 0
+    for (let j = 0; j < foM; j++) {
+      const n = foOrder[j]
+      const c = foCoef.get(n)
+      const a = n * t
+      const cs = Math.cos(a), sn = Math.sin(a)
+      const vr = c.re * cs - c.im * sn
+      const vi = c.re * sn + c.im * cs
+      reach = Math.max(reach, Math.abs(x) + Math.hypot(vr, vi) * FO_SCALE)
+      x += vr * FO_SCALE
+    }
+    reach = Math.max(reach, Math.abs(x))
+  }
+  foReach = Math.max(reach, 1e-3)
+}
+const foSetCoef = (pts) => {
+  const coef = new Map()
   for (let n = -FO_K; n <= FO_K; n++) {
     let sr = 0, si = 0
     for (let k = 0; k < FO_N; k++) {
       const t = (2 * Math.PI * k) / FO_N
-      const [x, y] = pts[k]
+      const x = pts[k][0], y = pts[k][1]
       const cs = Math.cos(n * t), sn = Math.sin(n * t)
       sr += x * cs + y * sn                // (x + i y)(cos - i sin)
       si += y * cs - x * sn
     }
-    foCoef.set(n, { re: sr / FO_N, im: si / FO_N })
-    foOrder.push(n)
+    coef.set(n, { re: sr / FO_N, im: si / FO_N })
   }
-  foOrder.sort((p, q) => Math.hypot(foCoef.get(q).re, foCoef.get(q).im) - Math.hypot(foCoef.get(p).re, foCoef.get(p).im))
+  const mag = (n) => Math.hypot(coef.get(n).re, coef.get(n).im)
+  foCoef = coef
+  foOrder = [...coef.keys()].sort((p, q) => mag(q) - mag(p))
+  foComputeReach()
 }
 
-// Horizontal reach of the drawing over one full cycle: joint x plus circle radius, worst case over time.
-// Phone fits the drawing to the screen with this bound.
-let foReach = 0
-for (let k = 0; k < 360; k++) {
-  const t = (2 * Math.PI * k) / 360
-  let x = 0
-  for (let j = 0; j < FO_M; j++) {
-    const n = foOrder[j]
-    const c = foCoef.get(n)
-    const a = n * t
-    const cs = Math.cos(a), sn = Math.sin(a)
-    const vr = c.re * cs - c.im * sn
-    const vi = c.re * sn + c.im * cs
-    foReach = Math.max(foReach, Math.abs(x) + Math.hypot(vr, vi) * FO_SCALE)
-    x += vr * FO_SCALE
-  }
-  foReach = Math.max(foReach, Math.abs(x))
+// Target outline, drawn faint under the epicycles. Opacity from the play settings.
+const foGhostPos = new Float32Array(FO_N * 3)
+const foGhostGeo = new THREE.BufferGeometry()
+foGhostGeo.setAttribute("position", new THREE.BufferAttribute(foGhostPos, 3).setUsage(THREE.DynamicDrawUsage))
+const foGhost = new THREE.LineLoop(foGhostGeo, new THREE.LineBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }))
+field.add(foGhost)
+const foSetGhost = (pts) => {
+  for (let i = 0; i < FO_N; i++) { foGhostPos[i * 3] = pts[i][0] * FO_SCALE; foGhostPos[i * 3 + 1] = pts[i][1] * FO_SCALE; foGhostPos[i * 3 + 2] = 0 }
+  foGhostGeo.attributes.position.needsUpdate = true
 }
+const foApplyShape = (pts) => { foSetCoef(pts); foSetGhost(pts) }
+foApplyShape(foSampleShape(FO_SHAPES.heart))
 
-const foLinePos = new Float32Array(FO_M * 6)
+// Image -> outline: threshold the picture, trace the outer boundary of the first dark shape (Moore neighbourhood),
+// then resample it to FO_N points by arc length.
+const FO_DX = [1, 1, 0, -1, -1, -1, 0, 1], FO_DY = [0, 1, 1, 1, 0, -1, -1, -1]
+const foTraceContour = (bin, W, H) => {
+  const at = (x, y) => x >= 0 && y >= 0 && x < W && y < H && bin[y * W + x] === 1
+  let sx = -1, sy = -1
+  for (let y = 0; y < H && sx < 0; y++) for (let x = 0; x < W; x++) if (bin[y * W + x]) { sx = x; sy = y; break }
+  if (sx < 0) return null
+  const pts = []
+  let x = sx, y = sy, b = 4                // backtrack starts west: empty, since (sx, sy) is first in raster order
+  for (let guard = 0; guard < W * H * 8; guard++) {
+    pts.push([x, y])
+    let nd = -1, prev = b
+    for (let i = 1; i <= 8; i++) {
+      const d = (b + i) % 8
+      if (at(x + FO_DX[d], y + FO_DY[d])) { nd = d; break }
+      prev = d
+    }
+    if (nd < 0) break
+    const bx = FO_DX[prev] - FO_DX[nd], by = FO_DY[prev] - FO_DY[nd]
+    b = FO_DX.findIndex((v, k) => v === bx && FO_DY[k] === by)
+    x += FO_DX[nd]; y += FO_DY[nd]
+    if (x === sx && y === sy) break
+  }
+  return pts
+}
+const foResample = (pts, n) => {
+  const cum = []
+  let total = 0
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length]
+    total += Math.hypot(b[0] - a[0], b[1] - a[1])
+    cum.push(total)
+  }
+  const out = []
+  let j = 0
+  for (let k = 0; k < n; k++) {
+    const target = (total * k) / n
+    while (j < cum.length - 1 && cum[j] < target) j++
+    const start = j === 0 ? 0 : cum[j - 1]
+    const f = (target - start) / ((cum[j] - start) || 1e-9)
+    const a = pts[j], b = pts[(j + 1) % pts.length]
+    out.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f])
+  }
+  return out
+}
+const foOutlineFromFile = (file) => new Promise((resolve) => {
+  const url = URL.createObjectURL(file)
+  const img = new Image()
+  img.onload = () => {
+    URL.revokeObjectURL(url)
+    const k = 160 / Math.max(img.width, img.height)
+    const W = Math.max(8, Math.round(img.width * k)), H = Math.max(8, Math.round(img.height * k))
+    const cv = document.createElement('canvas')
+    cv.width = W; cv.height = H
+    const ctx = cv.getContext('2d', { willReadFrequently: true })
+    ctx.drawImage(img, 0, 0, W, H)
+    const d = ctx.getImageData(0, 0, W, H).data
+    const lum = new Float32Array(W * H)
+    let sum = 0, cnt = 0
+    for (let i = 0; i < W * H; i++) {
+      lum[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]
+      if (d[i * 4 + 3] > 128) { sum += lum[i]; cnt++ }
+    }
+    const thr = cnt ? sum / cnt : 128
+    const bin = new Uint8Array(W * H)
+    for (let i = 0; i < W * H; i++) bin[i] = d[i * 4 + 3] > 128 && lum[i] < thr ? 1 : 0
+    const loop = foTraceContour(bin, W, H)
+    if (!loop || loop.length < 8) return resolve(null)
+    // Image y points down; the field's y points up.
+    const up = loop.map(([x, y]) => [x, -y])
+    resolve(foNormalise(foResample(up, FO_N)))
+  }
+  img.onerror = () => { URL.revokeObjectURL(url); resolve(null) }
+  img.src = url
+})
+
+const foLinePos = new Float32Array(FO_MAX * 6)
 const foLineGeo = new THREE.BufferGeometry()
 foLineGeo.setAttribute("position", new THREE.BufferAttribute(foLinePos, 3).setUsage(THREE.DynamicDrawUsage))
 const foLines = new THREE.LineSegments(foLineGeo, new THREE.LineBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }))
 field.add(foLines)
 
-const foJointPos = new Float32Array((FO_M + 1) * 3)
-const foJointCol = new Float32Array((FO_M + 1) * 3)
-const foJointSize = new Float32Array(FO_M + 1)
+const foJointPos = new Float32Array((FO_MAX + 1) * 3)
+const foJointCol = new Float32Array((FO_MAX + 1) * 3)
+const foJointSize = new Float32Array(FO_MAX + 1)
 const foJointGeo = new THREE.BufferGeometry()
 foJointGeo.setAttribute("position", new THREE.BufferAttribute(foJointPos, 3).setUsage(THREE.DynamicDrawUsage))
 foJointGeo.setAttribute("aColor", new THREE.BufferAttribute(foJointCol, 3).setUsage(THREE.DynamicDrawUsage))
@@ -1858,7 +1971,7 @@ let foI = 0                            // trace write index
 const FO_SEG = 40
 const FO_COS = Array.from({ length: FO_SEG + 1 }, (_, s) => Math.cos((2 * Math.PI * s) / FO_SEG))
 const FO_SIN = Array.from({ length: FO_SEG + 1 }, (_, s) => Math.sin((2 * Math.PI * s) / FO_SEG))
-const foRingPos = new Float32Array(FO_M * FO_SEG * 2 * 3)
+const foRingPos = new Float32Array(FO_MAX * FO_SEG * 2 * 3)
 const foRingGeo = new THREE.BufferGeometry()
 foRingGeo.setAttribute("position", new THREE.BufferAttribute(foRingPos, 3).setUsage(THREE.DynamicDrawUsage))
 const foRings = new THREE.LineSegments(foRingGeo, new THREE.LineBasicMaterial({ transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending }))
@@ -1873,10 +1986,12 @@ const updateFourier = (dt) => {
   if (wG <= 0.001) { foFormulaEl.style.opacity = '0'; return }
   foT += dt * foSpeed
   const hue = hueOf(0.6)
+  foGhost.material.opacity = foImgAlpha * wG
+  foGhost.material.color.setHSL(hueOf(0.6), palette.sat, 0.6)
   let x = 0, y = 0
   foJointPos[0] = 0; foJointPos[1] = 0; foJointPos[2] = 0.02
   const lines = []
-  for (let j = 0; j < FO_M; j++) {
+  for (let j = 0; j < foM; j++) {
     const n = foOrder[j]
     const c = foCoef.get(n)
     const a = n * foT
@@ -1901,20 +2016,20 @@ const updateFourier = (dt) => {
   }
   foLineGeo.attributes.position.needsUpdate = true
   foRingGeo.attributes.position.needsUpdate = true
-  foRingGeo.setDrawRange(0, FO_M * FO_SEG * 2)
+  foRingGeo.setDrawRange(0, foM * FO_SEG * 2)
   foRings.material.opacity = foRingAlpha * wG
   tmp.setHSL(hue, palette.sat, 0.7)
-  for (let j = 0; j <= FO_M; j++) {
-    const k = j === 0 || j === FO_M ? 1.0 : 0.55       // origin and tip brighter
+  for (let j = 0; j <= foM; j++) {
+    const k = j === 0 || j === foM ? 1.0 : 0.55       // origin and tip brighter
     foJointCol[j * 3] = tmp.r * k * wG
     foJointCol[j * 3 + 1] = tmp.g * k * wG
     foJointCol[j * 3 + 2] = tmp.b * k * wG
-    foJointSize[j] = wG * (j === FO_M ? 2.4 : 1.2)
+    foJointSize[j] = wG * (j === foM ? 2.4 : 1.2)
   }
   foJointGeo.attributes.position.needsUpdate = true
   foJointGeo.attributes.aColor.needsUpdate = true
   foJointGeo.attributes.aSize.needsUpdate = true
-  foLineGeo.setDrawRange(0, FO_M * 2)
+  foLineGeo.setDrawRange(0, foM * 2)
 
   // Formula: sum of the terms, with the live step of the largest circles.
   const tMod = foT % (2 * Math.PI)
@@ -1923,7 +2038,7 @@ const updateFourier = (dt) => {
     'x(t) + i\u00b7y(t) = \u03a3\u2099 c\u2099 \u00b7 e^(i\u00b7n\u00b7t)\n' +
     `t = ${tMod.toFixed(2)} rad\n` +
     lines.join('\n') + '\n' +
-    `\u2026 ${FO_M - 3} more terms\n` +
+    `\u2026 ${foM - 3} more terms\n` +
     `tip = \u03a3 steps = (${foStep(x)}, ${foStep(y)})`
 
   // Trace: the tip, one point per frame. Older points fade.
@@ -2848,6 +2963,7 @@ const tick = () => {
   foLines.visible = wG > 0.001
   foJoints.visible = wG > 0.001
   foRings.visible = wG > 0.001
+  foGhost.visible = wG > 0.001
   foTrace.visible = wG > 0.001
   tbBodies.visible = wB > 0.001
   tbTrails.visible = wB > 0.001
@@ -3332,7 +3448,9 @@ const psGroups = {
   ],
   fo: [
     ['ps.speed', 0.1, 2, 0.05, 0.5, (v) => { foSpeed = v }],
-    ['ps.circles', 0, 0.5, 0.01, 0.18, (v) => { foRingAlpha = v }],
+    ['ps.count', 3, FO_MAX, 1, 36, (v) => { foM = Math.round(v); foComputeReach() }],
+    ['ps.outline', 0, 0.5, 0.01, 0.18, (v) => { foRingAlpha = v }],
+    ['ps.imgop', 0, 1, 0.01, 0.25, (v) => { foImgAlpha = v }],
   ],
 }
 const makeRange = ([labelKey, min, max, step, val, set]) => {
@@ -3358,17 +3476,6 @@ for (const [key, rows] of Object.entries(psGroups)) {
   g.id = 'ps-' + key
   g.hidden = true
   for (const r of rows) g.append(makeRange(r))
-  if (key === 'fo') {
-    // Fourier: the step count is fixed by the drawing, shown as a plain readout.
-    const row = document.createElement('div')
-    row.className = 'fx-row fx-count'
-    const name = document.createElement('span')
-    name.dataset.i18n = 'ps.steps-fo'
-    const out = document.createElement('output')
-    out.textContent = String(FO_M)
-    row.append(name, out)
-    g.append(row)
-  }
   fxBodyEl.append(g)
 }
 
@@ -3444,6 +3551,44 @@ const buildLifeCards = () => {
   document.getElementById('ps-life').prepend(host)
   buildLifeCards()
   lifeCardMq.addEventListener('change', buildLifeCards)
+}
+
+{
+  const g = document.getElementById('ps-fo')
+  const row = document.createElement('label')
+  row.className = 'fx-row fx-row-wide'
+  const span = document.createElement('span')
+  span.dataset.i18n = 'fo.shape'
+  const sel = document.createElement('select')
+  sel.className = 'select select-sm w-full'
+  for (const k of ['heart', 'rose', 'infinity', 'astroid', 'custom']) {
+    const op = document.createElement('option')
+    op.value = k
+    op.dataset.i18n = 'fo.s.' + k
+    op.textContent = i18n.t(op.dataset.i18n)
+    sel.append(op)
+  }
+  sel.addEventListener('change', () => {
+    if (sel.value !== 'custom') foApplyShape(foSampleShape(FO_SHAPES[sel.value]))
+  })
+  row.append(span, sel)
+  const up = document.createElement('label')
+  up.className = 'fx-row fx-row-wide'
+  const upSpan = document.createElement('span')
+  upSpan.dataset.i18n = 'fo.upload'
+  const file = document.createElement('input')
+  file.type = 'file'
+  file.accept = 'image/*'
+  file.className = 'fx-file'
+  file.addEventListener('change', async () => {
+    const f = file.files && file.files[0]
+    if (!f) return
+    const pts = await foOutlineFromFile(f)
+    if (pts) { foApplyShape(pts); sel.value = 'custom' }
+  })
+  up.append(upSpan, file)
+  g.prepend(up)
+  g.prepend(row)
 }
 
 // Phone: stats of the current project are mirrored into the shared slot (the source panels stay hidden).

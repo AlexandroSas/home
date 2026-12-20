@@ -1142,3 +1142,5 @@ html::-webkit-scrollbar { display: none; }
 .life-card.is-on { border-color: var(--accent2); }
 .life-cap { display: block; min-height: 2.5em; }
 @media (min-width: 640px) { .life-card { flex-basis: 30%; } }
+
+.fx-file { font-size: 0.7rem; color: #cbd5e1; max-width: 100%; }
