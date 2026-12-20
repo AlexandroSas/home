@@ -1099,6 +1099,90 @@ const updateFlock = (dt) => {
   flockGeo.attributes.color.needsUpdate = true
 }
 
+// Corner flocks: two small flocks held in the top-right and bottom-left of the landing view.
+// Same triangles as the flock project; they stay in their corner and fade with the sphere.
+const CF_K = 14                        // birds per corner
+const CF_N = CF_K * 2
+const cfX = new Float32Array(CF_N), cfY = new Float32Array(CF_N)
+const cfVX = new Float32Array(CF_N), cfVY = new Float32Array(CF_N)
+const cfPos = new Float32Array(CF_N * 9), cfCol = new Float32Array(CF_N * 9)
+const cfGeo = new THREE.BufferGeometry()
+cfGeo.setAttribute("position", new THREE.BufferAttribute(cfPos, 3).setUsage(THREE.DynamicDrawUsage))
+cfGeo.setAttribute("color", new THREE.BufferAttribute(cfCol, 3).setUsage(THREE.DynamicDrawUsage))
+const cornerFlock = new THREE.Mesh(cfGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }))
+field.add(cornerFlock)
+const CF_SIGN = [[1, 1], [-1, -1]]     // top-right, bottom-left, as fractions of the half view
+let cfSpawned = false
+const updateCorners = (dt) => {
+  if (wS <= 0.001) { cornerFlock.visible = false; return }
+  cornerFlock.visible = true
+  const halfH = camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+  const halfW = halfH * camera.aspect
+  const boxR = Math.min(halfW, halfH) * 0.32      // each flock wanders about its corner centre
+  const cx = (g) => CF_SIGN[g][0] * halfW * 0.6
+  const cy = (g) => CF_SIGN[g][1] * halfH * 0.5
+  if (!cfSpawned) {
+    cfSpawned = true
+    for (let i = 0; i < CF_N; i++) {
+      const g = i < CF_K ? 0 : 1
+      cfX[i] = cx(g) + (Math.random() - 0.5) * boxR
+      cfY[i] = cy(g) + (Math.random() - 0.5) * boxR
+      const a = Math.random() * Math.PI * 2
+      cfVX[i] = Math.cos(a) * 0.5; cfVY[i] = Math.sin(a) * 0.5
+    }
+  }
+  const R2 = FLOCK_R * FLOCK_R
+  const S2 = 0.3 * 0.3
+  for (let i = 0; i < CF_N; i++) {
+    const g = i < CF_K ? 0 : 1
+    const lo = g * CF_K, hi = lo + CF_K
+    const x = cfX[i], y = cfY[i]
+    const hs = Math.hypot(cfVX[i], cfVY[i]) || 1e-6
+    const hx = cfVX[i] / hs, hy = cfVY[i] / hs
+    let n = 0, ax = 0, ay = 0, px = 0, py = 0, sx = 0, sy = 0
+    for (let j = lo; j < hi; j++) {
+      if (j === i) continue
+      const dx = cfX[j] - x, dy = cfY[j] - y
+      const d2 = dx * dx + dy * dy
+      if (d2 >= R2 || d2 === 0) continue
+      if (dx * hx + dy * hy < FLOCK_FOV_COS * Math.sqrt(d2)) continue
+      n++
+      ax += cfVX[j]; ay += cfVY[j]; px += cfX[j]; py += cfY[j]
+      if (d2 < S2) { sx -= dx / d2; sy -= dy / d2 }
+    }
+    let fx = sx * FLOCK_SEP, fy = sy * FLOCK_SEP
+    if (n > 0) {
+      fx += (ax / n - cfVX[i]) * FLOCK_ALIGN + (px / n - x) * FLOCK_COH
+      fy += (ay / n - cfVY[i]) * FLOCK_ALIGN + (py / n - y) * FLOCK_COH
+    }
+    // Stay near the corner centre: pull back past the box edge.
+    const ox = x - cx(g), oy = y - cy(g)
+    const od = Math.hypot(ox, oy)
+    if (od > boxR && od > 0) { fx -= (ox / od) * (od - boxR) * 3; fy -= (oy / od) * (od - boxR) * 3 }
+    cfVX[i] += fx * dt * 0.6
+    cfVY[i] += fy * dt * 0.6
+    const sp = Math.hypot(cfVX[i], cfVY[i]) || 1e-6
+    const clamped = Math.min(0.55, Math.max(0.2, sp))
+    cfVX[i] = (cfVX[i] / sp) * clamped; cfVY[i] = (cfVY[i] / sp) * clamped
+    cfX[i] += cfVX[i] * dt
+    cfY[i] += cfVY[i] * dt
+  }
+  for (let i = 0; i < CF_N; i++) {
+    const x = cfX[i], y = cfY[i]
+    const sp = Math.hypot(cfVX[i], cfVY[i]) || 1e-6
+    const ux = cfVX[i] / sp, uy = cfVY[i] / sp
+    const tx = x + ux * FLOCK_L, ty = y + uy * FLOCK_L
+    const bx = x - ux * FLOCK_L * 0.4, by = y - uy * FLOCK_L * 0.4
+    const v = i * 9
+    cfPos.set([tx, ty, 0, bx - uy * FLOCK_W, by + ux * FLOCK_W, 0, bx + uy * FLOCK_W, by - ux * FLOCK_W, 0], v)
+    tmp.setHSL(hueOf(Math.atan2(uy, ux) / (2 * Math.PI) + 0.5), palette.sat, 0.66)
+    const r = tmp.r * wS, g2 = tmp.g * wS, b2 = tmp.b * wS
+    cfCol.set([r, g2, b2, r * 0.5, g2 * 0.5, b2 * 0.5, r * 0.5, g2 * 0.5, b2 * 0.5], v)
+  }
+  cfGeo.attributes.position.needsUpdate = true
+  cfGeo.attributes.color.needsUpdate = true
+}
+
 // ---------- Project 06: reaction-diffusion (Gray-Scott). Two chemicals on a torus, one equation ----------
 const RD_N = 120
 const RD_EXT = 5.4
@@ -2954,6 +3038,7 @@ const tick = () => {
   updateFood()
   updateLife(dt)
   updateFlock(dt)
+  updateCorners(dt)
   updateRD(dt)
   updateMaze(dt)
   updateNono(dt)
