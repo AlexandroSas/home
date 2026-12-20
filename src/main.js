@@ -3252,6 +3252,17 @@ for (const [key, rows] of Object.entries(psGroups)) {
     row.append(name, out, input)
     g.append(row)
   }
+  if (key === 'fo') {
+    // Fourier: the step count is fixed by the drawing, shown as a plain readout.
+    const row = document.createElement('div')
+    row.className = 'fx-row fx-count'
+    const name = document.createElement('span')
+    name.dataset.i18n = 'ps.steps-fo'
+    const out = document.createElement('output')
+    out.textContent = String(FO_M)
+    row.append(name, out)
+    g.append(row)
+  }
   fxBodyEl.append(g)
 }
 
