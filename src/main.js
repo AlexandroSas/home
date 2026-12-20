@@ -615,7 +615,7 @@ const snapTo = (target) => {
   const dur = reduceMotion.matches ? 0 : Math.min(950, 420 + dist * 0.5)
   const t0 = performance.now()
   snapBusy = true
-  sfx('snap')
+  sfx('swish')
   const step = (now) => {
     const k = dur ? Math.min(1, (now - t0) / dur) : 1
     const e = 1 - Math.pow(1 - k, 4)          // ease out quart: fast start, soft landing
@@ -990,6 +990,7 @@ let flockSpeed = 1                      // play settings: time scale
 let flockBaseL = 0.14, flockBaseW = 0.053
 window.addEventListener('pointerdown', (e) => {
   if (e.target.closest && e.target.closest('#fx, #dots, #cells, #win, #tb-ui, #kb-ui, a, button, select, input')) return
+  if (wF > 0.3) sfx('shot')
   flockKick = true
 })
 
@@ -1051,7 +1052,11 @@ const flockStep = (dt) => {
       const dx = flockX[i] - px
       const dy = flockY[i] - py
       const d = Math.hypot(dx, dy)
-      if (d < 2.5 && d > 0) { flockVX[i] += (dx / d) * 2; flockVY[i] += (dy / d) * 2 }
+      const R = 3.2                                  // shot radius: birds near the click bolt hardest
+      if (d < R && d > 0) {
+        const k = (1 - d / R) * 3.5 + 0.8
+        flockVX[i] += (dx / d) * k; flockVY[i] += (dy / d) * k
+      }
     }
   }
   flockKick = false

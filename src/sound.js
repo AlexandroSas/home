@@ -147,9 +147,52 @@ const throttle = (name, gap) => {
   last[name] = now
   return true
 }
+// Shared white-noise buffer for the noise-based effects.
+let noiseBuf = null
+const noiseSrc = (t, dur) => {
+  if (!noiseBuf) {
+    noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.5), ctx.sampleRate)
+    const d = noiseBuf.getChannelData(0)
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+  }
+  const s = ctx.createBufferSource()
+  s.buffer = noiseBuf
+  s.start(t, Math.random() * 0.2, dur)
+  return s
+}
+// Project swap: airy band-pass sweep up then down, like a swish.
+const swish = () => {
+  const t = ctx.currentTime, dur = 0.42
+  const src = noiseSrc(t, dur)
+  const bp = ctx.createBiquadFilter()
+  bp.type = 'bandpass'; bp.Q.value = 1.4
+  bp.frequency.setValueAtTime(400, t)
+  bp.frequency.exponentialRampToValueAtTime(2600, t + dur * 0.5)
+  bp.frequency.exponentialRampToValueAtTime(900, t + dur)
+  const g = ctx.createGain()
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.exponentialRampToValueAtTime(0.35, t + 0.12)
+  g.gain.exponentialRampToValueAtTime(0.0008, t + dur)
+  src.connect(bp); bp.connect(g); g.connect(sfxBus)
+}
+// Flock click: sharp noise crack with a low thump falling away.
+const shot = () => {
+  const t = ctx.currentTime
+  const src = noiseSrc(t, 0.2)
+  const lp = ctx.createBiquadFilter()
+  lp.type = 'lowpass'
+  lp.frequency.setValueAtTime(6000, t)
+  lp.frequency.exponentialRampToValueAtTime(400, t + 0.15)
+  const g = ctx.createGain()
+  g.gain.setValueAtTime(0.9, t)
+  g.gain.exponentialRampToValueAtTime(0.0008, t + 0.18)
+  src.connect(lp); lp.connect(g); g.connect(sfxBus)
+  tone(160, 0.25, 'sine', 0.5, 0.3)
+}
 const SFX = {
   click: () => tone(1400, 0.03, 'square', 0.03),
-  snap: () => tone(320, 0.22, 'triangle', 0.18, 2.2),
+  swish,
+  shot,
   turn: () => tone(190, 0.12, 'sine', 0.22, 1.4),
   stamp: () => { tone(520, 0.09, 'sine', 0.2); tone(780, 0.12, 'sine', 0.14, 1, 0.07) },
   // Life generation: a pluck from the current key, so the creatures are heard as they move.
@@ -196,7 +239,7 @@ const mount = (root) => {
       st[k] = parseFloat(input.value)
       setGains(); save(); syncAll()
     })
-    input.addEventListener('change', () => { if (k === 'sfx') sfx('snap') })
+    input.addEventListener('change', () => { if (k === 'sfx') sfx('swish') })
     row.append(name, out, input)
     root.append(row)
   }
