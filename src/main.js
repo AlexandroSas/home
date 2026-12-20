@@ -840,9 +840,49 @@ const lifePaint = (local) => {
   }
 }
 
+// Known figures (LifeWiki). Strings: X or O = live cell, rows top to bottom. Gosper gun: list of [x, y].
+const LIFE_ART = {
+  glider: [".X.", "..X", "XXX"],
+  lwss: [".X..X", "X....", "X...X", "XXXX."],
+  rpent: [".XX", "XX.", ".X."],
+  gun: [[24,0],[22,1],[24,1],[12,2],[13,2],[20,2],[21,2],[34,2],[35,2],[11,3],[15,3],[20,3],[21,3],[34,3],[35,3],[0,4],[1,4],[10,4],[16,4],[20,4],[21,4],[0,5],[1,5],[10,5],[14,5],[16,5],[17,5],[22,5],[24,5],[10,6],[16,6],[24,6],[11,7],[15,7],[12,8],[13,8]],
+  block: ["XX", "XX"],
+  beehive: [".XX.", "X..X", ".XX."],
+  loaf: [".XX.", "X..X", ".X.X", "..X."],
+  blinker: ["XXX"],
+  toad: [".XXX", "XXX."],
+  beacon: ["XX..", "XX..", "..XX", "..XX"],
+  pulsar: ["..XXX...XXX..", ".............", "X....X.X....X", "X....X.X....X", "X....X.X....X", "..XXX...XXX..", ".............", "..XXX...XXX..", "X....X.X....X", "X....X.X....X", "X....X.X....X", ".............", "..XXX...XXX.."],
+  penta: ["..X....X..", "XX.XXXX.XX", "..X....X.."],
+}
+const LIFE_CELLS = Object.fromEntries(Object.entries(LIFE_ART).map(([k, v]) => [k,
+  typeof v[0] === 'string'
+    ? v.flatMap((row, y) => [...row].flatMap((c, x) => (c === 'X' || c === 'O' ? [[x, y]] : [])))
+    : v]))
+// Stamp a figure centred on a local point. Art is drawn as it reads on screen (row 0 at the top, highest y).
+const lifeStamp = (local, key) => {
+  const cells = LIFE_CELLS[key]
+  let w = 0, h = 0
+  for (const [x, y] of cells) { w = Math.max(w, x + 1); h = Math.max(h, y + 1) }
+  const gx = Math.floor(local.x / LIFE_CELL + LIFE_N / 2) - (w >> 1)
+  const gy = Math.floor(local.y / LIFE_CELL + LIFE_N / 2) - (h >> 1)
+  for (const [x, y] of cells) {
+    const cx = (((gx + x) % LIFE_N) + LIFE_N) % LIFE_N
+    const cy = (((gy + h - 1 - y) % LIFE_N) + LIFE_N) % LIFE_N
+    life[cy * LIFE_N + cx] = 1
+    lifeAge[cy * LIFE_N + cx] = 0
+  }
+}
+
 let lifeDown = false
+let lifePattern = 'brush'               // 'brush' paints while dragging; a figure key stamps on click
 window.addEventListener('pointerdown', (e) => {
   if (e.target.closest && e.target.closest('#fx, #dots, #cells, #win, #tb-ui, #kb-ui, a, button, select, input')) return
+  if (lifePattern !== 'brush') {
+    pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1)
+    if (wL > 0.001 && toPlane()) lifeStamp(field.worldToLocal(hit.clone()), lifePattern)
+    return
+  }
   lifeDown = true
 })
 window.addEventListener('pointerup', () => { lifeDown = false })
@@ -904,7 +944,7 @@ window.addEventListener('pointerdown', (e) => {
 })
 
 const flockStep = (dt) => {
-  const R2 = 0.9 * 0.9           // neighbour radius squared
+  const R2 = FLOCK_R * FLOCK_R   // neighbour radius squared
   const S2 = 0.3 * 0.3           // separation radius squared
   const E = FLOCK_EXT
   let px = 0
@@ -938,11 +978,11 @@ const flockStep = (dt) => {
       cy += flockY[j]
       if (d2 < S2) { sx -= dx / d2; sy -= dy / d2 } // push away, harder when closer
     }
-    let fx = sx * 1.6
-    let fy = sy * 1.6
+    let fx = sx * FLOCK_SEP
+    let fy = sy * FLOCK_SEP
     if (n > 0) {
       fx += (ax / n - flockVX[i]) * FLOCK_ALIGN + (cx / n - x) * FLOCK_COH   // alignment + cohesion
-      fy += (ay / n - flockVY[i]) * 1.2 + (cy / n - y) * 0.6
+      fy += (ay / n - flockVY[i]) * FLOCK_ALIGN + (cy / n - y) * FLOCK_COH
     }
     // Soft walls: steer back inside before the edge.
     if (Math.abs(x) > 0.8 * E) fx -= Math.sign(x) * (Math.abs(x) - 0.8 * E) * 4
@@ -978,7 +1018,7 @@ const flockStep = (dt) => {
 
 // Triangles: tip ahead, base behind, oriented by heading.
 let FLOCK_L = 0.14
-let FLOCK_ALIGN = 1.2, FLOCK_COH = 0.6
+let FLOCK_ALIGN = 1.2, FLOCK_COH = 0.6, FLOCK_SEP = 1.6, FLOCK_R = 0.9
 let FLOCK_W = 0.053
 const updateFlock = (dt) => {
   if (wF > 0.001) flockStep(dt * flockSpeed)
@@ -2233,6 +2273,16 @@ const kbStart = ([face, dir]) => {
   kbAnim = { set, a, turn: s * dir, p: 0 }
 }
 
+// Static view: yaw and pitch for each preset (yaw first, then pitch, as in the render below).
+const KB_VIEWS = {
+  front: [0, 0], back: [Math.PI, 0], left: [Math.PI / 2, 0], right: [-Math.PI / 2, 0],
+  top: [0, Math.PI / 2], bottom: [0, -Math.PI / 2], corner: [-Math.PI / 4, 0.5],
+}
+let kbStatic = false
+let kbView = 'front'
+let kbYaw = 0, kbPitch = 0.42
+const kbAngDiff = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+
 const updateKube = (dt) => {
   if (wK <= 0.001) return
   kbT += dt
@@ -2241,8 +2291,18 @@ const updateKube = (dt) => {
     kbAnim.p = Math.min(1, kbAnim.p + dt / kbMoveS)
     if (kbAnim.p >= 1) kbAnim = null
   }
-  const yaw = kbT * 0.22
-  const pitch = 0.42 + 0.14 * Math.sin(kbT * 0.31)
+  if (kbStatic) {
+    // Glide to the chosen view along the shortest way round.
+    const [ty, tp] = KB_VIEWS[kbView]
+    const k = 1 - Math.exp(-dt * 5)
+    kbYaw += kbAngDiff(ty - kbYaw) * k
+    kbPitch += (tp - kbPitch) * k
+  } else {
+    kbYaw = kbT * 0.22
+    kbPitch = 0.42 + 0.14 * Math.sin(kbT * 0.31)
+  }
+  const yaw = kbYaw
+  const pitch = kbPitch
   let o = 0
   for (let s = 0; s < kbStickers.length; s++) {
     const st = kbStickers[s]
@@ -2347,6 +2407,10 @@ document.getElementById("kb-solve")?.addEventListener("click", () => {
   kbHistory = []
   kbQueue.push(...undo)
 })
+const kbStaticEl = document.getElementById("kb-static")
+kbStaticEl?.addEventListener("change", () => { kbStatic = kbStaticEl.checked })
+const kbViewEl = document.getElementById("kb-view")
+kbViewEl?.addEventListener("change", () => { kbView = kbViewEl.value })
 const kbSpeedEl = document.getElementById("kb-speed")
 kbSpeedEl?.addEventListener("input", () => {
   kbMoveS = parseFloat(kbSpeedEl.value)
@@ -3235,6 +3299,8 @@ const psGroups = {
     ['ps.size', 0.5, 2, 0.05, 1, (v) => { FLOCK_L = flockBaseL * v; FLOCK_W = flockBaseW * v }],
     ['ps.align', 0, 2.5, 0.05, 1.2, (v) => { FLOCK_ALIGN = v }],
     ['ps.coh', 0, 1.5, 0.05, 0.6, (v) => { FLOCK_COH = v }],
+    ['ps.sep', 0, 4, 0.05, 1.6, (v) => { FLOCK_SEP = v }],
+    ['ps.radius', 0.3, 1.6, 0.05, 0.9, (v) => { FLOCK_R = v }],
   ],
   rd: [
     ['ps.steps', 1, 8, 1, 4, (v) => { RD_STEPS = v }],
@@ -3295,6 +3361,25 @@ for (const [key, rows] of Object.entries(psGroups)) {
     g.append(row)
   }
   fxBodyEl.append(g)
+}
+
+{
+  const row = document.createElement('label')
+  row.className = 'fx-row fx-row-wide'
+  const span = document.createElement('span')
+  span.dataset.i18n = 'life.pattern'
+  const sel = document.createElement('select')
+  sel.className = 'select select-sm w-full'
+  for (const k of ['brush', ...Object.keys(LIFE_ART)]) {
+    const op = document.createElement('option')
+    op.value = k
+    op.dataset.i18n = k === 'brush' ? 'life.brush' : 'life.p.' + k
+    op.textContent = i18n.t(op.dataset.i18n)
+    sel.append(op)
+  }
+  sel.addEventListener('change', () => { lifePattern = sel.value })
+  row.append(span, sel)
+  document.getElementById('ps-life').prepend(row)
 }
 
 // Phone: stats of the current project are mirrored into the shared slot (the source panels stay hidden).

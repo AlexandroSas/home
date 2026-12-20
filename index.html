@@ -235,6 +235,8 @@
           <button type="button" class="btn" data-kb-face="F">F</button>
           <button type="button" class="btn" data-kb-face="B">B</button>
         </div>
+        <label class="fx-row fx-row-wide fx-check"><span data-i18n="kb.static">Static view</span><input id="kb-static" type="checkbox" /></label>
+        <label class="fx-row fx-row-wide"><span data-i18n="kb.view">View from</span><select id="kb-view" class="select select-sm w-full"><option value="front" data-i18n="kb.v.front">front</option><option value="back" data-i18n="kb.v.back">back</option><option value="left" data-i18n="kb.v.left">left</option><option value="right" data-i18n="kb.v.right">right</option><option value="top" data-i18n="kb.v.top">top</option><option value="bottom" data-i18n="kb.v.bottom">bottom</option><option value="corner" data-i18n="kb.v.corner">corner</option></select></label>
         <label class="fx-row"><span>Turn time</span><output id="kb-speed-out">0.32 s</output><input id="kb-speed" type="range" min="0.1" max="0.8" step="0.02" value="0.32" /></label>
         <label class="fx-row"><span data-i18n="ps.scr">Scramble moves</span><output id="kb-scr-out">20</output><input id="kb-scr" type="range" min="5" max="40" step="1" value="20" /></label>
         <div class="mt-2 flex flex-wrap gap-2">
