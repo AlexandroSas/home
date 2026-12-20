@@ -591,6 +591,45 @@ dots.forEach((btn, idx) => {
   btn.addEventListener('click', () => window.scrollTo({ top: P_AT[idx] * scrollMax(), behavior: 'smooth' }))
 })
 
+// Snap: once scrolling settles, glide to the nearest project. Exact middle: the one ahead in the scroll direction.
+let snapDir = 0, snapLastY = window.scrollY, snapTimer = 0, snapAnim = 0, snapBusy = false
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+const snapPick = (p, dir) => {
+  let best = 0
+  for (let i = 1; i < P_AT.length; i++) {
+    const dB = Math.abs(P_AT[best] - p), dI = Math.abs(P_AT[i] - p)
+    if (dI < dB - 1e-9 || (Math.abs(dI - dB) <= 1e-9 && dir !== 0 && (P_AT[i] - p) * dir > 0)) best = i
+  }
+  return P_AT[best]
+}
+const snapCancel = () => { cancelAnimationFrame(snapAnim); snapBusy = false; clearTimeout(snapTimer) }
+const snapTo = (target) => {
+  const from = window.scrollY
+  const to = target * scrollMax()
+  if (Math.abs(to - from) < 1) return
+  const dist = Math.abs(to - from)
+  const dur = reduceMotion.matches ? 0 : Math.min(950, 420 + dist * 0.5)
+  const t0 = performance.now()
+  snapBusy = true
+  const step = (now) => {
+    const k = dur ? Math.min(1, (now - t0) / dur) : 1
+    const e = 1 - Math.pow(1 - k, 4)          // ease out quart: fast start, soft landing
+    window.scrollTo(0, from + (to - from) * e)
+    if (k < 1) snapAnim = requestAnimationFrame(step)
+    else snapBusy = false
+  }
+  snapAnim = requestAnimationFrame(step)
+}
+window.addEventListener('scroll', () => {
+  const y = window.scrollY
+  if (y !== snapLastY) snapDir = Math.sign(y - snapLastY) || snapDir
+  snapLastY = y
+  if (snapBusy) return                       // our own glide
+  clearTimeout(snapTimer)
+  snapTimer = setTimeout(() => snapTo(snapPick(clamp01(window.scrollY / scrollMax()), snapDir)), 160)
+}, { passive: true })
+// Any user input takes over from a glide in progress.
+for (const ev of ['wheel', 'touchstart', 'keydown', 'pointerdown']) window.addEventListener(ev, snapCancel, { passive: true })
 const smooth = (x) => x * x * (3 - 2 * x)
 // Scroll to mix m: 0 sphere, 1 torus, 2 creatures. Each step eases in the middle and holds at the project.
 const mapScroll = (p) => {
