@@ -11,6 +11,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)) } catch
 
 let ctx = null, master, musicBus, musicIn, sfxBus, verb
 let unlocked = false, timer = 0, nextBar = 0, bar = 0
+let ducked = false                      // music drops under the effects (maze solve)
 const copies = []                       // every mounted slider set (banner, drawer), kept in sync
 
 // One mood per project, in project order. root is a MIDI note; chords are semitones above root.
@@ -112,7 +113,7 @@ const setGains = () => {
   if (!ctx) return
   const now = ctx.currentTime
   master.gain.setTargetAtTime(st.master, now, 0.02)
-  musicBus.gain.setTargetAtTime(st.music * 0.5, now, 0.02)
+  musicBus.gain.setTargetAtTime(st.music * 0.5 * (ducked ? 0.25 : 1), now, 0.3)
   sfxBus.gain.setTargetAtTime(st.sfx * 0.8, now, 0.02)
 }
 
@@ -191,6 +192,11 @@ const shot = () => {
 }
 // Each Rubik face has its own pitch, so a turn sounds like the face it moves.
 const FACE_SEMI = { U: 0, D: -7, L: -3, R: 2, F: 4, B: -5 }
+const climb = (r) => {
+  const n = mood.scale.length
+  const idx = Math.min(2 * n - 1, Math.floor(r * 2 * n))
+  tone(mf(mood.root + 24 + 12 * Math.floor(idx / n) + mood.scale[idx % n]), 0.09, 'triangle', 0.09)
+}
 const SFX = {
   click: () => tone(1400, 0.03, 'square', 0.03),
   tile: () => tone(1800, 0.04, 'triangle', 0.05),
@@ -220,6 +226,9 @@ const SFX = {
   // Life generation: a pluck from the current key, so the creatures are heard as they move.
   life: () => { if (throttle('life', 120)) pluckAt(scaleNote(), ctx.currentTime, true, 0.07) },
   paint: () => { if (throttle('paint', 90)) pluckAt(scaleNote(), ctx.currentTime, false, 0.05) },
+  // Maze solve and nonogram solve: each step climbs the current key, two octaves over the whole run.
+  mzstep: (r) => climb(r),
+  ngstep: (r) => { if (throttle('ngstep', 45)) climb(r) },
 }
 export const sfx = (name, arg) => {
   if (ctx && ctx.state === 'running' && SFX[name]) SFX[name](arg)
@@ -244,6 +253,8 @@ export const soundMood = (idx) => {
   if (!ctx) { mood = MOODS[idx]; return }
   pendingMood = idx
 }
+// Music ducks under the effects; setGains applies it.
+export const soundDuck = (on) => { ducked = on; setGains() }
 // Called a few times a second with the visual energy, 0..1.
 export const soundFrame = (e) => { energy += (Math.max(0, Math.min(1, e)) - energy) * 0.3 }
 

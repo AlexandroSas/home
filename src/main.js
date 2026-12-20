@@ -7,7 +7,7 @@ const DESK_Q = '(min-width: 1101px), (orientation: landscape) and (min-width: 76
 const isPhone = () => window.matchMedia(PHONE_Q).matches
 import './theme.js'
 import { enhanceSelects } from './dropdown.js'
-import { initSound, sfx, soundMood, soundFrame } from './sound.js'
+import { initSound, sfx, soundMood, soundFrame, soundDuck } from './sound.js'
 import { createCube, turnFace, isSolved, randomMoves, inverseMoves, stickerList, FACE } from './rubik.js'
 import { arena,
   MAX, G as BODY, MIN_BODY_R, N_IN, H1, H2, N_OUT, NEURONS, NW, OUT_BASE, OUT, FOOD_MAX, OFF2, OFF3,
@@ -1328,6 +1328,8 @@ let mzLast = -1                      // passage opened most recently (drawn brig
 let mzPath = []
 let mzHead = 0
 let mzHold = 0
+let mzStepped = 0                    // path cells already sounded
+let mzChimed = false                 // goal chime played for this maze
 let mzLoops = 0
 let mzDeg = new Uint8Array(MZ_CELLS_MAX)
 let mzHudT = 0
@@ -1371,6 +1373,9 @@ const mzSeed = () => {
   mzLoops = 0
   mzDim = 0
   mzPhase = 'build'
+  mzStepped = 0
+  mzChimed = false
+  soundDuck(false)
 }
 mzSeed()
 
@@ -1407,10 +1412,14 @@ const updateMaze = (dt) => {
         mzHead = 0
         mzHold = 0
         mzPhase = 'solve'
+        soundDuck(true)
       }
     } else {
       mzDim = Math.min(1, mzDim + dt * 0.4) // slow fade: about 2.5 s to full dim
       if (mzDim >= 1) mzHead += dt * MZ_PATH_SPEED // the run starts once the dim has finished
+      // One rising step per path cell; the goal gets the chime.
+      while (mzStepped < Math.min(mzPath.length, Math.floor(mzHead))) { mzStepped++; sfx('mzstep', mzStepped / mzPath.length) }
+      if (mzStepped >= mzPath.length && !mzChimed) { mzChimed = true; sfx('solve') }
       if (mzHead >= mzPath.length) {
         mzHold += dt
         if (mzHold > 2.5) {
@@ -1591,6 +1600,7 @@ let ngPhaseT = 0
 let ngTime = 0
 let ngActive = -1                      // line being solved: 0..NG_N-1 rows, NG_N.. cols
 let ngSolveT = 0                       // time since the last solver line
+let ngStepN = 0                        // cells determined by the solver so far (drives the rising step sound)
 const ngLineDone = new Uint8Array(2 * NG_MAX) // 1 once a line has been scanned: its clue goes black
 
 // Clue dots: row clues left of the grid, column clues above it. Each dot takes its run's hue.
@@ -1668,6 +1678,8 @@ const layoutClues = () => {
 
 const ngNewPuzzle = () => {
   ngLayout(NG_SIZES[ngLevel])
+  ngStepN = 0
+  soundDuck(false)
   const shape = NG_SHAPES[ngShapeIdx % NG_SHAPES.length]
   ngShapeIdx++
   ngShape = shape.name
@@ -1763,7 +1775,7 @@ const ngSolveOne = () => {
     const cell = isRow ? k * NG_N + j : j * NG_N + k
     const v = res[j]
     // Point by point: cells appear in scan order along the line, spread over the line time.
-    if (v >= 0 && ngKnown[cell] !== v) { ngKnown[cell] = v; ngStamp[cell] = ngTime + j * (NG_LINE_TIME / NG_N); changed = true }
+    if (v >= 0 && ngKnown[cell] !== v) { ngKnown[cell] = v; ngStamp[cell] = ngTime + j * (NG_LINE_TIME / NG_N); changed = true; ngStepN++; sfx('ngstep', ngStepN / NG_V) }
   }
   ngLineDone[idx] = 1
   ngCursor++
@@ -1776,7 +1788,7 @@ const ngSolveOne = () => {
   }
 }
 
-const setPhase = (p) => { ngPhase = p; ngPhaseT = 0; ngSolveT = 0 }
+const setPhase = (p) => { ngPhase = p; ngPhaseT = 0; ngSolveT = 0; soundDuck(p === 'solve') }
 
 // Position the highlight segment on the active row or column.
 const updateHighlight = (on) => {
