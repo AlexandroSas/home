@@ -3243,7 +3243,7 @@ const phoneMq = window.matchMedia(PHONE_Q)
 const CARD = 3
 let fxCar = null
 const buildCarousel = () => {
-  if (fxCar || fxPanelMode === 'kb') return   // Rubik: one page, no paging
+  if (fxCar) return
   const active = fxPanelMode === 'kb' ? document.getElementById('kb-ui') : fxPanelMode === 'tb' ? document.getElementById('tb-ui') : (fxPanelMode === 'fx' || fxPanelMode === 'torus') ? panel : document.getElementById('ps-' + fxPanelMode)
   const items = [...active.children].filter((el) => !el.classList.contains('fx-head') && el.id !== 'kb-ui' && el.id !== 'tb-ui' && !el.hidden)
   if (!items.length) return
@@ -3264,11 +3264,12 @@ const buildCarousel = () => {
     b.dataset.i18nAria = key
     b.textContent = glyph
   }
-  const cardCount = Math.ceil(items.length / CARD)
-  for (let i = 0; i < items.length; i += CARD) {
+  const per = fxPanelMode === 'kb' ? 1 : CARD   // Rubik: one page per card
+  const cardCount = Math.ceil(items.length / per)
+  for (let i = 0; i < items.length; i += per) {
     const card = document.createElement('div')
     card.className = 'fx-card'
-    items.slice(i, i + CARD).forEach((el) => card.append(el))
+    items.slice(i, i + per).forEach((el) => card.append(el))
     track.append(card)
     const dot = document.createElement('button')
     dot.type = 'button'

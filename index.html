@@ -226,6 +226,7 @@
         <button id="fx-close" type="button" class="fx-close" data-i18n-aria="fx.close" aria-label="Close effects">×</button>
       </div>
       <div id="kb-ui" hidden>
+        <div class="kb-page">
         <div class="grid grid-cols-6 gap-1">
           <button type="button" class="btn" data-kb-face="U">U</button>
           <button type="button" class="btn" data-kb-face="D">D</button>
@@ -234,14 +235,17 @@
           <button type="button" class="btn" data-kb-face="F">F</button>
           <button type="button" class="btn" data-kb-face="B">B</button>
         </div>
-        <div class="kb-views" id="kb-views"><span class="kb-views-label" data-i18n="kb.view">View</span><div class="kb-tiles"><button type="button" class="kb-tile" data-kb-view="top"><span data-i18n="kb.v.top">Top</span></button><button type="button" class="kb-tile" data-kb-view="bottom"><span data-i18n="kb.v.bottom">Bottom</span></button><button type="button" class="kb-tile" data-kb-view="left"><span data-i18n="kb.v.left">Left</span></button><button type="button" class="kb-tile" data-kb-view="right"><span data-i18n="kb.v.right">Right</span></button><button type="button" class="kb-tile" data-kb-view="front"><span data-i18n="kb.v.front">Front</span></button><button type="button" class="kb-tile" data-kb-view="back"><span data-i18n="kb.v.back">Back</span></button><button type="button" class="kb-tile" data-kb-view="3d"><span data-i18n="kb.v.3d">3D</span></button><button type="button" class="kb-tile" data-kb-view="3dback"><span data-i18n="kb.v.3dback">3D back</span></button></div></div>
-        <label class="fx-row"><span>Turn time</span><output id="kb-speed-out">0.32 s</output><input id="kb-speed" type="range" min="0.1" max="0.8" step="0.02" value="0.32" /></label>
-        <label class="fx-row"><span data-i18n="ps.scr">Scramble moves</span><output id="kb-scr-out">20</output><input id="kb-scr" type="range" min="5" max="40" step="1" value="20" /></label>
         <div class="mt-2 flex flex-wrap gap-2">
           <button id="kb-scramble" type="button" class="btn">Scramble</button>
           <button id="kb-solve" type="button" class="btn">Solve</button>
         </div>
         <p id="kb-hud" class="mt-2 text-xs text-gray-400 font-mono"></p>
+        </div>
+        <div class="kb-page">
+        <div class="kb-views" id="kb-views"><span class="kb-views-label" data-i18n="kb.view">View</span><div class="kb-tiles"><button type="button" class="kb-tile" data-kb-view="top"><span data-i18n="kb.v.top">Top</span></button><button type="button" class="kb-tile" data-kb-view="bottom"><span data-i18n="kb.v.bottom">Bottom</span></button><button type="button" class="kb-tile" data-kb-view="left"><span data-i18n="kb.v.left">Left</span></button><button type="button" class="kb-tile" data-kb-view="right"><span data-i18n="kb.v.right">Right</span></button><button type="button" class="kb-tile" data-kb-view="front"><span data-i18n="kb.v.front">Front</span></button><button type="button" class="kb-tile" data-kb-view="back"><span data-i18n="kb.v.back">Back</span></button><button type="button" class="kb-tile" data-kb-view="3d"><span data-i18n="kb.v.3d">3D</span></button><button type="button" class="kb-tile" data-kb-view="3dback"><span data-i18n="kb.v.3dback">3D back</span></button></div></div>
+        <label class="fx-row"><span>Turn time</span><output id="kb-speed-out">0.32 s</output><input id="kb-speed" type="range" min="0.1" max="0.8" step="0.02" value="0.32" /></label>
+        <label class="fx-row"><span data-i18n="ps.scr">Scramble moves</span><output id="kb-scr-out">20</output><input id="kb-scr" type="range" min="5" max="40" step="1" value="20" /></label>
+        </div>
       </div>
       <div id="tb-ui" hidden>
         <label class="fx-row"><span>Trail</span><output id="tb-trail-out">260</output><input id="tb-trail" type="range" min="0" max="260" step="1" value="260" /></label>

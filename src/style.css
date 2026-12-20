@@ -1152,8 +1152,3 @@ html::-webkit-scrollbar { display: none; }
 .kb-tile { padding: 0.3rem 0.05rem; line-height: 1.1; border-radius: 0.3rem; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); color: #cbd5e1; font-size: 0.6rem; cursor: pointer; }
 .kb-tile.is-on { border-color: var(--accent2); color: var(--accent2); background: rgba(255, 255, 255, 0.08); }
 
-/* Rubik playground: the whole control set fits one page (no paging) on phone and desktop. */
-#kb-ui .btn { padding: 0.2rem 0.3rem; min-height: 1.6rem; font-size: 0.7rem; }
-#kb-ui .fx-row { margin-bottom: 0.3rem; }
-#kb-ui .mt-2 { margin-top: 0.3rem; }
-#kb-ui .kb-views { margin: 0.15rem 0 0.25rem; }
