@@ -2757,6 +2757,7 @@ const tick = () => {
   foLines.material.opacity = 0.55 * wG
   foLines.visible = wG > 0.001
   foJoints.visible = wG > 0.001
+  foRings.visible = wG > 0.001
   foTrace.visible = wG > 0.001
   tbBodies.visible = wB > 0.001
   tbTrails.visible = wB > 0.001
