@@ -7,6 +7,7 @@ const DESK_Q = '(min-width: 1101px), (orientation: landscape) and (min-width: 76
 const isPhone = () => window.matchMedia(PHONE_Q).matches
 import './theme.js'
 import { enhanceSelects } from './dropdown.js'
+import { initSound, sfx, soundMood, soundFrame } from './sound.js'
 import { createCube, turnFace, isSolved, randomMoves, inverseMoves, stickerList, FACE } from './rubik.js'
 import { arena,
   MAX, G as BODY, MIN_BODY_R, N_IN, H1, H2, N_OUT, NEURONS, NW, OUT_BASE, OUT, FOOD_MAX, OFF2, OFF3,
@@ -614,6 +615,7 @@ const snapTo = (target) => {
   const dur = reduceMotion.matches ? 0 : Math.min(950, 420 + dist * 0.5)
   const t0 = performance.now()
   snapBusy = true
+  sfx('snap')
   const step = (now) => {
     const k = dur ? Math.min(1, (now - t0) / dur) : 1
     const e = 1 - Math.pow(1 - k, 4)          // ease out quart: fast start, soft landing
@@ -662,6 +664,7 @@ let projUI = null                       // project panel sync, set at the end of
 const setTitle = (idx) => {
   if (!titleEl || idx === titleIdx) return
   titleIdx = idx
+  soundMood(idx)
   window.dispatchEvent(new Event('project-change'))
   titleEl.dataset.i18n = PROJ_KEYS[idx]
   titleEl.textContent = i18n.t(PROJ_KEYS[idx])
@@ -850,6 +853,7 @@ const lifeSeed = () => {
 lifeSeed()
 
 const lifeGeneration = () => {
+  sfx('life')
   const N = LIFE_N
   let pop = 0
   let changed = 0
@@ -904,6 +908,7 @@ const lifeBox = (k) => {
 }
 // Stamp one or more figures side by side, centred on a local point. Gap of 3 cells between figures.
 const lifeStamp = (local, keys) => {
+  sfx('stamp')
   const boxes = keys.map((k) => ({ k, ...lifeBox(k) }))
   const total = boxes.reduce((a, b) => a + b.w, 0) + 3 * (boxes.length - 1)
   const maxH = Math.max(...boxes.map((b) => b.h))
@@ -1172,6 +1177,7 @@ const rdStep = () => {
 
 // Paint: seed V in a disc under the pointer.
 const rdPaint = (local) => {
+  sfx('paint')
   const gx = Math.floor(local.x / RD_CELL + RD_N / 2)
   const gy = Math.floor(local.y / RD_CELL + RD_N / 2)
   for (let dy = -2; dy <= 2; dy++) {
@@ -2349,6 +2355,7 @@ const kbRot = (v, a, th) => {
 }
 const kbEnqueue = (moves) => { for (const mv of moves) { kbQueue.push(mv); kbHistory.push(mv) } }
 const kbStart = ([face, dir]) => {
+  sfx('turn')
   const { a, l, s } = FACE[face]
   const set = new Set()
   kbCube.forEach((c, i) => { if (c.p[a] === l) set.add(i) })
@@ -2817,6 +2824,7 @@ const tiltTarget = new THREE.Vector2()
 const tiltCur = new THREE.Vector2()
 let spinAng = 0                        // field turn: only the sphere turns it; torus and flat projects hold the angle
 
+let soundT = 0
 const tick = () => {
   const dt = Math.min(clock.getDelta(), 0.05)
   const s = dt * 60 // frame-rate independent step
@@ -3018,6 +3026,11 @@ const tick = () => {
     linePosAttr.needsUpdate = true
   }
 
+  soundT += dt
+  if (soundT > 0.15) {
+    soundT = 0
+    soundFrame(clamp01(wS * fx.spin * 0.5 + wT * 0.4 + wL * 0.25 + wF * 0.35 * flockSpeed + wB * 0.6 + wK * (kbAnim ? 0.9 : 0.25) + wR * 0.2 + wM * 0.2 + wN * 0.15 + wG * 0.3))
+  }
   renderer.render(scene, camera)
   requestAnimationFrame(tick)
 }
@@ -3319,6 +3332,7 @@ i18n.apply()
     li.append(b)
     list.append(li)
   })
+  initSound()
   i18n.apply()
 }
 

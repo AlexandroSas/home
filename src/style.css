@@ -1151,3 +1151,32 @@ html::-webkit-scrollbar { display: none; }
 .kb-tile { padding: 0.3rem 0.05rem; line-height: 1.1; border-radius: 0.3rem; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); color: #cbd5e1; font-size: 0.6rem; cursor: pointer; }
 .kb-tile.is-on { border-color: var(--accent2); color: var(--accent2); background: rgba(255, 255, 255, 0.08); }
 
+
+/* Sound: banner at first interaction, and the drawer panel. */
+.sound-banner {
+  position: fixed;
+  left: 50%;
+  top: 4.75rem;
+  transform: translateX(-50%);
+  z-index: 70;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 0.9rem 1rem 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #e5e7eb;
+}
+.sound-head { display: flex; align-items: center; justify-content: space-between; }
+.sound-title { font-size: 0.7rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--accent); }
+.sound-close {
+  width: 1.8rem; height: 1.8rem; border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.2); background: transparent; color: #e5e7eb; font-size: 1.1rem; line-height: 1;
+}
+.sound-note { margin: 0.5rem 0 0; font-size: 0.75rem; color: #9ca3af; }
+.sound-row { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 0.6rem; margin-top: 0.7rem; font-size: 0.75rem; color: #d1d5db; }
+.sound-row output { font-family: ui-monospace, monospace; color: var(--accent2); }
+.sound-row input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent2); }
+.menu-link.sound-open { display: block; width: 100%; margin-top: 1.5rem; padding: 0; background: none; border: 0; text-align: left; font: inherit; cursor: pointer; }
+.sound-panel { margin-top: 0.6rem; padding: 0.9rem; border-radius: 0.6rem; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.03); }
