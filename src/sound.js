@@ -161,34 +161,43 @@ const noiseSrc = (t, dur) => {
   s.start(t, Math.random() * 0.2, dur)
   return s
 }
-// Project swap: airy band-pass sweep up then down, like a swish.
+// Frequency of scale degree deg in the current key, oct octaves up.
+const keyF = (deg, oct = 0) => {
+  const n = mood.scale.length
+  return mf(mood.root + 12 + 12 * (Math.floor(deg / n) + oct) + mood.scale[deg % n])
+}
+// Project swap: a band-pass sweep that lands on the key's tonic, with a short run of key notes riding it.
 const swish = () => {
-  const t = ctx.currentTime, dur = 0.42
+  const t = ctx.currentTime, dur = 0.5
   const src = noiseSrc(t, dur)
   const bp = ctx.createBiquadFilter()
-  bp.type = 'bandpass'; bp.Q.value = 1.4
+  bp.type = 'bandpass'; bp.Q.value = 3
+  const tonic = mf(mood.root + 24)
   bp.frequency.setValueAtTime(400, t)
-  bp.frequency.exponentialRampToValueAtTime(2600, t + dur * 0.5)
-  bp.frequency.exponentialRampToValueAtTime(900, t + dur)
+  bp.frequency.exponentialRampToValueAtTime(tonic, t + dur * 0.6)
+  bp.frequency.exponentialRampToValueAtTime(tonic * 0.9, t + dur)
   const g = ctx.createGain()
   g.gain.setValueAtTime(0.0001, t)
-  g.gain.exponentialRampToValueAtTime(0.35, t + 0.12)
+  g.gain.exponentialRampToValueAtTime(0.22, t + 0.15)
   g.gain.exponentialRampToValueAtTime(0.0008, t + dur)
   src.connect(bp); bp.connect(g); g.connect(sfxBus)
+  // Key notes riding the sweep, landing on the tonic.
+  ;[2, 4, 7].forEach((deg, i) => tone(keyF(deg), 0.25, 'sine', 0.05, 0, 0.05 + i * 0.1))
+  tone(tonic, 0.45, 'sine', 0.06, 0, 0.35)
 }
-// Flock click: sharp noise crack with a low thump falling away.
+// Flock click: a soft drop like a bird lifting, with a key bell on top. Pleasant, not a crack.
 const shot = () => {
   const t = ctx.currentTime
-  const src = noiseSrc(t, 0.2)
-  const lp = ctx.createBiquadFilter()
-  lp.type = 'lowpass'
-  lp.frequency.setValueAtTime(6000, t)
-  lp.frequency.exponentialRampToValueAtTime(400, t + 0.15)
-  const g = ctx.createGain()
-  g.gain.setValueAtTime(0.9, t)
-  g.gain.exponentialRampToValueAtTime(0.0008, t + 0.18)
-  src.connect(lp); lp.connect(g); g.connect(sfxBus)
-  tone(160, 0.25, 'sine', 0.5, 0.3)
+  const o = ctx.createOscillator(), g = ctx.createGain()
+  o.type = 'sine'
+  o.frequency.setValueAtTime(720, t)
+  o.frequency.exponentialRampToValueAtTime(300, t + 0.14)
+  g.gain.setValueAtTime(0.22, t)
+  g.gain.exponentialRampToValueAtTime(0.0008, t + 0.16)
+  o.connect(g); g.connect(sfxBus)
+  o.start(t); o.stop(t + 0.2)
+  tone(keyF(4), 0.7, 'sine', 0.09, 0, 0.03)
+  tone(keyF(0, 1), 0.5, 'sine', 0.05, 0, 0.05)
 }
 // Each Rubik face has its own pitch, so a turn sounds like the face it moves.
 const FACE_SEMI = { U: 0, D: -7, L: -3, R: 2, F: 4, B: -5 }
@@ -218,7 +227,7 @@ const SFX = {
   },
   panel: () => { tone(900, 0.06, 'sine', 0.07); tone(1350, 0.08, 'sine', 0.05, 0, 0.04) },
   page: () => tone(1200, 0.025, 'sine', 0.04),
-  select: () => tone(1000, 0.05, 'square', 0.03),
+  select: () => tone(keyF(2), 0.05, 'triangle', 0.04),
   swish,
   shot,
   turn: (face) => tone(220 * Math.pow(2, (FACE_SEMI[face] || 0) / 12), 0.12, 'sine', 0.22, 1.4),
@@ -226,6 +235,14 @@ const SFX = {
   // Life generation: a pluck from the current key, so the creatures are heard as they move.
   life: () => { if (throttle('life', 120)) pluckAt(scaleNote(), ctx.currentTime, true, 0.07) },
   paint: () => { if (throttle('paint', 90)) pluckAt(scaleNote(), ctx.currentTime, false, 0.05) },
+  drawerOpen: () => { tone(keyF(0), 0.2, 'triangle', 0.06, 1.6); tone(keyF(2), 0.25, 'triangle', 0.05, 1.5, 0.05) },   // rising: menu opens
+  close: () => tone(keyF(4), 0.18, 'triangle', 0.06, 0.6),                                                              // falling: something closes
+  lang: () => { tone(keyF(0), 0.12, 'sine', 0.06); tone(keyF(3), 0.14, 'sine', 0.06, 0, 0.07) },                       // two notes up: language change
+  info: () => { tone(keyF(0), 0.8, 'sine', 0.07); tone(keyF(4), 0.8, 'sine', 0.04, 0, 0.01) },                          // soft bell: about
+  pause: () => { tone(keyF(4), 0.12, 'sine', 0.07); tone(keyF(2), 0.16, 'sine', 0.06, 0, 0.08) },                       // two notes down: pause
+  newEp: () => [0, 2, 4, 5].forEach((d, i) => tone(keyF(d), 0.16, 'triangle', 0.07, 0, i * 0.06)),                      // arpeggio: new episode
+  toggle: () => tone(880, 0.05, 'sine', 0.05),                                                                         // soft blip: switch
+  panelOpen: () => { tone(keyF(0), 0.06, 'sine', 0.05); tone(keyF(2), 0.08, 'sine', 0.05, 0, 0.04) },                  // small rise: panel opens
   // Maze solve and nonogram solve: each step climbs the current key, two octaves over the whole run.
   mzstep: (r) => climb(r),
   ngstep: (r) => { if (throttle('ngstep', 45)) climb(r) },
@@ -236,15 +253,21 @@ export const sfx = (name, arg) => {
 // Which sound a click makes, from what the button does.
 const clickKind = (el) => {
   if (el.closest('[data-kb-face]')) return null                 // the turn sound comes from the move itself
+  if (el.closest('#dots button, .menu-projects button')) return null   // project change plays the swish
+  if (el.closest('.dd-opt')) return null                        // dropdown choice: the select change plays
   if (el.closest('[data-kb-view]')) return 'tile'
   if (el.closest('#kb-scramble')) return 'scramble'
   if (el.closest('#kb-solve')) return 'solve'
   if (el.closest('.life-card')) return 'card'
-  if (el.closest('#menu-toggle, #menu-close, #menu-backdrop')) return 'drawer'
-  if (el.closest('#fx-toggle, #fx-close, .sound-close')) return 'panel'
-  if (el.closest('.fx-arrow, .fx-dots button, #dots button')) return 'page'
-  if (el.closest('.menu-projects button')) return 'select'
-  return 'click'
+  if (el.closest('#menu-toggle')) return 'drawerOpen'
+  if (el.closest('#menu-close, #menu-backdrop, #fx-close, #win-close, .sound-close')) return 'close'
+  if (el.closest('#lang-toggle')) return 'lang'
+  if (el.closest('#info-toggle')) return 'info'
+  if (el.closest('#fx-toggle, #proj-play, #cells-toggle')) return 'panelOpen'
+  if (el.closest('.fx-arrow, .fx-dots button')) return 'page'
+  if (el.closest('#tb-pause')) return 'pause'
+  if (el.closest('#tb-new')) return 'newEp'
+  return 'toggle'
 }
 
 // Called when the project changes: the new key starts on the next bar.
@@ -333,6 +356,7 @@ export const initSound = () => {
     const k = clickKind(b)
     if (k) sfx(k)
   }, true)
+  document.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') sfx('select') })
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return
     if (document.hidden) ctx.suspend(); else ctx.resume()
