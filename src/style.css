@@ -1058,10 +1058,10 @@ html::-webkit-scrollbar { display: none; }
   /* Project info order on larger screens: copy, How it's built, then the stats slot just below. */
   .info-body { display: flex; flex-direction: column; }
   /* Fixed panel height on larger screens: the title stays put when stats appear or change. */
-  main > .info-panel { min-height: 440px; }
+  main > .info-panel { min-height: 460px; }
   #proj-actions { margin-top: 2.25rem; }
   #proj-actions { order: 1; }
-  #proj-stats { order: 2; margin-top: 1rem; }
+  #proj-stats { order: 2; margin-top: 2.25rem; }
   .proj-play { margin-left: auto; }
 }
 /* Rolling letters, used when the sheet is open and the project changes. */
