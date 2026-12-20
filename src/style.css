@@ -1118,7 +1118,7 @@ html::-webkit-scrollbar { display: none; }
 /* Larger than phone: project dots sit on the same 10% black blurred rounded panel as the project info. */
 @media (min-width: 768px) {
   #dots {
-    padding: 0.9rem 0.75rem;
+    padding: 1.25rem 1.1rem;
     border-radius: 0.5rem;
     background: rgba(0, 0, 0, 0.1);
     backdrop-filter: blur(4px);
