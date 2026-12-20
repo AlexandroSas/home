@@ -1220,63 +1220,93 @@ const updateRD = (dt) => {
 
 // ---------- Project 07: maze built by graph algorithms. Kruskal (union-find) grows a spanning tree,
 // a few loops are kept, BFS solves it. Cells are nodes, open passages are edges. ----------
-const MZ_N = 26
-const MZ_CELL = 0.25                 // smaller maze, leaves vertical padding
+// Grid sizes: each completed maze moves to the next, finer size and stays at the largest.
+// The board keeps the same width at every size, so finer grids are denser, not bigger.
+const MZ_SIZES = [26, 32, 38, 44]
+const MZ_MAX = 44
+const MZ_BOARD = 0.25 * 26
+let mzLevel = 0
+let MZ_N = MZ_SIZES[0]
+let MZ_CELL = MZ_BOARD / MZ_N       // cell size for the current grid
 let MZ_LOOP_P = 0.03               // chance that a rejected edge is kept as a loop (a cycle)
 let MZ_EDGES_PER_FRAME = 5         // Kruskal steps per frame while building
 let MZ_PATH_SPEED = 22             // cells per second while solving
-const MZ_V = MZ_N * MZ_N
+let MZ_V = MZ_N * MZ_N
+let MZ_PIDS = 2 * MZ_V
 const mzCx = (i) => i % MZ_N
 const mzCy = (i) => (i / MZ_N) | 0
 const mzX = (i) => (mzCx(i) - (MZ_N - 1) / 2) * MZ_CELL
 const mzY = (i) => ((MZ_N - 1) / 2 - mzCy(i)) * MZ_CELL
 
 // Passages: pid 2i = right neighbour of cell i, pid 2i+1 = neighbour below cell i.
-const MZ_PIDS = 2 * MZ_V
-const mzOpen = new Uint8Array(MZ_PIDS)
-const mzEdges = []
-for (let i = 0; i < MZ_V; i++) {
-  if (mzCx(i) < MZ_N - 1) mzEdges.push([i, i + 1, 2 * i])
-  if (mzCy(i) < MZ_N - 1) mzEdges.push([i, i + MZ_N, 2 * i + 1])
-}
-const mzParent = new Int32Array(MZ_V)
+// Buffers are sized for the largest grid; each layout uses the first part of them.
+const MZ_CELLS_MAX = MZ_MAX * MZ_MAX
+const mzOpen = new Uint8Array(2 * MZ_CELLS_MAX)
+let mzEdges = []
+const mzParent = new Int32Array(MZ_CELLS_MAX)
 const mzFind = (a) => { while (mzParent[a] !== a) { mzParent[a] = mzParent[mzParent[a]]; a = mzParent[a] } return a }
 
 // Wall segments: right and bottom boundary of each cell, plus the left and top border.
-const mzSegPid = []
-const mzSegPos = []
-const addSeg = (x0, y0, x1, y1, pid) => { mzSegPos.push(x0, y0, 0, x1, y1, 0); mzSegPid.push(pid) }
-const mzPerim = []                     // [segment index, cell] for every outer wall segment
-for (let i = 0; i < MZ_V; i++) {
-  const x = mzX(i)
-  const y = mzY(i)
-  const h = MZ_CELL / 2
-  addSeg(x + h, y - h, x + h, y + h, mzCx(i) < MZ_N - 1 ? 2 * i : -1)     // right
-  if (mzCx(i) === MZ_N - 1) mzPerim.push([mzSegPid.length - 1, i])
-  addSeg(x - h, y - h, x + h, y - h, mzCy(i) < MZ_N - 1 ? 2 * i + 1 : -1) // bottom
-  if (mzCy(i) === MZ_N - 1) mzPerim.push([mzSegPid.length - 1, i])
-  if (mzCx(i) === 0) { addSeg(x - h, y - h, x - h, y + h, -1); mzPerim.push([mzSegPid.length - 1, i]) } // left border
-  if (mzCy(i) === 0) { addSeg(x - h, y + h, x + h, y + h, -1); mzPerim.push([mzSegPid.length - 1, i]) } // top border
-}
-const mzWallPos = new Float32Array(mzSegPos)
-const mzWallCol = new Float32Array(mzSegPos.length)
+const MZ_SEG_MAX = 2 * MZ_CELLS_MAX + 2 * MZ_MAX
+let mzSegPid = []
+let mzPerim = []                     // [segment index, cell] for every outer wall segment
+const mzWallPos = new Float32Array(MZ_SEG_MAX * 6)
+const mzWallCol = new Float32Array(MZ_SEG_MAX * 6)
 const mzWallGeo = new THREE.BufferGeometry()
-mzWallGeo.setAttribute("position", new THREE.BufferAttribute(mzWallPos, 3))
+mzWallGeo.setAttribute("position", new THREE.BufferAttribute(mzWallPos, 3).setUsage(THREE.DynamicDrawUsage))
 mzWallGeo.setAttribute("color", new THREE.BufferAttribute(mzWallCol, 3).setUsage(THREE.DynamicDrawUsage))
 const mazeWalls = new THREE.LineSegments(mzWallGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))
 field.add(mazeWalls)
 
 // Cell nodes: points coloured by degree (dead end, passage, junction), path and head highlighted.
-const mzCellPos = new Float32Array(MZ_V * 3)
-const mzCellCol = new Float32Array(MZ_V * 3)
-const mzCellSize = new Float32Array(MZ_V)
-for (let i = 0; i < MZ_V; i++) { mzCellPos[i * 3] = mzX(i); mzCellPos[i * 3 + 1] = mzY(i) }
+const mzCellPos = new Float32Array(MZ_CELLS_MAX * 3)
+const mzCellCol = new Float32Array(MZ_CELLS_MAX * 3)
+const mzCellSize = new Float32Array(MZ_CELLS_MAX)
 const mzCellGeo = new THREE.BufferGeometry()
-mzCellGeo.setAttribute("position", new THREE.BufferAttribute(mzCellPos, 3))
+mzCellGeo.setAttribute("position", new THREE.BufferAttribute(mzCellPos, 3).setUsage(THREE.DynamicDrawUsage))
 mzCellGeo.setAttribute("aColor", new THREE.BufferAttribute(mzCellCol, 3).setUsage(THREE.DynamicDrawUsage))
 mzCellGeo.setAttribute("aSize", new THREE.BufferAttribute(mzCellSize, 1).setUsage(THREE.DynamicDrawUsage))
 const mazeCells = new THREE.Points(mzCellGeo, pointMat)
 field.add(mazeCells)
+
+// Rebuild the grid for size n: edges, wall segments and cell positions.
+const mzLayout = (n) => {
+  MZ_N = n
+  MZ_CELL = MZ_BOARD / n
+  MZ_V = n * n
+  MZ_PIDS = 2 * MZ_V
+  mzEdges = []
+  for (let i = 0; i < MZ_V; i++) {
+    if (mzCx(i) < MZ_N - 1) mzEdges.push([i, i + 1, 2 * i])
+    if (mzCy(i) < MZ_N - 1) mzEdges.push([i, i + MZ_N, 2 * i + 1])
+  }
+  mzSegPid = []
+  mzPerim = []
+  let seg = 0
+  const addSeg = (x0, y0, x1, y1, pid) => {
+    const o = seg * 6
+    mzWallPos[o] = x0; mzWallPos[o + 1] = y0; mzWallPos[o + 2] = 0
+    mzWallPos[o + 3] = x1; mzWallPos[o + 4] = y1; mzWallPos[o + 5] = 0
+    mzSegPid.push(pid)
+    seg++
+  }
+  const h = MZ_CELL / 2
+  for (let i = 0; i < MZ_V; i++) {
+    const x = mzX(i)
+    const y = mzY(i)
+    addSeg(x + h, y - h, x + h, y + h, mzCx(i) < MZ_N - 1 ? 2 * i : -1)     // right
+    if (mzCx(i) === MZ_N - 1) mzPerim.push([mzSegPid.length - 1, i])
+    addSeg(x - h, y - h, x + h, y - h, mzCy(i) < MZ_N - 1 ? 2 * i + 1 : -1) // bottom
+    if (mzCy(i) === MZ_N - 1) mzPerim.push([mzSegPid.length - 1, i])
+    if (mzCx(i) === 0) { addSeg(x - h, y - h, x - h, y + h, -1); mzPerim.push([mzSegPid.length - 1, i]) } // left border
+    if (mzCy(i) === 0) { addSeg(x - h, y + h, x + h, y + h, -1); mzPerim.push([mzSegPid.length - 1, i]) } // top border
+  }
+  mzWallGeo.setDrawRange(0, seg * 2)
+  mzWallGeo.attributes.position.needsUpdate = true
+  for (let i = 0; i < MZ_V; i++) { mzCellPos[i * 3] = mzX(i); mzCellPos[i * 3 + 1] = mzY(i) }
+  mzCellGeo.setDrawRange(0, MZ_V)
+  mzCellGeo.attributes.position.needsUpdate = true
+}
 
 // Project panel stats: status line, labelled tiles, optional progress bar. Used by maze, nonogram, three-body, Rubik.
 const renderHud = (el, status, tiles = [], frac = undefined) => {
@@ -1299,7 +1329,7 @@ let mzPath = []
 let mzHead = 0
 let mzHold = 0
 let mzLoops = 0
-let mzDeg = new Uint8Array(MZ_V)
+let mzDeg = new Uint8Array(MZ_CELLS_MAX)
 let mzHudT = 0
 let mzDim = 0                        // 0 to 1: how far off-path points have faded during the solve
 
@@ -1324,6 +1354,7 @@ let mzGaps = new Map()              // wall segment -> 'in' or 'out' (entrance a
 let mzStart = 0                      // entrance cell
 let mzGoal = MZ_V - 1                // exit cell
 const mzSeed = () => {
+  mzLayout(MZ_SIZES[mzLevel])
   mzOpen.fill(0)
   // Random entrance and exit on the perimeter, in different cells.
   const pickPerim = () => mzPerim[(Math.random() * mzPerim.length) | 0]
@@ -1382,7 +1413,10 @@ const updateMaze = (dt) => {
       if (mzDim >= 1) mzHead += dt * MZ_PATH_SPEED // the run starts once the dim has finished
       if (mzHead >= mzPath.length) {
         mzHold += dt
-        if (mzHold > 2.5) mzSeed()
+        if (mzHold > 2.5) {
+          mzLevel = Math.min(MZ_SIZES.length - 1, mzLevel + 1)   // completed: next maze is finer
+          mzSeed()
+        }
       }
     }
   }
