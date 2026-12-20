@@ -75,6 +75,9 @@ camera.position.z = 9
 
 const field = new THREE.Group()
 scene.add(field)
+// Sphere and torus points only: this group turns with the sphere. Flat projects stay in the fixed plane.
+const shape = new THREE.Group()
+field.add(shape)
 
 // Glowing points: soft radial falloff, additive blending, size by depth.
 const pointMat = new THREE.ShaderMaterial({
@@ -230,21 +233,21 @@ const buildGeometry = () => {
   pos.set(home)
   rend.set(pos)
 
-  if (points) field.remove(points)
-  if (lines) field.remove(lines)
+  if (points) shape.remove(points)
+  if (lines) shape.remove(lines)
   pointGeo = new THREE.BufferGeometry()
   pointGeo.setAttribute('position', new THREE.BufferAttribute(rend, 3).setUsage(THREE.DynamicDrawUsage))
   pointGeo.setAttribute('aColor', new THREE.BufferAttribute(aColor, 3).setUsage(THREE.DynamicDrawUsage))
   pointGeo.setAttribute('aSize', new THREE.BufferAttribute(aSize, 1))
   points = new THREE.Points(pointGeo, pointMat)
-  field.add(points)
+  shape.add(points)
 
   linePos = new Float32Array(COUNT * LINKS.length * 6)
   lineGeo = new THREE.BufferGeometry()
   linePosAttr = new THREE.BufferAttribute(linePos, 3).setUsage(THREE.DynamicDrawUsage)
   lineGeo.setAttribute('position', linePosAttr)
   lines = new THREE.LineSegments(lineGeo, lineMat)
-  field.add(lines)
+  shape.add(lines)
 }
 buildGeometry()
 
@@ -2930,12 +2933,12 @@ const tick = () => {
   // Spin, pointer tilts the whole field.
   // Creatures swim in the xy plane, so the field stops turning as the colony takes over.
   const still3d = Math.max(0, 1 - wC - wL - wF - wR - wM - wN - wG - wB - wK)
-  tiltTarget.set(-pointer.y * 0.15 * still3d, pointer.x * 0.15 * still3d)
+  tiltTarget.set(-pointer.y * 0.15 * wS, pointer.x * 0.15 * wS)
   // Rotation follows the weights directly (no lagged lerp), so leaving the sphere or torus never winds back.
   tiltCur.lerp(tiltTarget, 0.05)
   spinAng += dt * fx.spin * wS
-  field.rotation.y = spinAng + tiltCur.y
-  field.rotation.x = tiltCur.x
+  shape.rotation.y = wS * spinAng + tiltCur.y
+  shape.rotation.x = tiltCur.x
 
   if (hasPointer && toPlane()) {
     cursor.copy(hit)
