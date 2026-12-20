@@ -654,7 +654,7 @@ html::-webkit-scrollbar { display: none; }
 .doc-page .tex-key { font-size: 0.8rem; }
 .doc-page .btn, .doc-page .lang-btn { min-height: 2.25rem; }
 .doc-page .card { min-width: 0; }
-@media (min-width: 768px) {
+@media (min-width: 1101px), (orientation: landscape) and (min-width: 768px) {
   .doc-wrap { grid-template-columns: 200px minmax(0, 1fr); }
   .doc-page aside { position: sticky; top: 2.5rem; align-self: start; }
   .doc-page .doc-nav { flex-direction: column; overflow: visible; white-space: normal; padding-bottom: 0; gap: 0.25rem; }
@@ -673,7 +673,7 @@ html::-webkit-scrollbar { display: none; }
 /* The thin label above already names the project, so the per-project kicker is hidden. */
 .copy-kicker { display: none; }
 /* Phone: the "Portfolio" word in the header is hidden to leave room for the icons. */
-@media (max-width: 767px) {
+@media (max-width: 767px), (orientation: portrait) and (max-width: 1100px) {
   .brand-word { display: none; }
   /* Header: icons on the left, theme and colour selects wrap to a second row on the right. */
   /* Row 1: social icons, then phi and ITA. Row 2: theme and colour-vision selects, right-aligned. */
@@ -692,7 +692,7 @@ html::-webkit-scrollbar { display: none; }
   text-transform: uppercase;
   color: var(--accent);
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (orientation: portrait) and (max-width: 1100px) {
   /* Stage keeps the full screen for the canvas. Copy collapses to a bottom sheet. */
   .info-panel {
     position: fixed;
@@ -743,7 +743,7 @@ html::-webkit-scrollbar { display: none; }
 
 /* ---------- Home: phone menu (left button, side drawer) ---------- */
 .menu-toggle, .menu-drawer, .menu-backdrop { display: none; }
-@media (max-width: 767px) {
+@media (max-width: 767px), (orientation: portrait) and (max-width: 1100px) {
   .menu-toggle {
     display: flex;
     flex-shrink: 0;
@@ -823,12 +823,12 @@ html::-webkit-scrollbar { display: none; }
 }
 
 /* Phone: the footer Archive link is in the menu drawer, so it is hidden here. */
-@media (max-width: 767px) { .footer-archive { display: none; } }
+@media (max-width: 767px), (orientation: portrait) and (max-width: 1100px) { .footer-archive { display: none; } }
 
 /* Phone: Effects button sits beside the project label; its panel opens above the label. */
 .info-label-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .info-label-row .info-label { margin-top: 0.6rem; min-width: 0; }
-@media (max-width: 767px) {
+@media (max-width: 767px), (orientation: portrait) and (max-width: 1100px) {
   .info-body .fx { position: relative; width: auto; bottom: auto; right: auto; flex-shrink: 0; }
   .info-body .fx-body {
     position: absolute;
@@ -842,7 +842,7 @@ html::-webkit-scrollbar { display: none; }
 }
 
 /* Phone: bottom sheet tighter; in effects mode the same sheet shows the Effects controls. */
-@media (max-width: 767px) {
+@media (max-width: 767px), (orientation: portrait) and (max-width: 1100px) {
   .info-panel { bottom: 0; padding: 1.5rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom)); }
   .info-body > div.relative { min-height: 8.5rem; }
   .info-panel.fx-mode { max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; }
@@ -865,7 +865,7 @@ html::-webkit-scrollbar { display: none; }
 }
 
 /* Phone effects carousel: cards of up to 3 controls, swipe or arrows, dots. Project copy hidden. */
-@media (max-width: 767px) {
+@media (max-width: 767px), (orientation: portrait) and (max-width: 1100px) {
   .info-panel.fx-mode { max-height: min(46vh, 26rem); }
   .info-panel.fx-mode .info-label { display: none; }
   .fx-carousel { display: flex; flex-direction: column; gap: 0.5rem; }
@@ -912,7 +912,7 @@ html::-webkit-scrollbar { display: none; }
   }
   .fx-dots button.is-on { background: var(--accent2); }
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (orientation: portrait) and (max-width: 1100px) {
   .info-panel.fx-mode .info-body .fx,
   .info-panel.fx-mode .info-body .fx-body,
   .fx-carousel,
@@ -921,7 +921,7 @@ html::-webkit-scrollbar { display: none; }
 }
 
 /* Phone: Controls button lives in the open project sheet, under "How it's built". Hidden with the sheet closed. */
-@media (max-width: 767px) {
+@media (max-width: 767px), (orientation: portrait) and (max-width: 1100px) {
   .info-panel.is-open .info-body { max-height: none; overflow: visible; }
   .info-body .fx { position: static; width: auto; margin-top: 0.75rem; }
   .info-body .fx-body { position: static; }
@@ -931,7 +931,7 @@ html::-webkit-scrollbar { display: none; }
 }
 
 /* Phone: Controls button in the project sheet matches the "How it's built" link (text-xs, tracked, uppercase, accent2, mt-6). */
-@media (max-width: 767px) {
+@media (max-width: 767px), (orientation: portrait) and (max-width: 1100px) {
   .info-body #fx-toggle {
     display: inline-block;
     margin-top: 1rem;
@@ -965,12 +965,12 @@ html::-webkit-scrollbar { display: none; }
   pointer-events: none;
   text-shadow: 0 0 8px rgba(0, 0, 0, 0.8);
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (orientation: portrait) and (max-width: 1100px) {
   .fo-formula { left: 0.75rem; top: 4.25rem; font-size: 0.56rem; max-width: 92vw; }
 }
 
 /* Phone: in controls mode the sheet is opaque enough that the scene behind does not show through the text and cards (Rubik, Three-body). */
-@media (max-width: 767px) {
+@media (max-width: 767px), (orientation: portrait) and (max-width: 1100px) {
   .info-panel.fx-mode { background: rgba(8, 8, 14, 0.95); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 
@@ -1015,7 +1015,7 @@ html::-webkit-scrollbar { display: none; }
 .proj-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); transition: width 0.25s linear; }
 
 /* Phone: the open project sheet sizes to its content, so stats and bottom padding are not cut off. */
-@media (max-width: 767px) {
+@media (max-width: 767px), (orientation: portrait) and (max-width: 1100px) {
   .info-panel { height: auto; flex-shrink: 0; }
   .info-panel.is-open { bottom: 0; }
 }
@@ -1049,11 +1049,11 @@ html::-webkit-scrollbar { display: none; }
 .proj-actions { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 0.75rem 1rem; margin-top: 1rem; }
 .proj-play { justify-self: end; }
 /* Larger than phone: the copy block reserves only the tallest project text (112px), so the gap to the actions stays small. */
-@media (min-width: 768px) {
+@media (min-width: 1101px), (orientation: landscape) and (min-width: 768px) {
   .info-body > div.relative { min-height: 7rem; }
 }
 /* Larger than phone: How it's built stays in the project info; Playground moves to the footer line, bottom right, beside Archived projects. */
-@media (min-width: 768px) {
+@media (min-width: 1101px), (orientation: landscape) and (min-width: 768px) {
   main > footer { width: 100%; justify-content: space-between; align-items: center; }
   /* Project info order on larger screens: copy, How it's built, then the stats slot just below. */
   .info-body { display: flex; flex-direction: column; }
@@ -1094,7 +1094,7 @@ html::-webkit-scrollbar { display: none; }
 .proj-stats-slot:not(.is-empty) { min-height: 8.5rem; }
 /* The corner toggle is replaced by the project's own Play button (still clicks #fx-toggle). */
 #fx-toggle { display: none !important; }
-@media (max-width: 767px) {
+@media (max-width: 767px), (orientation: portrait) and (max-width: 1100px) {
   .info-panel.fx-mode #proj-actions, .info-panel.fx-mode #proj-stats { display: none; }
 }
 
@@ -1116,7 +1116,7 @@ html::-webkit-scrollbar { display: none; }
 *::-webkit-scrollbar-thumb:hover { background: rgb(var(--accent-rgb) / 0.6); }
 
 /* Larger than phone: project dots sit on the same 10% black blurred rounded panel as the project info. */
-@media (min-width: 768px) {
+@media (min-width: 1101px), (orientation: landscape) and (min-width: 768px) {
   #dots {
     height: 500px;
     justify-content: center;

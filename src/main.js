@@ -1,6 +1,10 @@
 import './style.css'
 import * as THREE from 'three'
 import { i18n } from './i18n.js'
+// Phone layout: narrow screens, and tablets held upright. Desktop layout: everything else.
+const PHONE_Q = '(max-width: 767px), (orientation: portrait) and (max-width: 1100px)'
+const DESK_Q = '(min-width: 1101px), (orientation: landscape) and (min-width: 768px)'
+const isPhone = () => window.matchMedia(PHONE_Q).matches
 import './theme.js'
 import { enhanceSelects } from './dropdown.js'
 import { createCube, turnFace, isSolved, randomMoves, inverseMoves, stickerList, FACE } from './rubik.js'
@@ -614,9 +618,9 @@ const setTitle = (idx) => {
 }
 
 // Phone with the project sheet open: text does not fade. The new project's text rolls in letter by letter.
-const sheetIsOpen = () => window.innerWidth < 768 && document.querySelector('.info-panel').classList.contains('is-open')
+const sheetIsOpen = () => isPhone() && document.querySelector('.info-panel').classList.contains('is-open')
 // No crossfade on larger screens, or on phone with the sheet open: text switches at once and rolls in.
-const noFade = () => window.innerWidth >= 768 || sheetIsOpen()
+const noFade = () => !isPhone() || sheetIsOpen()
 function rollText(root) {
   if (!root) return
   const els = root.matches('.copy-kicker, p, #proj-title') ? [root] : [...root.querySelectorAll('.copy-kicker, p')]
@@ -1480,7 +1484,7 @@ const ngRunsOf = (idx) => {
 }
 
 // Phone: row clues sit to the left of the grid, right-aligned to it. Desktop: to the right.
-const ngMq = window.matchMedia('(max-width: 767px)')
+const ngMq = window.matchMedia(PHONE_Q)
 let ngRowLeft = ngMq.matches
 let ngClueXMin = -ngHalf, ngClueXMax = ngHalf   // extent of all clues, for the fit
 let ngClueYMin = -ngHalf, ngClueYMax = ngHalf
@@ -2724,7 +2728,7 @@ const tick = () => {
   // Stays centred under the open sheet, like the other projects.
   const visH = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
   const sheetEl2 = document.querySelector('.info-panel')
-  const sheetOpen = window.innerWidth < 768 && sheetEl2.classList.contains('is-open')
+  const sheetOpen = isPhone() && sheetEl2.classList.contains('is-open')
   const sheetW = sheetOpen ? sheetEl2.getBoundingClientRect().height * (visH / window.innerHeight) : 0
   const availHalf = (visH - sheetW) / 2 - 8 * (visH / window.innerHeight)
   const yOff = 0
@@ -2746,7 +2750,7 @@ const tick = () => {
   const foFit = Math.min(1, (visW / 2 - 8 * visW / window.innerWidth) / foReach)
   for (const o of [foLines, foRings, foJoints, foTrace]) o.scale.setScalar(foFit)
   // Rubik: smaller on phone so the cube and its stats fit the sheet layout.
-  const kbFit = window.innerWidth < 768 ? 0.8 : 1
+  const kbFit = isPhone() ? 0.8 : 1
   for (const o of [kbPoints, kbLines, kbFill]) o.scale.setScalar(kbFit)
   nonoPoints.visible = wN > 0.001
   nonoLines.visible = wN > 0.001
@@ -2992,7 +2996,7 @@ const fxToggle = document.querySelector('#fx-toggle')
 // Phone: Effects opens the bottom project sheet in effects mode (same sheet, effects instead of project info).
 const sheetEl = document.querySelector('.info-panel')
 const infoBtnEl = document.getElementById('info-toggle')
-const phoneMq = window.matchMedia('(max-width: 767px)')
+const phoneMq = window.matchMedia(PHONE_Q)
 // Phone effects carousel: the open controls are grouped into cards of up to CARD controls, with prev/next and dots.
 const CARD = 3
 let fxCar = null
@@ -3090,7 +3094,7 @@ i18n.apply()
   const fxHome = fx.parentNode
   const fxNext = fx.nextSibling
   const fxSlot = document.getElementById('info-body')
-  const fxMq = window.matchMedia('(max-width: 767px)')
+  const fxMq = window.matchMedia(PHONE_Q)
   const placeFx = () => {
     if (fxMq.matches) fxSlot.append(fx)
     else fxHome.insertBefore(fx, fxNext)
@@ -3120,7 +3124,7 @@ i18n.apply()
   const slot = document.querySelector('.menu-selects')
   const headerRight = document.querySelector('main > header > div:last-child')
   const lang = document.getElementById('lang-toggle')
-  const mq = window.matchMedia('(max-width: 767px)')
+  const mq = window.matchMedia(PHONE_Q)
   const placeSelects = () => {
     if (mq.matches) slot.append(sels)
     else headerRight.insertBefore(sels, lang)
@@ -3202,7 +3206,7 @@ infoBodyEl.append(projStats, projActions)
 playBtn.addEventListener('click', () => fxToggle && fxToggle.click())
 // Playground lives in the project info on phone; on larger screens it sits on the footer line, bottom right.
 const footerEl = document.querySelector('main > footer')
-const desktopMq = window.matchMedia('(min-width: 768px)')
+const desktopMq = window.matchMedia(DESK_Q)
 const placePlay = () => { if (desktopMq.matches && footerEl) footerEl.append(playBtn); else projActions.append(playBtn) }
 desktopMq.addEventListener('change', placePlay)
 placePlay()
