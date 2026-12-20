@@ -1174,7 +1174,7 @@ const mazeCells = new THREE.Points(mzCellGeo, pointMat)
 field.add(mazeCells)
 
 // Project panel stats: status line, labelled tiles, optional progress bar. Used by maze, nonogram, three-body, Rubik.
-const renderHud = (el, status, tiles = [], frac = null) => {
+const renderHud = (el, status, tiles = [], frac = undefined) => {
   if (!el) return
   el.className = 'proj-hud'
   // Tiles run in cards of three, swiped sideways with dots underneath (same idea as the controls carousel).
@@ -1182,7 +1182,7 @@ const renderHud = (el, status, tiles = [], frac = null) => {
   for (let i = 0; i < tiles.length; i += 3) cards.push(tiles.slice(i, i + 3))
   const tileHtml = (t) => '<div class="proj-tile"><span class="proj-k">' + t[0] + '</span><span class="proj-v">' + t[1] + '</span></div>'
   el.innerHTML = '<div class="proj-head"><span class="proj-status">' + status + '</span>'
-    + (frac === null ? '' : '<div class="proj-bar"><i style="width:' + (Math.min(1, Math.max(0, frac)) * 100).toFixed(1) + '%"></i></div>') + '</div>'
+    + (frac === undefined ? '' : '<div class="proj-bar"><i style="width:' + (Math.min(1, Math.max(0, frac || 0)) * 100).toFixed(1) + '%"></i></div>') + '</div>'
     + (cards.length ? '<div class="proj-track">' + cards.map((c) => '<div class="proj-card">' + c.map(tileHtml).join('') + '</div>').join('') + '</div>' : '')
     + (cards.length > 1 ? '<div class="proj-dots">' + cards.map((_, i) => '<i' + (i === 0 ? ' class="on"' : '') + '></i>').join('') + '</div>' : '')
 }
@@ -1710,8 +1710,8 @@ const updateNono = (dt) => {
     ngHudT = 0
     const linesLeft = Math.max(0, 2 * NG_N - (ngCursor % (2 * NG_N)))
     if (ngPhase === "solve") renderHud(ngHud, "solving · " + ngShape, [["Lines left", linesLeft], ["Solved", determined + "/" + NG_V]], determined / NG_V)
-    else if (ngPhase === "image") renderHud(ngHud, "image · " + ngShape)
-    else if (ngPhase === "clues") renderHud(ngHud, "computing clues · " + ngShape)
+    else if (ngPhase === "image") renderHud(ngHud, "image · " + ngShape, [], 0)
+    else if (ngPhase === "clues") renderHud(ngHud, "computing clues · " + ngShape, [], 0)
     else renderHud(ngHud, "solved · " + ngShape, [["Solved", NG_V + "/" + NG_V]], 1)
   }
 }
