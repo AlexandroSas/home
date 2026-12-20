@@ -1114,3 +1114,14 @@ html::-webkit-scrollbar { display: none; }
 *::-webkit-scrollbar-track { background: transparent; }
 *::-webkit-scrollbar-thumb { background: rgb(var(--accent-rgb) / 0.35); border-radius: 9999px; }
 *::-webkit-scrollbar-thumb:hover { background: rgb(var(--accent-rgb) / 0.6); }
+
+/* Larger than phone: project dots sit on the same 10% black blurred rounded panel as the project info. */
+@media (min-width: 768px) {
+  #dots {
+    padding: 0.9rem 0.75rem;
+    border-radius: 0.5rem;
+    background: rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+}
