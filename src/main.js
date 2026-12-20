@@ -3197,6 +3197,12 @@ projStats.id = 'proj-stats'
 projStats.className = 'proj-stats-slot'
 infoBodyEl.append(projStats, projActions)
 playBtn.addEventListener('click', () => fxToggle && fxToggle.click())
+// Playground lives in the project info on phone; on larger screens it sits on the footer line, bottom right.
+const footerEl = document.querySelector('main > footer')
+const desktopMq = window.matchMedia('(min-width: 768px)')
+const placePlay = () => { if (desktopMq.matches && footerEl) footerEl.append(playBtn); else projActions.append(playBtn) }
+desktopMq.addEventListener('change', placePlay)
+placePlay()
 
 // Settings groups, one per project that had none. Each group is a carousel card set (max 3 per card).
 const psGroups = {
