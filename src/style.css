@@ -1055,6 +1055,10 @@ html::-webkit-scrollbar { display: none; }
 /* Larger than phone: How it's built stays in the project info; Playground moves to the footer line, bottom right, beside Archived projects. */
 @media (min-width: 768px) {
   main > footer { width: 100%; justify-content: space-between; align-items: center; }
+  /* Project info order on larger screens: copy, How it's built, then the stats slot just below. */
+  .info-body { display: flex; flex-direction: column; }
+  #proj-actions { order: 1; }
+  #proj-stats { order: 2; margin-top: 1rem; }
   .proj-play { margin-left: auto; }
 }
 /* Rolling letters, used when the sheet is open and the project changes. */
