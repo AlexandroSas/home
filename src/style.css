@@ -1048,6 +1048,11 @@ html::-webkit-scrollbar { display: none; }
 .proj-link:hover, .proj-play:hover { background: none; color: #fff; }
 .proj-actions { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 0.75rem 1rem; margin-top: 1rem; }
 .proj-play { justify-self: end; }
+/* Larger than phone: the two actions stack as a vertical list. */
+@media (min-width: 768px) {
+  .proj-actions { grid-template-columns: 1fr; justify-items: start; }
+  .proj-play { justify-self: start; }
+}
 /* Rolling letters, used when the sheet is open and the project changes. */
 .roll-w { display: inline-block; white-space: nowrap; }
 .roll {
