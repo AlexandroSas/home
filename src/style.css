@@ -1152,6 +1152,20 @@ html::-webkit-scrollbar { display: none; }
 .kb-tile.is-on { border-color: var(--accent2); color: var(--accent2); background: rgba(255, 255, 255, 0.08); }
 
 
+/* Drawer sections: foldable headings with a chevron. */
+.menu-fold {
+  display: flex; align-items: center; justify-content: space-between; width: 100%;
+  background: none; border: 0; padding: 0; text-align: left; cursor: pointer;
+  font-family: inherit; color: var(--accent);
+}
+.menu-chev {
+  width: 0.4rem; height: 0.4rem; flex-shrink: 0; margin-right: 0.2rem;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg); transition: transform 0.2s ease;
+}
+.menu-fold.is-open .menu-chev { transform: rotate(45deg); }
+.menu-body { margin-bottom: 0.25rem; }
+
 /* Sound: banner at first interaction, and the drawer panel. */
 .sound-banner {
   position: fixed;

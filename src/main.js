@@ -3353,6 +3353,36 @@ i18n.apply()
   })
 }
 
+// Drawer sections fold: heading becomes a button with a chevron; the body starts collapsed.
+const foldSections = () => {
+  const drawer = document.getElementById('menu-drawer')
+  for (const h of [...drawer.querySelectorAll('p.menu-sec')]) {
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'menu-sec menu-fold'
+    btn.setAttribute('aria-expanded', 'false')
+    const label = document.createElement('span')
+    if (h.dataset.i18n) label.dataset.i18n = h.dataset.i18n
+    label.textContent = h.textContent
+    const chev = document.createElement('span')
+    chev.className = 'menu-chev'
+    chev.setAttribute('aria-hidden', 'true')
+    btn.append(label, chev)
+    const body = document.createElement('div')
+    body.className = 'menu-body'
+    body.hidden = true
+    // The body is everything up to the next heading or the archive link.
+    let n = h.nextElementSibling
+    while (n && !n.matches('p.menu-sec, a.menu-link')) { const next = n.nextElementSibling; body.append(n); n = next }
+    h.replaceWith(btn, body)
+    btn.addEventListener('click', () => {
+      body.hidden = !body.hidden
+      btn.setAttribute('aria-expanded', String(!body.hidden))
+      btn.classList.toggle('is-open', !body.hidden)
+    })
+  }
+}
+
 // Phone menu: left button opens a drawer with theme, colour vision, projects and archive.
 // On phone the theme/colour selects move into the drawer; on desktop they go back to the header.
 {
@@ -3394,6 +3424,7 @@ i18n.apply()
     list.append(li)
   })
   initSound()
+  foldSections()
   i18n.apply()
 }
 
