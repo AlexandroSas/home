@@ -1143,7 +1143,6 @@ html::-webkit-scrollbar { display: none; }
 .life-cap { display: block; min-height: 2.5em; }
 @media (min-width: 640px) { .life-card { flex-basis: 30%; } }
 
-.fx-file { font-size: 0.7rem; color: #cbd5e1; max-width: 100%; }
 
 /* Rubik playground: view tiles. No tile selected = the cube spins. */
 .kb-views { margin: 0.2rem 0 0.35rem; }

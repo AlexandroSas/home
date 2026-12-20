@@ -1893,83 +1893,6 @@ const foSetGhost = (pts) => {
 const foApplyShape = (pts) => { foSetCoef(pts); foSetGhost(pts) }
 foApplyShape(foSampleShape(FO_SHAPES.heart))
 
-// Image -> outline: threshold the picture, trace the outer boundary of the first dark shape (Moore neighbourhood),
-// then resample it to FO_N points by arc length.
-const FO_DX = [1, 1, 0, -1, -1, -1, 0, 1], FO_DY = [0, 1, 1, 1, 0, -1, -1, -1]
-const foTraceContour = (bin, W, H) => {
-  const at = (x, y) => x >= 0 && y >= 0 && x < W && y < H && bin[y * W + x] === 1
-  let sx = -1, sy = -1
-  for (let y = 0; y < H && sx < 0; y++) for (let x = 0; x < W; x++) if (bin[y * W + x]) { sx = x; sy = y; break }
-  if (sx < 0) return null
-  const pts = []
-  let x = sx, y = sy, b = 4                // backtrack starts west: empty, since (sx, sy) is first in raster order
-  for (let guard = 0; guard < W * H * 8; guard++) {
-    pts.push([x, y])
-    let nd = -1, prev = b
-    for (let i = 1; i <= 8; i++) {
-      const d = (b + i) % 8
-      if (at(x + FO_DX[d], y + FO_DY[d])) { nd = d; break }
-      prev = d
-    }
-    if (nd < 0) break
-    const bx = FO_DX[prev] - FO_DX[nd], by = FO_DY[prev] - FO_DY[nd]
-    b = FO_DX.findIndex((v, k) => v === bx && FO_DY[k] === by)
-    x += FO_DX[nd]; y += FO_DY[nd]
-    if (x === sx && y === sy) break
-  }
-  return pts
-}
-const foResample = (pts, n) => {
-  const cum = []
-  let total = 0
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[i], b = pts[(i + 1) % pts.length]
-    total += Math.hypot(b[0] - a[0], b[1] - a[1])
-    cum.push(total)
-  }
-  const out = []
-  let j = 0
-  for (let k = 0; k < n; k++) {
-    const target = (total * k) / n
-    while (j < cum.length - 1 && cum[j] < target) j++
-    const start = j === 0 ? 0 : cum[j - 1]
-    const f = (target - start) / ((cum[j] - start) || 1e-9)
-    const a = pts[j], b = pts[(j + 1) % pts.length]
-    out.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f])
-  }
-  return out
-}
-const foOutlineFromFile = (file) => new Promise((resolve) => {
-  const url = URL.createObjectURL(file)
-  const img = new Image()
-  img.onload = () => {
-    URL.revokeObjectURL(url)
-    const k = 160 / Math.max(img.width, img.height)
-    const W = Math.max(8, Math.round(img.width * k)), H = Math.max(8, Math.round(img.height * k))
-    const cv = document.createElement('canvas')
-    cv.width = W; cv.height = H
-    const ctx = cv.getContext('2d', { willReadFrequently: true })
-    ctx.drawImage(img, 0, 0, W, H)
-    const d = ctx.getImageData(0, 0, W, H).data
-    const lum = new Float32Array(W * H)
-    let sum = 0, cnt = 0
-    for (let i = 0; i < W * H; i++) {
-      lum[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]
-      if (d[i * 4 + 3] > 128) { sum += lum[i]; cnt++ }
-    }
-    const thr = cnt ? sum / cnt : 128
-    const bin = new Uint8Array(W * H)
-    for (let i = 0; i < W * H; i++) bin[i] = d[i * 4 + 3] > 128 && lum[i] < thr ? 1 : 0
-    const loop = foTraceContour(bin, W, H)
-    if (!loop || loop.length < 8) return resolve(null)
-    // Image y points down; the field's y points up.
-    const up = loop.map(([x, y]) => [x, -y])
-    resolve(foNormalise(foResample(up, FO_N)))
-  }
-  img.onerror = () => { URL.revokeObjectURL(url); resolve(null) }
-  img.src = url
-})
-
 const foLinePos = new Float32Array(FO_MAX * 6)
 const foLineGeo = new THREE.BufferGeometry()
 foLineGeo.setAttribute("position", new THREE.BufferAttribute(foLinePos, 3).setUsage(THREE.DynamicDrawUsage))
@@ -3593,7 +3516,7 @@ const buildLifeCards = () => {
   span.dataset.i18n = 'fo.shape'
   const sel = document.createElement('select')
   sel.className = 'select select-sm w-full'
-  for (const k of ['heart', 'rose', 'infinity', 'astroid', 'custom']) {
+  for (const k of ['heart', 'rose', 'infinity', 'astroid']) {
     const op = document.createElement('option')
     op.value = k
     op.dataset.i18n = 'fo.s.' + k
@@ -3601,25 +3524,9 @@ const buildLifeCards = () => {
     sel.append(op)
   }
   sel.addEventListener('change', () => {
-    if (sel.value !== 'custom') foApplyShape(foSampleShape(FO_SHAPES[sel.value]))
+    foApplyShape(foSampleShape(FO_SHAPES[sel.value]))
   })
   row.append(span, sel)
-  const up = document.createElement('label')
-  up.className = 'fx-row fx-row-wide'
-  const upSpan = document.createElement('span')
-  upSpan.dataset.i18n = 'fo.upload'
-  const file = document.createElement('input')
-  file.type = 'file'
-  file.accept = 'image/*'
-  file.className = 'fx-file'
-  file.addEventListener('change', async () => {
-    const f = file.files && file.files[0]
-    if (!f) return
-    const pts = await foOutlineFromFile(f)
-    if (pts) { foApplyShape(pts); sel.value = 'custom' }
-  })
-  up.append(upSpan, file)
-  g.prepend(up)
   g.prepend(row)
 }
 
