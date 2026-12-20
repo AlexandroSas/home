@@ -1178,5 +1178,5 @@ html::-webkit-scrollbar { display: none; }
 .sound-row { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 0.6rem; margin-top: 0.7rem; font-size: 0.75rem; color: #d1d5db; }
 .sound-row output { font-family: ui-monospace, monospace; color: var(--accent2); }
 .sound-row input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent2); }
-.menu-link.sound-open { display: block; width: 100%; margin-top: 1.5rem; padding: 0; background: none; border: 0; text-align: left; font: inherit; cursor: pointer; }
-.sound-panel { margin-top: 0.6rem; padding: 0.9rem; border-radius: 0.6rem; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.03); }
+.sound-panel { margin-top: 0.25rem; }
+.sound-panel .sound-row { margin-top: 0.5rem; }

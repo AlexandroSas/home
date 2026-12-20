@@ -232,7 +232,7 @@ const clickKind = (el) => {
   if (el.closest('#kb-solve')) return 'solve'
   if (el.closest('.life-card')) return 'card'
   if (el.closest('#menu-toggle, #menu-close, #menu-backdrop')) return 'drawer'
-  if (el.closest('#fx-toggle, #fx-close, .sound-open, .sound-close')) return 'panel'
+  if (el.closest('#fx-toggle, #fx-close, .sound-close')) return 'panel'
   if (el.closest('.fx-arrow, .fx-dots button, #dots button')) return 'page'
   if (el.closest('.menu-projects button')) return 'select'
   return 'click'
@@ -326,22 +326,15 @@ export const initSound = () => {
     if (!ctx) return
     if (document.hidden) ctx.suspend(); else ctx.resume()
   })
-  // Phone drawer: the sound button opens the same sliders under it.
+  // Phone drawer: an always-open Sound section right under Look, in the same style as its heading.
   const drawer = document.getElementById('menu-drawer')
   if (!drawer) return
-  const btn = document.createElement('button')
-  btn.type = 'button'
-  btn.className = 'menu-link sound-open'
-  btn.dataset.i18n = 'sound.button'
-  btn.setAttribute('aria-expanded', 'false')
+  const head = document.createElement('p')
+  head.className = 'menu-sec'
+  head.dataset.i18n = 'sound.button'
   const panel = document.createElement('div')
   panel.className = 'sound-panel'
-  panel.hidden = true
-  btn.addEventListener('click', () => {
-    panel.hidden = !panel.hidden
-    btn.setAttribute('aria-expanded', String(!panel.hidden))
-  })
-  drawer.querySelector('.menu-link').before(btn, panel)
+  drawer.querySelector('.menu-selects').after(head, panel)
   mount(panel)
   i18n.apply()
 }
