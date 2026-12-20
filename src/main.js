@@ -2988,7 +2988,7 @@ const tick = () => {
   for (const o of [nonoPoints, nonoLines, nonoClues, nonoActive]) { o.scale.setScalar(ngFit); o.position.x = ngFit < 1 ? ngOff : 0; o.position.y = ngYOff }
   // Fourier: drawing fitted so its widest point stays 8px inside each side on narrow screens (desktop stays 1).
   const foFit = Math.min(1, (visW / 2 - 8 * visW / window.innerWidth) / foReach)
-  for (const o of [foLines, foRings, foJoints, foTrace]) o.scale.setScalar(foFit)
+  for (const o of [foLines, foRings, foJoints, foTrace, foGhost]) o.scale.setScalar(foFit)
   // Rubik: smaller on phone so the cube and its stats fit the sheet layout.
   const kbFit = isPhone() ? 0.8 : 1
   for (const o of [kbPoints, kbLines, kbFill]) o.scale.setScalar(kbFit)
@@ -3518,7 +3518,7 @@ for (const [key, rows] of Object.entries(psGroups)) {
   fxBodyEl.append(g)
 }
 
-// Pattern cards: each card holds up to 2 figures on phones, 3 on larger screens. Click a card, then click the field.
+// Pattern cards: one figure per card. Click a card, then click the field.
 const LIFE_FIGURES = ['glider', 'lwss', 'rpent', 'gun', 'block', 'beehive', 'loaf', 'blinker', 'toad', 'beacon', 'pulsar', 'penta']
 const lifeCardMq = window.matchMedia('(min-width: 640px)')
 const lifeInk = () => getComputedStyle(document.documentElement).getPropertyValue('--accent2').trim() || '#f5d0a9'
@@ -3549,7 +3549,7 @@ const drawLifeCard = (cv, keys) => {
 const buildLifeCards = () => {
   const host = document.getElementById('life-cards')
   if (!host) return
-  const per = lifeCardMq.matches ? 3 : 2
+  const per = 1                          // one figure per card
   host.replaceChildren()
   const groups = ['brush']
   for (let i = 0; i < LIFE_FIGURES.length; i += per) groups.push(LIFE_FIGURES.slice(i, i + per))
