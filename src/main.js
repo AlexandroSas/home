@@ -2453,10 +2453,10 @@ const kbStart = ([face, dir]) => {
 // Static view: yaw and pitch for each preset (yaw first, then pitch, as in the render below).
 const KB_VIEWS = {
   front: [0, 0], back: [Math.PI, 0], left: [Math.PI / 2, 0], right: [-Math.PI / 2, 0],
-  top: [0, Math.PI / 2], bottom: [0, -Math.PI / 2], corner: [-Math.PI / 4, 0.5],
+  top: [0, Math.PI / 2], bottom: [0, -Math.PI / 2],
+  '3d': [-Math.PI / 4, 0.5], '3dback': [(3 * Math.PI) / 4, 0.5],
 }
-let kbStatic = false
-let kbView = 'front'
+let kbView = null                      // null: the cube spins; a view key holds that view
 let kbYaw = 0, kbPitch = 0.42
 const kbAngDiff = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 
@@ -2468,7 +2468,7 @@ const updateKube = (dt) => {
     kbAnim.p = Math.min(1, kbAnim.p + dt / kbMoveS)
     if (kbAnim.p >= 1) kbAnim = null
   }
-  if (kbStatic) {
+  if (kbView) {
     // Glide to the chosen view along the shortest way round.
     const [ty, tp] = KB_VIEWS[kbView]
     const k = 1 - Math.exp(-dt * 5)
@@ -2584,10 +2584,13 @@ document.getElementById("kb-solve")?.addEventListener("click", () => {
   kbHistory = []
   kbQueue.push(...undo)
 })
-const kbStaticEl = document.getElementById("kb-static")
-kbStaticEl?.addEventListener("change", () => { kbStatic = kbStaticEl.checked })
-const kbViewEl = document.getElementById("kb-view")
-kbViewEl?.addEventListener("change", () => { kbView = kbViewEl.value })
+// View tiles: tap a tile to hold that view, tap it again (or none) to spin.
+document.querySelectorAll("[data-kb-view]").forEach((b) => {
+  b.addEventListener("click", () => {
+    kbView = kbView === b.dataset.kbView ? null : b.dataset.kbView
+    document.querySelectorAll("[data-kb-view]").forEach((x) => x.classList.toggle("is-on", x.dataset.kbView === kbView))
+  })
+})
 const kbSpeedEl = document.getElementById("kb-speed")
 kbSpeedEl?.addEventListener("input", () => {
   kbMoveS = parseFloat(kbSpeedEl.value)
@@ -3543,9 +3546,13 @@ const drawLifeCard = (cv, keys) => {
   ctx.clearRect(0, 0, W, H)
   ctx.fillStyle = lifeInk()
   if (keys === 'brush') {
-    // Brush card: a zigzag of cells, a hint of painting.
-    const c = 14
-    for (let i = 0; i < 7; i++) ctx.fillRect(W / 2 - 3 * c + i * c, H / 2 + ((i % 2) ? -c / 2 : c / 2) - c / 2, c * 0.7, c * 0.7)
+    // Brush card: a short wavy stroke of cells, read as "paint here" (drag on the field).
+    const cells = [[0, 0], [1, 1], [2, 2], [3, 2], [4, 1], [5, 0], [6, 1], [7, 2]]
+    const w = 8, h = 3
+    const sc = Math.max(1, Math.floor(Math.min((W - 24) / w, (H - 24) / h)))
+    const cell = Math.max(1, sc - 1)
+    const x0 = Math.floor((W - w * sc) / 2), y0 = Math.floor((H - h * sc) / 2)
+    for (const [x, y] of cells) ctx.fillRect(x0 + x * sc, y0 + (h - 1 - y) * sc, cell, cell)
     return
   }
   const boxes = keys.map((k) => ({ k, ...lifeBox(k) }))

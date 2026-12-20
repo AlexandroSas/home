@@ -1144,3 +1144,10 @@ html::-webkit-scrollbar { display: none; }
 @media (min-width: 640px) { .life-card { flex-basis: 30%; } }
 
 .fx-file { font-size: 0.7rem; color: #cbd5e1; max-width: 100%; }
+
+/* Rubik playground: view tiles. No tile selected = the cube spins. */
+.kb-views { margin: 0.35rem 0 0.6rem; }
+.kb-views-label { display: block; font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; margin-bottom: 0.3rem; }
+.kb-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; }
+.kb-tile { padding: 0.45rem 0.2rem; border-radius: 0.35rem; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); color: #cbd5e1; font-size: 0.7rem; cursor: pointer; }
+.kb-tile.is-on { border-color: var(--accent2); color: var(--accent2); background: rgba(255, 255, 255, 0.08); }
