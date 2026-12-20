@@ -1,6 +1,6 @@
 // Offline cache for the installed app. Network first, cache as fallback.
 // Bump CACHE when the shell changes; old caches are dropped on activate.
-const CACHE = 'coolstuff-v2'
+const CACHE = 'coolstuff-v3'
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png']
 
 self.addEventListener('install', (e) => {

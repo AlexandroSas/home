@@ -859,18 +859,28 @@ const LIFE_CELLS = Object.fromEntries(Object.entries(LIFE_ART).map(([k, v]) => [
   typeof v[0] === 'string'
     ? v.flatMap((row, y) => [...row].flatMap((c, x) => (c === 'X' || c === 'O' ? [[x, y]] : [])))
     : v]))
-// Stamp a figure centred on a local point. Art is drawn as it reads on screen (row 0 at the top, highest y).
-const lifeStamp = (local, key) => {
-  const cells = LIFE_CELLS[key]
+// Figure cells as [x, y] with their box size. Art reads as on screen: row 0 at the top, highest y.
+const lifeBox = (k) => {
   let w = 0, h = 0
-  for (const [x, y] of cells) { w = Math.max(w, x + 1); h = Math.max(h, y + 1) }
-  const gx = Math.floor(local.x / LIFE_CELL + LIFE_N / 2) - (w >> 1)
-  const gy = Math.floor(local.y / LIFE_CELL + LIFE_N / 2) - (h >> 1)
-  for (const [x, y] of cells) {
-    const cx = (((gx + x) % LIFE_N) + LIFE_N) % LIFE_N
-    const cy = (((gy + h - 1 - y) % LIFE_N) + LIFE_N) % LIFE_N
-    life[cy * LIFE_N + cx] = 1
-    lifeAge[cy * LIFE_N + cx] = 0
+  for (const [x, y] of LIFE_CELLS[k]) { w = Math.max(w, x + 1); h = Math.max(h, y + 1) }
+  return { w, h }
+}
+// Stamp one or more figures side by side, centred on a local point. Gap of 3 cells between figures.
+const lifeStamp = (local, keys) => {
+  const boxes = keys.map((k) => ({ k, ...lifeBox(k) }))
+  const total = boxes.reduce((a, b) => a + b.w, 0) + 3 * (boxes.length - 1)
+  const maxH = Math.max(...boxes.map((b) => b.h))
+  let ox = Math.floor(local.x / LIFE_CELL + LIFE_N / 2) - (total >> 1)
+  const gy = Math.floor(local.y / LIFE_CELL + LIFE_N / 2) - (maxH >> 1)
+  for (const b of boxes) {
+    const oy = gy + ((maxH - b.h) >> 1)
+    for (const [x, y] of LIFE_CELLS[b.k]) {
+      const cx = (((ox + x) % LIFE_N) + LIFE_N) % LIFE_N
+      const cy = (((oy + b.h - 1 - y) % LIFE_N) + LIFE_N) % LIFE_N
+      life[cy * LIFE_N + cx] = 1
+      lifeAge[cy * LIFE_N + cx] = 0
+    }
+    ox += b.w + 3
   }
 }
 
@@ -2728,6 +2738,7 @@ const updateHud = (t) => {
 
 const clock = new THREE.Clock()
 const tiltTarget = new THREE.Vector2()
+const tiltCur = new THREE.Vector2()
 
 const tick = () => {
   const dt = Math.min(clock.getDelta(), 0.05)
@@ -2755,12 +2766,10 @@ const tick = () => {
   // Creatures swim in the xy plane, so the field stops turning as the colony takes over.
   const still3d = Math.max(0, 1 - wC - wL - wF - wR - wM - wN - wG - wB - wK)
   tiltTarget.set(-pointer.y * 0.15 * still3d, pointer.x * 0.15 * still3d)
-  field.rotation.y += (t * fx.spin * still3d + tiltTarget.y - field.rotation.y) * 0.05
-  field.rotation.x += (tiltTarget.x - field.rotation.x) * 0.05
-  // Flat projects (life grid and the other xy-plane ones) stay unrotated: the turn is cancelled as they take over.
-  const flat = Math.min(1, wL + wF + wR + wM + wN + wG + wB + wK)
-  field.rotation.y *= 1 - flat
-  field.rotation.x *= 1 - flat
+  // Rotation follows the weights directly (no lagged lerp), so leaving the sphere or torus never winds back.
+  tiltCur.lerp(tiltTarget, 0.05)
+  field.rotation.y = t * fx.spin * still3d + tiltCur.y
+  field.rotation.x = tiltCur.x
 
   if (hasPointer && toPlane()) {
     cursor.copy(hit)
@@ -3363,23 +3372,78 @@ for (const [key, rows] of Object.entries(psGroups)) {
   fxBodyEl.append(g)
 }
 
-{
-  const row = document.createElement('label')
-  row.className = 'fx-row fx-row-wide'
-  const span = document.createElement('span')
-  span.dataset.i18n = 'life.pattern'
-  const sel = document.createElement('select')
-  sel.className = 'select select-sm w-full'
-  for (const k of ['brush', ...Object.keys(LIFE_ART)]) {
-    const op = document.createElement('option')
-    op.value = k
-    op.dataset.i18n = k === 'brush' ? 'life.brush' : 'life.p.' + k
-    op.textContent = i18n.t(op.dataset.i18n)
-    sel.append(op)
+// Pattern cards: each card holds up to 2 figures on phones, 3 on larger screens. Click a card, then click the field.
+const LIFE_FIGURES = ['glider', 'lwss', 'rpent', 'gun', 'block', 'beehive', 'loaf', 'blinker', 'toad', 'beacon', 'pulsar', 'penta']
+const lifeCardMq = window.matchMedia('(min-width: 640px)')
+const lifeInk = () => getComputedStyle(document.documentElement).getPropertyValue('--accent2').trim() || '#f5d0a9'
+const drawLifeCard = (cv, keys) => {
+  const ctx = cv.getContext('2d')
+  const W = cv.width, H = cv.height
+  ctx.clearRect(0, 0, W, H)
+  ctx.fillStyle = lifeInk()
+  if (keys === 'brush') {
+    // Brush card: a zigzag of cells, a hint of painting.
+    const c = 14
+    for (let i = 0; i < 7; i++) ctx.fillRect(W / 2 - 3 * c + i * c, H / 2 + ((i % 2) ? -c / 2 : c / 2) - c / 2, c * 0.7, c * 0.7)
+    return
   }
-  sel.addEventListener('change', () => { lifePattern = sel.value })
-  row.append(span, sel)
-  document.getElementById('ps-life').prepend(row)
+  const boxes = keys.map((k) => ({ k, ...lifeBox(k) }))
+  const total = boxes.reduce((a, b) => a + b.w, 0) + 3 * (boxes.length - 1)
+  const maxH = Math.max(...boxes.map((b) => b.h))
+  const sc = Math.max(1, Math.floor(Math.min((W - 24) / total, (H - 24) / maxH)))
+  const cell = Math.max(1, sc - 1)
+  let x0 = Math.floor((W - total * sc) / 2)
+  const y0 = Math.floor((H - maxH * sc) / 2)
+  for (const b of boxes) {
+    const yb = y0 + ((maxH - b.h) * sc >> 1)
+    for (const [x, y] of LIFE_CELLS[b.k]) ctx.fillRect(x0 + x * sc, yb + (b.h - 1 - y) * sc, cell, cell)
+    x0 += (b.w + 3) * sc
+  }
+}
+const buildLifeCards = () => {
+  const host = document.getElementById('life-cards')
+  if (!host) return
+  const per = lifeCardMq.matches ? 3 : 2
+  host.replaceChildren()
+  const groups = ['brush']
+  for (let i = 0; i < LIFE_FIGURES.length; i += per) groups.push(LIFE_FIGURES.slice(i, i + per))
+  for (const g of groups) {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.className = 'life-card'
+    const cv = document.createElement('canvas')
+    cv.width = 240; cv.height = 120
+    drawLifeCard(cv, g)
+    const cap = document.createElement('span')
+    cap.className = 'life-cap'
+    if (g === 'brush') {
+      cap.dataset.i18n = 'life.brush'
+      cap.textContent = i18n.t('life.brush')
+    } else {
+      g.forEach((k, i) => {
+        const sp = document.createElement('span')
+        sp.dataset.i18n = 'life.p.' + k
+        sp.textContent = i18n.t('life.p.' + k)
+        if (i) cap.append(' · ')
+        cap.append(sp)
+      })
+    }
+    b.append(cv, cap)
+    b.addEventListener('click', () => {
+      lifePattern = g === 'brush' ? 'brush' : g
+      for (const c of host.children) c.classList.toggle('is-on', c === b)
+    })
+    if (lifePattern === 'brush' ? g === 'brush' : g === lifePattern) b.classList.add('is-on')
+    host.append(b)
+  }
+}
+{
+  const host = document.createElement('div')
+  host.id = 'life-cards'
+  host.className = 'life-cards'
+  document.getElementById('ps-life').prepend(host)
+  buildLifeCards()
+  lifeCardMq.addEventListener('change', buildLifeCards)
 }
 
 // Phone: stats of the current project are mirrored into the shared slot (the source panels stay hidden).
