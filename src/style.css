@@ -1023,7 +1023,7 @@ html::-webkit-scrollbar { display: none; }
 
 /* Project panel: one shared action row and one stats slot for every project.
    Source stat panels stay hidden; the slot mirrors the active project's stats. */
-#maze-hud, #nono-hud, #tb-hud, #kb-hud { display: none; }
+#maze-hud, #nono-hud, #tb-hud { display: none; }
 .proj-actions { display: flex; align-items: center; gap: 1.25rem; margin-top: 1rem; flex-wrap: wrap; }
 /* "How it's built" and "Play with settings" share one style, stacked on the left. */
 .proj-link, .proj-play {
@@ -1146,8 +1146,14 @@ html::-webkit-scrollbar { display: none; }
 .fx-file { font-size: 0.7rem; color: #cbd5e1; max-width: 100%; }
 
 /* Rubik playground: view tiles. No tile selected = the cube spins. */
-.kb-views { margin: 0.35rem 0 0.6rem; }
+.kb-views { margin: 0.2rem 0 0.35rem; }
 .kb-views-label { display: block; font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; margin-bottom: 0.3rem; }
-.kb-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; }
-.kb-tile { padding: 0.45rem 0.2rem; border-radius: 0.35rem; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); color: #cbd5e1; font-size: 0.7rem; cursor: pointer; }
+.kb-tiles { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.25rem; }
+.kb-tile { padding: 0.3rem 0.05rem; line-height: 1.1; border-radius: 0.3rem; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); color: #cbd5e1; font-size: 0.6rem; cursor: pointer; }
 .kb-tile.is-on { border-color: var(--accent2); color: var(--accent2); background: rgba(255, 255, 255, 0.08); }
+
+/* Rubik playground: the whole control set fits one page (no paging) on phone and desktop. */
+#kb-ui .btn { padding: 0.2rem 0.3rem; min-height: 1.6rem; font-size: 0.7rem; }
+#kb-ui .fx-row { margin-bottom: 0.3rem; }
+#kb-ui .mt-2 { margin-top: 0.3rem; }
+#kb-ui .kb-views { margin: 0.15rem 0 0.25rem; }

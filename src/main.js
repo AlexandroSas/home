@@ -877,21 +877,6 @@ const lifeGeneration = () => {
   if (pop === 0 || lifeStill > 40) lifeSeed() // dead or frozen: reseed
 }
 
-// Draw: a disc of cells switched on at a grid point.
-const lifePaint = (local) => {
-  const gx = Math.floor(local.x / LIFE_CELL + LIFE_N / 2)
-  const gy = Math.floor(local.y / LIFE_CELL + LIFE_N / 2)
-  for (let dy = -2; dy <= 2; dy++) {
-    for (let dx = -2; dx <= 2; dx++) {
-      if (dx * dx + dy * dy > 4) continue
-      const x = (gx + dx + LIFE_N * 4) % LIFE_N
-      const y = (gy + dy + LIFE_N * 4) % LIFE_N
-      life[y * LIFE_N + x] = 1
-      lifeAge[y * LIFE_N + x] = 0
-    }
-  }
-}
-
 // Known figures (LifeWiki). Strings: X or O = live cell, rows top to bottom. Gosper gun: list of [x, y].
 const LIFE_ART = {
   glider: [".X.", "..X", "XXX"],
@@ -937,13 +922,12 @@ const lifeStamp = (local, keys) => {
 }
 
 let lifeDown = false
-let lifePattern = 'brush'               // 'brush' paints while dragging; a figure key stamps on click
+let lifePattern = null                  // selected figure card (array of keys); null = nothing to place
 window.addEventListener('pointerdown', (e) => {
   if (e.target.closest && e.target.closest('#fx, #dots, #cells, #win, #tb-ui, #kb-ui, a, button, select, input')) return
-  if (lifePattern !== 'brush') {
+  if (lifePattern && wL > 0.001) {
     pointer.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1)
-    if (wL > 0.001 && toPlane()) lifeStamp(field.worldToLocal(hit.clone()), lifePattern)
-    return
+    if (toPlane()) lifeStamp(field.worldToLocal(hit.clone()), lifePattern)
   }
   lifeDown = true
 })
@@ -953,7 +937,6 @@ const updateLife = (dt) => {
   if (wL > 0.001) {
     lifeT += dt
     if (lifeT >= LIFE_STEP) { lifeT -= LIFE_STEP; lifeGeneration() }
-    if (lifeDown && toPlane()) lifePaint(field.worldToLocal(hit.clone()))
   }
   tmp.setHSL(hueOf(0.6), palette.sat, 0.72)
   lifeLines.material.color.setHSL(hueOf(0.6), palette.sat, 0.5)
@@ -2558,7 +2541,7 @@ const updateKube = (dt) => {
   if (kbHudT > 0.25) {
     kbHudT = 0
     const turning = kbAnim || kbQueue.length
-    renderHud(kbHudEl, isSolved(kbCube) ? "solved" : "scrambled", [["Moves", kbHistory.length], ["Turning", turning ? "yes" : "no"]])
+    if (kbHudEl) kbHudEl.textContent = (isSolved(kbCube) ? "solved" : "scrambled") + " · moves " + kbHistory.length + " · turning " + (turning ? "yes" : "no")
     if (kbStatusEl) kbStatusEl.textContent = ""
   }
 }
@@ -3260,7 +3243,7 @@ const phoneMq = window.matchMedia(PHONE_Q)
 const CARD = 3
 let fxCar = null
 const buildCarousel = () => {
-  if (fxCar) return
+  if (fxCar || fxPanelMode === 'kb') return   // Rubik: one page, no paging
   const active = fxPanelMode === 'kb' ? document.getElementById('kb-ui') : fxPanelMode === 'tb' ? document.getElementById('tb-ui') : (fxPanelMode === 'fx' || fxPanelMode === 'torus') ? panel : document.getElementById('ps-' + fxPanelMode)
   const items = [...active.children].filter((el) => !el.classList.contains('fx-head') && el.id !== 'kb-ui' && el.id !== 'tb-ui' && !el.hidden)
   if (!items.length) return
@@ -3545,16 +3528,6 @@ const drawLifeCard = (cv, keys) => {
   const W = cv.width, H = cv.height
   ctx.clearRect(0, 0, W, H)
   ctx.fillStyle = lifeInk()
-  if (keys === 'brush') {
-    // Brush card: a short wavy stroke of cells, read as "paint here" (drag on the field).
-    const cells = [[0, 0], [1, 1], [2, 2], [3, 2], [4, 1], [5, 0], [6, 1], [7, 2]]
-    const w = 8, h = 3
-    const sc = Math.max(1, Math.floor(Math.min((W - 24) / w, (H - 24) / h)))
-    const cell = Math.max(1, sc - 1)
-    const x0 = Math.floor((W - w * sc) / 2), y0 = Math.floor((H - h * sc) / 2)
-    for (const [x, y] of cells) ctx.fillRect(x0 + x * sc, y0 + (h - 1 - y) * sc, cell, cell)
-    return
-  }
   const boxes = keys.map((k) => ({ k, ...lifeBox(k) }))
   const total = boxes.reduce((a, b) => a + b.w, 0) + 3 * (boxes.length - 1)
   const maxH = Math.max(...boxes.map((b) => b.h))
@@ -3573,7 +3546,7 @@ const buildLifeCards = () => {
   if (!host) return
   const per = 1                          // one figure per card
   host.replaceChildren()
-  const groups = ['brush']
+  const groups = []
   for (let i = 0; i < LIFE_FIGURES.length; i += per) groups.push(LIFE_FIGURES.slice(i, i + per))
   for (const g of groups) {
     const b = document.createElement('button')
@@ -3584,10 +3557,7 @@ const buildLifeCards = () => {
     drawLifeCard(cv, g)
     const cap = document.createElement('span')
     cap.className = 'life-cap'
-    if (g === 'brush') {
-      cap.dataset.i18n = 'life.brush'
-      cap.textContent = i18n.t('life.brush')
-    } else {
+    {
       g.forEach((k, i) => {
         const sp = document.createElement('span')
         sp.dataset.i18n = 'life.p.' + k
@@ -3598,10 +3568,10 @@ const buildLifeCards = () => {
     }
     b.append(cv, cap)
     b.addEventListener('click', () => {
-      lifePattern = g === 'brush' ? 'brush' : g
+      lifePattern = g
       for (const c of host.children) c.classList.toggle('is-on', c === b)
     })
-    if (lifePattern === 'brush' ? g === 'brush' : g === lifePattern) b.classList.add('is-on')
+    if (g === lifePattern) b.classList.add('is-on')
     host.append(b)
   }
 }
@@ -3653,7 +3623,7 @@ const buildLifeCards = () => {
 }
 
 // Phone: stats of the current project are mirrored into the shared slot (the source panels stay hidden).
-const statSource = [null, null, null, null, null, mzHud, ngHud, null, tbHud, kbHudEl]
+const statSource = [null, null, null, null, null, mzHud, ngHud, null, tbHud, null]   // Rubik moves live on its playground page
 let projShownKey = null
 let projLastT = 0
 const syncProjUI = (now) => {
