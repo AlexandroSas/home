@@ -1127,3 +1127,9 @@ html::-webkit-scrollbar { display: none; }
     -webkit-backdrop-filter: blur(4px);
   }
 }
+
+/* Phone: the open project sheet is as tall as the tallest project (maze, nonogram, three-body, Rubik stats),
+   so it does not change height when scrolling between projects. Playground keeps its own height. */
+@media (max-width: 767px), (orientation: portrait) and (max-width: 1100px) {
+  .info-panel.is-open:not(.fx-mode) { min-height: 451px; box-sizing: border-box; }
+}
