@@ -628,6 +628,16 @@ window.addEventListener('scroll', () => {
   clearTimeout(snapTimer)
   snapTimer = setTimeout(() => snapTo(snapPick(clamp01(window.scrollY / scrollMax()), snapDir)), 160)
 }, { passive: true })
+// Touch: a finger drag that moved snaps the project as soon as the finger lifts (no waiting for idle).
+let touchMoved = false
+window.addEventListener('touchstart', () => { touchMoved = false }, { passive: true })
+window.addEventListener('touchmove', () => { touchMoved = true }, { passive: true })
+window.addEventListener('touchend', () => {
+  if (!touchMoved) return
+  touchMoved = false
+  clearTimeout(snapTimer)
+  snapTo(snapPick(clamp01(window.scrollY / scrollMax()), snapDir))
+}, { passive: true })
 // Any user input takes over from a glide in progress.
 for (const ev of ['wheel', 'touchstart', 'keydown', 'pointerdown']) window.addEventListener(ev, snapCancel, { passive: true })
 const smooth = (x) => x * x * (3 - 2 * x)
