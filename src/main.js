@@ -2903,6 +2903,7 @@ const updateHud = (t) => {
 const clock = new THREE.Clock()
 const tiltTarget = new THREE.Vector2()
 const tiltCur = new THREE.Vector2()
+let spinAng = 0                        // field turn: only the sphere turns it; torus and flat projects hold the angle
 
 const tick = () => {
   const dt = Math.min(clock.getDelta(), 0.05)
@@ -2932,7 +2933,8 @@ const tick = () => {
   tiltTarget.set(-pointer.y * 0.15 * still3d, pointer.x * 0.15 * still3d)
   // Rotation follows the weights directly (no lagged lerp), so leaving the sphere or torus never winds back.
   tiltCur.lerp(tiltTarget, 0.05)
-  field.rotation.y = t * fx.spin * still3d + tiltCur.y
+  spinAng += dt * fx.spin * wS
+  field.rotation.y = spinAng + tiltCur.y
   field.rotation.x = tiltCur.x
 
   if (hasPointer && toPlane()) {
