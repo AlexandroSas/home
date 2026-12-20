@@ -610,11 +610,13 @@ const setTitle = (idx) => {
   titleEl.dataset.i18n = PROJ_KEYS[idx]
   titleEl.textContent = i18n.t(PROJ_KEYS[idx])
   if (projUI) projUI.number()
-  if (sheetIsOpen()) rollText(titleEl)
+  if (noFade()) rollText(titleEl)
 }
 
 // Phone with the project sheet open: text does not fade. The new project's text rolls in letter by letter.
 const sheetIsOpen = () => window.innerWidth < 768 && document.querySelector('.info-panel').classList.contains('is-open')
+// No crossfade on larger screens, or on phone with the sheet open: text switches at once and rolls in.
+const noFade = () => window.innerWidth >= 768 || sheetIsOpen()
 function rollText(root) {
   if (!root) return
   const els = root.matches('.copy-kicker, p, #proj-title') ? [root] : [...root.querySelectorAll('.copy-kicker, p')]
@@ -646,7 +648,7 @@ let rollIdx = -1
 const applyCopy = (m) => {
   const act = dotIdx(m)
   setTitle(act)
-  const snap = sheetIsOpen()
+  const snap = noFade()
   const w = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (snap ? (i === act ? 1 : 0) : Math.max(0, 1 - Math.abs(m - i))))
   copies.forEach((el, idx) => {
     el.style.opacity = String(w[idx])
